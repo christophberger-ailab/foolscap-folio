@@ -230,14 +230,17 @@ func footerDoc(sel config.Selection, log Logf) *markdown.Document {
 // unlinked. They are numbered as format f numbers them: each topic as its
 // book, as a website does. A topic that cannot be read is left out.
 func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
-	label := config.Selection{Config: cfg, Format: f}.FigureLabel()
+	sel := config.Selection{Config: cfg, Format: f}
+	label := sel.FigureLabel()
+	section, chapter := sel.Prefixes()
 	var out []markdown.Target
 	for _, e := range cfg.Topics {
 		tree, err := loadTopic(cfg, e.Value)
 		if err != nil {
 			continue
 		}
-		res, err := bookmaker.Flatten(tree, bookmaker.Options{ProjectRoot: cfg.Root, Title: e.Value.Title, PageMarkers: true})
+		res, err := bookmaker.Flatten(tree, bookmaker.Options{ProjectRoot: cfg.Root, Title: e.Value.Title, PageMarkers: true,
+			SectionPrefix: section, ChapterPrefix: chapter})
 		if err != nil {
 			continue
 		}
@@ -248,7 +251,7 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 		doc := markdown.Parse([]byte(text))
 		markdown.AssignIDs(doc)
 		if f.NumberedHeadings {
-			markdown.NumberHeadings(doc, false, false)
+			markdown.NumberHeadings(doc, section != "", chapter != "")
 		}
 		if label != "" {
 			markdown.NumberFigures(doc, label)

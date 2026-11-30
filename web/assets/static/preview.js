@@ -1718,18 +1718,20 @@ function applyXrefs(root, data) {
 
 // markTarget gives el, a heading or a figure, the key of m and puts its
 // number before the text of label, followed by sep: "1.2 " before a
-// heading, "Figure 3: " before a caption. A number from an earlier run
-// goes first.
+// heading, "Figure 3: " before a caption; a section's or chapter's title
+// gets its prefix instead, "Part 2: ". A number from an earlier run goes
+// first.
 function markTarget(el, label, m, sep) {
   var old = label.querySelector(":scope > .xref-number");
   if (old) {
     old.remove();
   }
   setOrDrop(el, "data-xref-key", m && m.key);
-  if (m && m.number) {
+  var text = m && (m.prefix || (m.number ? m.number + sep : ""));
+  if (text) {
     var span = document.createElement("span");
     span.className = "xref-number";
-    span.textContent = m.number + sep;
+    span.textContent = text;
     label.insertBefore(span, label.firstChild);
   }
 }
