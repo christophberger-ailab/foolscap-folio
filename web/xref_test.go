@@ -50,10 +50,10 @@ func TestXrefsResolvesThePagesReferences(t *testing.T) {
 			t.Errorf("ref %q: %+v, want %+v", k, got.Refs[k], w)
 		}
 	}
-	if s := fmt.Sprint(got.Headings); s != "[{second 1} {einführung 1.1} {unsaved }]" {
+	if s := fmt.Sprint(got.Headings); s != "[{second 1 } {einführung 1.1 } {unsaved  }]" {
 		t.Errorf("headings %s", s)
 	}
-	if s := fmt.Sprint(got.Figures); s != "[{a-map Figure 1}]" {
+	if s := fmt.Sprint(got.Figures); s != "[{a-map Figure 1 }]" {
 		t.Errorf("figures %s", s)
 	}
 }
@@ -68,13 +68,34 @@ func TestXrefsNumbersAPageWithoutReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := postXrefs(t, srv, "chapter2/third.qmd", text)
-	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third }] [{overview }]" {
+	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third  }] [{overview  }]" {
 		t.Errorf("unnumbered: %s", s)
 	}
 	writeConfig(t, root, strings.Replace(testConfig, "docx: {type: docx}", "docx: {type: docx, numbered_headings: true, numbered_figures: true}", 1))
 	got = postXrefs(t, srv, "chapter2/third.qmd", text)
-	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third 2}] [{overview Figure 1}]" {
+	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third 2 }] [{overview Figure 1 }]" {
 		t.Errorf("numbered: %s", s)
+	}
+}
+
+// Issue #179: a format with section_prefix or chapter_prefix gives the
+// preview its prefixes, "Part 2: ", before the titles it numbers, as the
+// documents and the website have them; a reference to such a title has
+// the prefix as its number. The prefix numbers the title alone: a section
+// title gets no second number.
+func TestXrefsPrefixesSectionTitles(t *testing.T) {
+	srv, root := testServer(t)
+	writeConfig(t, root, strings.Replace(testConfig, "docx: {type: docx}", "docx: {type: docx, section_prefix: true, numbered_headings: true}", 1))
+	text := "---\ntitle: Second\norder: 1\n---\n# Second\n\n## Intro\n\n[](#third)\n"
+	if err := os.WriteFile(filepath.Join(root, "chapter2/second.qmd"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := postXrefs(t, srv, "chapter2/second.qmd", text)
+	if s := fmt.Sprintf("%+v", got.Headings); s != "[{Key:second Number:Part 1 Prefix:Part 1: } {Key:intro Number:1.1 Prefix:}]" {
+		t.Errorf("headings %s", s)
+	}
+	if x := got.Refs["third"]; x.Number != "Part 2" {
+		t.Errorf("reference to a prefixed title: %+v", x)
 	}
 }
 
@@ -156,5 +177,29 @@ func TestContentServesHistoryButtons(t *testing.T) {
 		if rest := body[at:]; !strings.Contains(rest[:min(len(rest), 80)], "disabled") {
 			t.Errorf("%s does not start out of use", button)
 		}
+	}
+}
+
+// The preview puts "1.2 " before a numbered heading, "Figure 3: " before
+// a caption, and a section's or chapter's prefix, "Part 2: ", alone
+// before its title (issue #179).
+func TestPreviewMarkTarget(t *testing.T) {
+	script := jsFunc(t, "assets/static/preview.js", "markTarget") + jsFunc(t, "assets/static/preview.js", "setOrDrop") + `
+const document = {createElement: () => ({})};
+function el() {
+  const e = {attrs: {}, kids: [], firstChild: null,
+    setAttribute(n, v) { this.attrs[n] = v; }, removeAttribute(n) { delete this.attrs[n]; },
+    querySelector() { return null; }, insertBefore(k) { this.kids.unshift(k); }};
+  return e;
+}
+for (const [m, sep] of [[{key: "a", number: "1.2"}, " "], [{key: "f", number: "Figure 3"}, ": "],
+    [{key: "p", number: "Part 2", prefix: "Part 2: "}, " "], [{key: "u"}, " "], [undefined, " "]]) {
+  const e = el();
+  markTarget(e, e, m, sep);
+  console.log(JSON.stringify([e.attrs["data-xref-key"] || "", e.kids.map(k => k.textContent).join("")]));
+}`
+	want := "[\"a\",\"1.2 \"]\n[\"f\",\"Figure 3: \"]\n[\"p\",\"Part 2: \"]\n[\"u\",\"\"]\n[\"\",\"\"]\n"
+	if got := runNode(t, script); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

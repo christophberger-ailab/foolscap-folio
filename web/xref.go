@@ -27,10 +27,13 @@ type xref struct {
 }
 
 // mark is what the preview puts on one of the page's headings or figures:
-// the key a reference names it by, and its number, if it has one.
+// the key a reference names it by, and its number, if it has one. A
+// section's or chapter's title shows its Prefix instead, "Part 2: ",
+// whose number is "Part 2" (issue #179).
 type mark struct {
 	Key    string `json:"key"`
 	Number string `json:"number,omitempty"`
+	Prefix string `json:"prefix,omitempty"`
 }
 
 // xrefsView answers /xrefs: the targets of the references, by the key
@@ -62,7 +65,7 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 	}
 	var f config.Format
 	for _, e := range cfg.Formats {
-		if e.Value.NumberedHeadings || e.Value.NumberedFigures {
+		if v := e.Value; v.NumberedHeadings || v.NumberedFigures || v.SectionPrefix || v.ChapterPrefix {
 			f = e.Value
 			break
 		}
@@ -77,10 +80,10 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 	// book: a heading's by key, a figure's by its place on the page. The
 	// other pages' targets come from the project. The book is only built
 	// when it numbers something or a reference needs it.
-	numbers := map[string]string{}
+	numbers := map[string]mark{}
 	var labels []string
 	var others []markdown.Target
-	if f.NumberedHeadings || f.NumberedFigures || strings.Contains(body, "](#") {
+	if f.NumberedHeadings || f.NumberedFigures || f.SectionPrefix || f.ChapterPrefix || strings.Contains(body, "](#") {
 		for _, t := range build.ProjectTargets(cfg, f) {
 			switch {
 			case t.Page != page:
@@ -88,7 +91,7 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 			case t.Figure && t.Number != "":
 				labels = append(labels, t.Number)
 			case !t.Figure:
-				numbers[t.Key] = t.Number
+				numbers[t.Key] = mark{t.Key, t.Number, markdown.HeadingPrefix(t.Node.(*ast.Heading))}
 			}
 		}
 	}
@@ -99,15 +102,17 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 	v := xrefsView{Refs: map[string]xref{}, Headings: []mark{}, Figures: []mark{}}
 	for i, t := range local {
 		if !t.Figure {
-			local[i].Number = numbers[t.Key]
-			v.Headings = append(v.Headings, mark{t.Key, local[i].Number})
+			m := numbers[t.Key]
+			m.Key = t.Key
+			local[i].Number = m.Number
+			v.Headings = append(v.Headings, m)
 			continue
 		}
 		if n, ok := figures[t.Node]; ok {
 			if n < len(labels) {
 				local[i].Number = labels[n]
 			}
-			v.Figures = append(v.Figures, mark{t.Key, local[i].Number})
+			v.Figures = append(v.Figures, mark{Key: t.Key, Number: local[i].Number})
 		}
 	}
 	idx := markdown.NewIndex(local, others)
