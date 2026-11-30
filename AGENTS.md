@@ -4,6 +4,11 @@
 
 This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
 
+Exceptions:
+
+- README.md: Don't touch it, use README_BY_THE_BOT.md instead.
+- Don't touch any Markdown file that has the frontmatter field `bot: false`.
+
 ## Development
 
 - Always use red/green TDD in the process
