@@ -376,6 +376,8 @@ Only for the `pol` audience.
 Fire engines [(Feuerwehr only)]{.fw} arrive first.
 ```
 
+A div fence may leave out the braces and the dot of its first class: `::: callout-note title="Side note"` is `::: {.callout-note title="Side note"}`, with any number of colons.
+
 A render keeps a conditional div or span only if the selection shows it. Format classes and audience classes are checked separately, and a block that carries both kinds must pass both. Classes that no format or audience lists are ordinary styling classes and do not matter. A div that is not kept is removed with its content; one that is kept stays as a wrapper for its content.
 
 A list item for one audience is a span around the whole line, marker included; for any other audience the item is gone, not left empty:

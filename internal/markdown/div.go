@@ -43,9 +43,9 @@ func dumpAttrs(a Attrs) string {
 }
 
 var (
-	// openFence is `:::` (or longer) followed by attributes or one bare
-	// class, optionally closed by more colons.
-	openFence = regexp.MustCompile(`^ {0,3}:{3,}[ \t]*(\{.*\}|[^\s{}:][^\s{}]*)[ \t]*:*[ \t]*$`)
+	// openFence is `:::` (or longer) followed by attributes, with or
+	// without braces, optionally closed by more colons.
+	openFence = regexp.MustCompile(`^ {0,3}:{3,}[ \t]*(\{.*\}|[^\s{}:].*?)[ \t]*:*[ \t]*$`)
 	// closeFence is a line of colons and nothing else.
 	closeFence = regexp.MustCompile(`^ {0,3}:{3,}[ \t]*$`)
 )
@@ -70,20 +70,28 @@ func (divParser) Open(parent ast.Node, reader text.Reader, pc parser.Context) (a
 	if m == nil {
 		return nil, parser.NoChildren
 	}
-	spec := string(m[1])
-	var a Attrs
-	if strings.HasPrefix(spec, "{") {
-		var ok bool
-		if a, ok = ParseAttrs(spec); !ok {
-			return nil, parser.NoChildren
-		}
-	} else {
-		a.Classes = []string{spec}
+	a, ok := fenceAttrs(string(m[1]))
+	if !ok {
+		return nil, parser.NoChildren
 	}
 	d := &Div{Attrs: a}
 	pc.Set(divStackKey, append(divStack(pc), d))
 	reader.AdvanceToEOL()
 	return d, parser.HasChildren
+}
+
+// fenceAttrs reads the attributes of an opening fence. Braces and the dot
+// of a leading class may be left out: `callout-note title="Note"` is
+// `{.callout-note title="Note"}` (issue #183).
+func fenceAttrs(spec string) (Attrs, bool) {
+	switch spec[0] {
+	case '{':
+	case '.', '#':
+		spec = "{" + spec + "}"
+	default:
+		spec = "{." + spec + "}"
+	}
+	return ParseAttrs(spec)
 }
 
 func (divParser) Continue(node ast.Node, reader text.Reader, pc parser.Context) parser.State {

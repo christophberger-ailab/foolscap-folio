@@ -264,3 +264,37 @@ func TestHeadingImageAttrs(t *testing.T) {
 		t.Errorf("the heading took the image's attributes:\n%s", got)
 	}
 }
+
+// A fence may leave out the braces and the class's dot: `::: callout-note
+// title="Side note"` is `::: {.callout-note title="Side note"}`. A fence
+// that was not read as one left its text, and the colons of its closing
+// fence, in the output (issue #183).
+func TestDivWithoutBraces(t *testing.T) {
+	for _, c := range []struct{ bare, braced string }{
+		{"::: callout-note title=\"Side note\"\nBody\n:::\n", "::: {.callout-note title=\"Side note\"}\nBody\n:::\n"},
+		{":::: note #n lang=de\nBody\n::::\n", ":::: {#n .note lang=de}\nBody\n::::\n"},
+		{"::: .note .wide\nBody\n:::\n", "::: {.note .wide}\nBody\n:::\n"},
+		{"::: note :::\nBody\n:::\n", "::: {.note}\nBody\n:::\n"},
+		{"::: #top .note\nBody\n:::\n", "::: {#top .note}\nBody\n:::\n"},
+		{"::: note title=\"{x}\"\nBody\n:::\n", "::: {.note title=\"{x}\"}\nBody\n:::\n"},
+		{
+			"::: explanation\n\n:::: callout-tip title='Tip'\nBody\n::::\n\nAfter\n:::\n",
+			"::: {.explanation}\n\n:::: {.callout-tip title='Tip'}\nBody\n::::\n\nAfter\n:::\n",
+		},
+	} {
+		got, want := render(t, c.bare, Options{}), render(t, c.braced, Options{})
+		if got != want || strings.Contains(got, ":::") {
+			t.Errorf("%q:\ngot\n%s\nwant\n%s", c.bare, got, want)
+		}
+	}
+}
+
+// Text after a fence that is not an attribute list leaves the line as it
+// is: it does not open a div.
+func TestDivFenceNotAttrs(t *testing.T) {
+	for _, src := range []string{"::: note {x}\n", "::: a b\n", "::: a title=\"open\n"} {
+		if got := render(t, src, Options{}); strings.Contains(got, "<div") {
+			t.Errorf("%q opened a div:\n%s", src, got)
+		}
+	}
+}
