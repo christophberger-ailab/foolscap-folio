@@ -960,6 +960,11 @@ function pathHint(cm, callback) {
     return;
   }
 
+  if (dest.typed.charAt(0) === '#') {
+    anchorHint(cm, callback, dest);
+    return;
+  }
+
   var absolute = dest.typed.charAt(0) === '/';
   var rest = absolute ? dest.typed.slice(1) : dest.typed;
   var split = splitTyped(rest);
@@ -1068,6 +1073,74 @@ function insertLinkDest(cm, dest, text) {
     CodeMirror.Pos(cur.line, dest.open + 1),
     CodeMirror.Pos(cur.line, consumesCloser ? end + 1 : end)
   );
+}
+
+// anchorHint completes a cross-reference -- `[](#das-k` -- from the
+// headings and figures the server lists for the page (issue #186): the
+// page's own first, as the editor holds them, then the other pages', a
+// key two pages share qualified with its page. A heading's own
+// identifier, `# Das Kontext-Menü {#contextmenue}`, is what it offers,
+// never the slug of its text.
+function anchorHint(cm, callback, dest) {
+  var cur = cm.getCursor();
+  fetchAnchors().then(function (anchors) {
+    var matches = anchorMatches(anchors, dest.typed.slice(1));
+    if (!matches.length) {
+      callback(null);
+      return;
+    }
+    callback({
+      list: matches.map(function (a) {
+        return {
+          displayText: a.name + '  #' + a.ref + (a.path ? '  (' + a.path + ')' : ''),
+          hint: function (cm) {
+            insertLinkDest(cm, dest, '#' + a.ref);
+          }
+        };
+      }),
+      from: CodeMirror.Pos(cur.line, cur.ch - dest.typed.length),
+      to: CodeMirror.Pos(cur.line, cur.ch)
+    });
+  });
+}
+
+// anchorMatches keeps the anchors whose key, or whose name spelled as a
+// key -- lower case, hyphens for spaces -- contains needle, ignoring case;
+// a key starting with it comes first.
+function anchorMatches(anchors, needle) {
+  needle = needle.toLowerCase();
+  var score = function (a) {
+    return a.ref.toLowerCase().indexOf(needle) === 0 ? 0 : 1;
+  };
+  return anchors.filter(function (a) {
+    var hay = a.ref.toLowerCase() + ' ' + a.name.toLowerCase().replace(/\s+/g, '-');
+    return hay.indexOf(needle) >= 0;
+  }).sort(function (a, b) {
+    return score(a) - score(b);
+  });
+}
+
+// fetchAnchors asks /anchors for the cross-reference targets of the page
+// open in the editor, cached with the directory listings: the next
+// autosave drops them, so a heading just typed turns up soon after.
+function fetchAnchors() {
+  var input = document.querySelector('#content input[name="path"]');
+  var path = (input && input.value) || '';
+  var key = 'anchor|' + path;
+  if (!completionCache[key]) {
+    var body = new URLSearchParams({ path: path, text: cm ? cm.getValue() : '' });
+    completionCache[key] = fetch('/anchors', { method: 'POST', body: body })
+      .then(function (resp) {
+        return resp.ok ? resp.json() : { anchors: [] };
+      })
+      .then(function (data) {
+        return (data && data.anchors) || [];
+      })
+      .catch(function () {
+        return [];
+      });
+  }
+  return completionCache[key];
 }
 
 // fetchCompletions asks /complete for one directory's entries, caching the
