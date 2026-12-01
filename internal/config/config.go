@@ -306,11 +306,6 @@ func (c *Config) complete() error {
 	if err := c.Preview.complete("preview", DefaultPreview); err != nil {
 		return err
 	}
-	for _, d := range c.Publish {
-		if err := d.Value.check(); err != nil {
-			return fmt.Errorf("publish %s: %w", d.Name, err)
-		}
-	}
 	if len(c.Formats) == 0 {
 		c.Formats = Entries[Format]{
 			{Name: "web", Value: Format{Type: StringList{TypeHTML}}},
@@ -383,6 +378,14 @@ func (c *Config) complete() error {
 			return err
 		}
 		if err := check("format "+f.Name, "audience", f.Value.Audiences, isAudience); err != nil {
+			return err
+		}
+	}
+	for _, d := range c.Publish {
+		if err := d.Value.check(); err != nil {
+			return fmt.Errorf("publish %s: %w", d.Name, err)
+		}
+		if err := check("publish "+d.Name, "format", d.Value.Formats, isFormat); err != nil {
 			return err
 		}
 	}

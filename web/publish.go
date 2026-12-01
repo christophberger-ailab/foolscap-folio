@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"net/http"
 	"strings"
@@ -58,7 +59,7 @@ func (p *publishing) view() publishView {
 }
 
 // destView is a destination as the Publish pane lists it.
-type destView struct{ Name, Where string }
+type destView struct{ Name, Where, Formats string }
 
 func (s *server) publishListHandler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
@@ -74,7 +75,7 @@ func (s *server) publishListHandler(w http.ResponseWriter, r *http.Request) {
 		v.Error = err.Error()
 	} else {
 		for _, d := range cfg.Publish {
-			v.Dests = append(v.Dests, destView{d.Name, publish.Where(d.Value)})
+			v.Dests = append(v.Dests, destView{d.Name, publish.Where(d.Value), cmp.Or(strings.Join(d.Value.Formats, ", "), "all formats")})
 		}
 	}
 	s.render(w, "publish-list", v)

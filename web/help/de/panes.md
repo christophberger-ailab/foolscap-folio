@@ -85,8 +85,8 @@ Der Publish-Bereich listet die Ziele aus der `folio.yml` des Projekts, unter `pu
 
 ```yaml
 publish:
-  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, from: web}
-  Share: {type: folder, path: /mnt/share/docs}
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
+  Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}
 ```
 
-Hake die gewünschten an und klicke `Publish`. Kopiert wird, was das letzte [Rendern](render.md) geschrieben hat, also rendere zuerst. `from` wählt einen Ordner der Ausgabe, oben nur die Website; ohne `from` geht die ganze Ausgabe. Ein Ziel vom Typ `ssh` wird mit dem `ssh` deines Systems erreicht, eingerichtet wie für ein Terminal. Fragt ssh nach einem Passwort, der Passphrase eines Schlüssels oder ob einem neuen Host zu trauen ist, steht die Frage im Bereich: tippe die Antwort und klicke `Send`, oder `Cancel`, um dieses Ziel auszulassen. `folio publish MySite` tut dasselbe im Terminal.
+Hake die gewünschten an und klicke `Publish`. Kopiert wird, was das letzte [Rendern](render.md) geschrieben hat, also rendere zuerst. `formats` wählt die Formate, die ein Ziel bekommt, oben die Website für den Webserver und die Dokumente für die Freigabe; ohne `formats` gehen alle Formate. Der Ordner jedes Formats behält seinen Namen: `_output/web` landet in `/var/www/docs/web`. Ein Ziel vom Typ `ssh` wird mit dem `ssh` deines Systems erreicht, eingerichtet wie für ein Terminal. Fragt ssh nach einem Passwort, der Passphrase eines Schlüssels oder ob einem neuen Host zu trauen ist, steht die Frage im Bereich: tippe die Antwort und klicke `Send`, oder `Cancel`, um dieses Ziel auszulassen. `folio publish MySite` tut dasselbe im Terminal.

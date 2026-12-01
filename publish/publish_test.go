@@ -22,7 +22,8 @@ func TestMain(m *testing.M) {
 func project(t *testing.T, yml string) *config.Config {
 	t.Helper()
 	root := t.TempDir()
-	write(t, filepath.Join(root, "folio.yml"), yml)
+	write(t, filepath.Join(root, "folio.yml"), "formats: {web: {type: html}, pdf: {type: pdf}, docx: {type: docx}}\naudiences: [std]\n"+yml)
+	write(t, filepath.Join(root, "guide/index.md"), "# Guide\n")
 	write(t, filepath.Join(root, "_output/web/index.html"), "<h1>Home</h1>")
 	write(t, filepath.Join(root, "_output/web/sub/page.html"), "<p>Page</p>")
 	write(t, filepath.Join(root, "_output/pdf/book.pdf"), "%PDF")
@@ -52,11 +53,12 @@ func read(t *testing.T, path string) string {
 	return string(b)
 }
 
-// PROCESS 1-3: a folder destination gets a copy of the source, which adds
-// and overwrites; a relative path is the project's.
+// PROCESS 1-3: a folder destination gets the output folders of its
+// formats, as they stand below the output directory, which adds and
+// overwrites; a relative path is the project's.
 func TestFolder(t *testing.T) {
-	cfg := project(t, "publish:\n  all: {type: folder, path: ../all}\n  site: {type: folder, path: ../site, from: web}\n")
-	dst := filepath.Join(cfg.Root, "../site")
+	cfg := project(t, "publish:\n  all: {type: folder, path: ../all}\n  site: {type: folder, path: ../site, formats: [web]}\n")
+	dst := filepath.Join(cfg.Root, "../site/web")
 	write(t, filepath.Join(dst, "index.html"), "old")
 	write(t, filepath.Join(dst, "extra.txt"), "kept")
 	var log bytes.Buffer
@@ -75,6 +77,9 @@ func TestFolder(t *testing.T) {
 	if got := read(t, filepath.Join(cfg.Root, "../all/pdf/book.pdf")); got != "%PDF" {
 		t.Errorf("all/pdf/book.pdf %q", got)
 	}
+	if _, err := os.Stat(filepath.Join(cfg.Root, "../site/pdf")); err == nil {
+		t.Error("site, which takes web alone, got the pdf")
+	}
 	if !strings.Contains(log.String(), "site") || !strings.Contains(log.String(), "all") {
 		t.Errorf("log does not name the destinations:\n%s", &log)
 	}
@@ -83,7 +88,7 @@ func TestFolder(t *testing.T) {
 // PROCESS 1, 3: nothing rendered, or a destination inside the source, is
 // refused.
 func TestFolderRefusals(t *testing.T) {
-	cfg := project(t, "publish:\n  none: {type: folder, path: ../x, from: docx}\n  inside: {type: folder, path: _output/web/copy}\n")
+	cfg := project(t, "publish:\n  none: {type: folder, path: ../x, formats: [docx]}\n  inside: {type: folder, path: _output/web/copy}\n")
 	for name, want := range map[string]string{"none": "render first", "inside": "inside"} {
 		err := Run(context.Background(), cfg, []string{name}, Options{Log: &bytes.Buffer{}})
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -98,7 +103,7 @@ func TestFolderRefusals(t *testing.T) {
 // COMMAND 4-5: an unknown name publishes nothing; a failing destination
 // does not stop the others.
 func TestNames(t *testing.T) {
-	cfg := project(t, "publish:\n  a: {type: folder, path: ../a}\n  bad: {type: folder, path: ../b, from: nothing}\n")
+	cfg := project(t, "publish:\n  a: {type: folder, path: ../a}\n  bad: {type: folder, path: ../b, formats: [docx]}\n")
 	err := Run(context.Background(), cfg, []string{"a", "nope"}, Options{Log: &bytes.Buffer{}})
 	if err == nil || !strings.Contains(err.Error(), `"nope"`) || !strings.Contains(err.Error(), "a, bad") {
 		t.Errorf("unknown name: err %v", err)
@@ -139,12 +144,12 @@ func fakeSSH(t *testing.T, before string) (args string) {
 func TestSSH(t *testing.T) {
 	args := fakeSSH(t, "")
 	remote := filepath.Join(t.TempDir(), "it's here")
-	cfg := project(t, "publish:\n  site: {type: ssh, host: me@example.com, path: \""+remote+"\", from: web}\n")
+	cfg := project(t, "publish:\n  site: {type: ssh, host: me@example.com, path: \""+remote+"\", formats: [web]}\n")
 	var log bytes.Buffer
 	if err := Run(context.Background(), cfg, []string{"site"}, Options{Log: &log}); err != nil {
 		t.Fatalf("%v\n%s", err, &log)
 	}
-	if got := read(t, filepath.Join(remote, "sub/page.html")); got != "<p>Page</p>" {
+	if got := read(t, filepath.Join(remote, "web/sub/page.html")); got != "<p>Page</p>" {
 		t.Errorf("sub/page.html %q", got)
 	}
 	if got := read(t, args); !strings.Contains(got, "--\nme@example.com\n") {

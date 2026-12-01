@@ -161,11 +161,11 @@ folio publish MyLocalFolder MySite        # publish to those two destinations
 
 ```yaml
 publish:
-  MyLocalFolder: {type: folder, path: /mnt/share/handbook}
-  MySite: {type: ssh, host: me@example.com, path: /var/www/handbook, from: web}
+  MyLocalFolder: {type: folder, path: /mnt/share/handbook, formats: [pdf, docx]}
+  MySite: {type: ssh, host: me@example.com, path: /var/www/handbook, formats: [web]}
 ```
 
-A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `from` picks a folder below the output directory, the website alone in the example; without it the whole output directory is published.
+A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `formats` names the formats of `folio.yml` the destination takes, so the website goes to the web server and the documents to the shared folder; without it, every format. Each format's output folder lands at the same place below `path` as below the output directory: `_output/web` becomes `/var/www/handbook/web`, so point `dir` of the format, or `path`, where the files belong.
 
 Publishing copies what the last renders wrote; it does not render. Files are added and overwritten, and files at the destination that the output lacks are left alone. An SSH destination is written in one connection that unpacks a tar stream (`ssh <host> "mkdir -p <path> && tar -xf - -C <path>"`), so the host needs a POSIX shell and `tar`. folio runs the system's own `ssh`, so its configuration, keys, agent and known hosts apply; a password or a key's passphrase is asked for on the terminal. A failing destination does not stop the others; the command reports how many failed and exits non-zero.
 

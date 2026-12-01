@@ -541,13 +541,13 @@
 
 {{define "publish-list"}}{{if .Error}}<pre class="render-error" title="folio.yml cannot be read">{{.Error}}</pre>
 {{else if .Dests}}<form class="publish-form" hx-post="/publish" hx-target="#publish-log" hx-swap="innerHTML">
-  {{range .Dests}}<label class="publish-dest"><input type="checkbox" name="dest" value="{{.Name}}"> <span class="publish-name">{{.Name}}</span> <span class="path">{{.Where}}</span></label>
+  {{range .Dests}}<label class="publish-dest"><input type="checkbox" name="dest" value="{{.Name}}"> <span class="publish-name">{{.Name}}</span> <span class="publish-formats">{{.Formats}}</span> <span class="path">{{.Where}}</span></label>
   {{end}}<button type="submit" title="Copy what the last renders wrote to the ticked destinations">Publish</button>
 </form>
 {{else}}<div class="empty">No publishing destination yet. Add them to folio.yml (Config → Files) under <code>publish:</code>, for example:
 <pre>publish:
-  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, from: web}
-  Share: {type: folder, path: /mnt/share/docs}</pre></div>{{end}}
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
+  Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}</pre></div>{{end}}
 <div id="publish-log">{{template "publish-log" .Log}}</div>{{end}}
 
 {{/* The log of the publish. While ssh waits on an answer the log does not

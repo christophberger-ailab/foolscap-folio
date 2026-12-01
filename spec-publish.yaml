@@ -22,14 +22,14 @@ constraints:
     description: The destinations are the project's, kept in folio.yml under `publish`.
     requirements:
       1: '`publish` is a map of destinations by a name the user picks; the order they are written in is the order folio web lists them'
-      2: 'A destination has a `type` -- `folder` or `ssh` -- a `path`, and the optional `from`; an `ssh` destination also has a `host`. A missing or unknown type, a missing path, a `host` on a folder, or none on an ssh destination is an error in folio.yml'
+      2: 'A destination has a `type` -- `folder` or `ssh` -- a `path`, and the optional `formats`; an `ssh` destination also has a `host`. A missing or unknown type, a missing path, a `host` on a folder, or none on an ssh destination is an error in folio.yml'
       2-1: '`path` of a folder destination is the folder copied into; a relative one is relative to the project root'
       2-2: '`host` of an ssh destination is what `ssh` connects to -- `user@example.com`, or a host alias from ~/.ssh/config -- and `path` the folder on that host; a host starting with `-` or holding whitespace is an error, so it cannot pass ssh an option'
-      2-3: '`from` is a folder below the output directory, so a destination can take just the website (`from: web`); it defaults to the whole output directory, and a path that leaves the output directory is an error'
+      2-3: '`formats` lists the formats of folio.yml whose output the destination takes, so a website can go to a web server and the PDF and DOCX to a shared folder; it defaults to every format, and a format folio.yml does not define is an error'
 
   PROCESS:
     requirements:
-      1: Publishing copies what the last renders wrote; it does not render. A source folder that does not exist is an error that says to render first
+      1: Publishing copies what the last renders wrote; it does not render. What is copied are the output folders the destination's formats render into -- one per format, or one per format and audience where the format's `dir` says so -- each to the same place below the destination's path as it has below the output directory (`_output/web` to `<path>/web`); folders not rendered yet are skipped, and none at all is an error that says to render first
       2: The copy adds and overwrites files; files at the destination that the source lacks are left alone
       3: A folder destination is created when missing; a destination inside the source is refused
       4: 'An ssh destination is written in one connection: folio streams a tar archive of the source to `ssh <host> "mkdir -p <path> && tar -xf - -C <path>"`, so the host needs a POSIX shell and tar, as every Unix host has. The path is quoted for the remote shell'

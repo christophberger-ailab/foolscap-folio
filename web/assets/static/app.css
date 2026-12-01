@@ -3144,6 +3144,15 @@ mark.folio-todo-hidden {
   border-bottom: 1px solid var(--border);
 }
 
+.publish-formats {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.publish-formats::before {
+  content: "· ";
+}
+
 .publish-dest .path {
   display: block;
   margin-left: 1.5rem;

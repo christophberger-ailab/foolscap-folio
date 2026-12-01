@@ -11,13 +11,13 @@ import (
 )
 
 // publishServer opens the fixture with destinations in its folio.yml and
-// a rendered website.
+// a rendered PDF.
 func publishServer(t *testing.T, publish string) (*server, string) {
 	t.Helper()
 	srv, root := testServer(t)
 	os.WriteFile(filepath.Join(root, "folio.yml"), []byte(testConfig+publish), 0o644)
-	os.MkdirAll(filepath.Join(root, "_output/web"), 0o755)
-	os.WriteFile(filepath.Join(root, "_output/web/index.html"), []byte("<h1>Home</h1>"), 0o644)
+	os.MkdirAll(filepath.Join(root, "_output/pdf"), 0o755)
+	os.WriteFile(filepath.Join(root, "_output/pdf/chapter2.pdf"), []byte("%PDF"), 0o644)
 	return srv, root
 }
 
@@ -55,9 +55,9 @@ func TestPublishPane(t *testing.T) {
 // spec-publish.yaml WEB 1: the pane lists the destinations, or says how to
 // add one.
 func TestPublishList(t *testing.T) {
-	srv, _ := publishServer(t, "publish:\n  Share: {type: folder, path: ../share}\n  MySite: {type: ssh, host: me@example.com, path: /var/www}\n")
+	srv, _ := publishServer(t, "publish:\n  Share: {type: folder, path: ../share, formats: [pdf, docx]}\n  MySite: {type: ssh, host: me@example.com, path: /var/www}\n")
 	body := get(t, srv, "/publish").Body.String()
-	for _, want := range []string{`name="dest" value="Share"`, `name="dest" value="MySite"`, "me@example.com:/var/www", "../share", `hx-post="/publish"`} {
+	for _, want := range []string{`name="dest" value="Share"`, `name="dest" value="MySite"`, "me@example.com:/var/www", "../share", "pdf, docx", "all formats", `hx-post="/publish"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("list does not carry %s:\n%s", want, body)
 		}
@@ -82,7 +82,7 @@ func TestPublishRun(t *testing.T) {
 	if !strings.Contains(body, "Share done") || !strings.Contains(body, "Published") {
 		t.Errorf("status:\n%s", body)
 	}
-	if _, err := os.Stat(filepath.Join(root, "share/web/index.html")); err != nil {
+	if _, err := os.Stat(filepath.Join(root, "share/pdf/chapter2.pdf")); err != nil {
 		t.Error(err)
 	}
 }

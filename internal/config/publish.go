@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 )
 
@@ -22,9 +21,8 @@ type Destination struct {
 	// Path is the folder copied into: on the host for ssh, else local,
 	// relative to the project root.
 	Path string `yaml:"path"`
-	// From is the folder below the output directory that is published;
-	// "" for the whole output directory.
-	From string `yaml:"from"`
+	// Formats are the formats whose output is published; none for all.
+	Formats []string `yaml:"formats"`
 }
 
 // check validates the destination.
@@ -42,8 +40,6 @@ func (d Destination) check() error {
 		return errors.New("no host")
 	case strings.HasPrefix(d.Host, "-") || strings.ContainsFunc(d.Host, func(r rune) bool { return r <= ' ' }):
 		return fmt.Errorf("host %q is not a host name", d.Host)
-	case d.From != "" && !filepath.IsLocal(d.From):
-		return fmt.Errorf("from %q leaves the output directory", d.From)
 	}
 	return nil
 }

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -9,8 +10,9 @@ import (
 // spec-publish.yaml CONFIG: the destinations keep their order, and what
 // cannot be published to is an error in folio.yml.
 func TestPublishDestinations(t *testing.T) {
-	c, err := Load(project(t, `publish:
-  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, from: web}
+	c, err := Load(project(t, `formats: {web: {type: html}, pdf: {type: pdf}}
+publish:
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
   Share: {type: folder, path: ../share}
 `))
 	if err != nil {
@@ -19,7 +21,7 @@ func TestPublishDestinations(t *testing.T) {
 	if got := c.Publish.Names(); !slices.Equal(got, []string{"MySite", "Share"}) {
 		t.Errorf("destinations %q", got)
 	}
-	if d, _ := c.Publish.Get("MySite"); d != (Destination{Type: "ssh", Host: "me@example.com", Path: "/var/www/docs", From: "web"}) {
+	if d, _ := c.Publish.Get("MySite"); !reflect.DeepEqual(d, Destination{Type: "ssh", Host: "me@example.com", Path: "/var/www/docs", Formats: []string{"web"}}) {
 		t.Errorf("MySite %+v", d)
 	}
 	for yml, want := range map[string]string{
@@ -30,8 +32,7 @@ func TestPublishDestinations(t *testing.T) {
 		"publish: {x: {type: ssh, path: /a}}":                "host",
 		"publish: {x: {type: ssh, path: /a, host: -oX=y}}":   "host",
 		"publish: {x: {type: ssh, path: /a, host: 'a b'}}":   "host",
-		"publish: {x: {type: folder, path: /a, from: ../x}}": "from",
-		"publish: {x: {type: folder, path: /a, from: /x}}":   "from",
+		"publish: {x: {type: folder, path: /a, formats: [nope]}}": "format",
 	} {
 		_, err := Load(project(t, yml))
 		if err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "publish x") {

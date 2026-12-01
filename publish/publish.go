@@ -8,6 +8,7 @@ package publish
 
 import (
 	"archive/tar"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/config"
@@ -78,18 +80,53 @@ func Where(d config.Destination) string {
 }
 
 func publish(ctx context.Context, cfg *config.Config, d config.Destination, o Options) error {
-	src := filepath.Join(cfg.Root, cfg.Output, d.From)
-	if st, err := os.Stat(src); err != nil || !st.IsDir() {
-		return fmt.Errorf("%s does not exist; render first", src)
+	out := filepath.Join(cfg.Root, cfg.Output)
+	dirs, err := sources(cfg, d.Formats)
+	if err != nil {
+		return err
 	}
 	if d.Type == config.DestSSH {
-		return toSSH(ctx, src, d, o)
+		return toSSH(ctx, out, dirs, d, o)
 	}
 	dst := d.Path
 	if !filepath.IsAbs(dst) {
 		dst = filepath.Join(cfg.Root, dst)
 	}
-	return toFolder(src, dst)
+	for _, dir := range dirs {
+		if err := toFolder(filepath.Join(out, dir), filepath.Join(dst, dir)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// sources returns the output folders the formats were rendered into, as
+// they stand below the output directory: every one a render of the
+// formats writes to, of those that exist. None at all is an error.
+func sources(cfg *config.Config, formats []string) ([]string, error) {
+	sels, err := cfg.Expand(config.Request{Formats: formats})
+	if err != nil {
+		return nil, err
+	}
+	out := filepath.Join(cfg.Root, cfg.Output)
+	var dirs []string
+	for _, s := range sels {
+		dir, err := s.OutputDir()
+		if err != nil {
+			return nil, err
+		}
+		rel, err := filepath.Rel(out, dir)
+		if err != nil || !filepath.IsLocal(rel) || slices.Contains(dirs, rel) {
+			continue
+		}
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			dirs = append(dirs, rel)
+		}
+	}
+	if len(dirs) == 0 {
+		return nil, fmt.Errorf("nothing rendered below %s for %s; render first", out, cmp.Or(strings.Join(formats, ", "), "any format"))
+	}
+	return dirs, nil
 }
 
 // toFolder copies the regular files and folders below src into dst.
@@ -130,9 +167,9 @@ func copyFile(from, to string) error {
 	return out.Close()
 }
 
-// toSSH streams a tar archive of src to the host, which unpacks it into
-// the destination's path.
-func toSSH(ctx context.Context, src string, d config.Destination, o Options) error {
+// toSSH streams a tar archive of the folders below out to the host, which
+// unpacks it into the destination's path.
+func toSSH(ctx context.Context, out string, dirs []string, d config.Destination, o Options) error {
 	path := shellQuote(d.Path)
 	cmd := exec.CommandContext(ctx, "ssh", "-T", "--", d.Host, "mkdir -p "+path+" && tar -xf - -C "+path)
 	cmd.Stdout, cmd.Stderr = o.Log, o.Log
@@ -152,11 +189,47 @@ func toSSH(ctx context.Context, src string, d config.Destination, o Options) err
 		return err
 	}
 	tw := tar.NewWriter(stdin)
-	sent := errors.Join(tw.AddFS(os.DirFS(src)), tw.Close(), stdin.Close())
+	var sent error
+	for _, dir := range dirs {
+		sent = errors.Join(sent, addTree(tw, os.DirFS(out), filepath.ToSlash(dir)))
+	}
+	sent = errors.Join(sent, tw.Close(), stdin.Close())
 	if err := cmd.Wait(); err != nil {
 		return fmt.Errorf("ssh %s: %w", d.Host, err)
 	}
 	return sent
+}
+
+// addTree writes the folders and regular files below root in fsys to tw,
+// named by their path in fsys.
+func addTree(tw *tar.Writer, fsys fs.FS, root string) error {
+	return fs.WalkDir(fsys, root, func(name string, e fs.DirEntry, err error) error {
+		if err != nil || name == "." || !e.IsDir() && !e.Type().IsRegular() {
+			return err
+		}
+		info, err := e.Info()
+		if err != nil {
+			return err
+		}
+		h, err := tar.FileInfoHeader(info, "")
+		if err != nil {
+			return err
+		}
+		h.Name = name
+		if e.IsDir() {
+			h.Name += "/"
+		}
+		if err := tw.WriteHeader(h); err != nil || e.IsDir() {
+			return err
+		}
+		f, err := fsys.Open(name)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = io.Copy(tw, f)
+		return err
+	})
 }
 
 // shellQuote quotes s for a POSIX shell.
