@@ -1,8 +1,8 @@
 // Foolscap Folio - the dock beside the editor (plain ES6, no build step)
 //
 // The panes beside the editor -- the preview, the copyedit tool, the
-// comments, the render, Git, and Images panes, and the help -- stand in a dock of
-// tabbed groups. A group shows one of its panes at a time, the one whose
+// comments, the render, Git, Images, Bookmarks, and Scratchpad panes, and
+// the help -- stand in a dock of tabbed groups. A group shows one of its panes at a time, the one whose
 // tab is active. Dragging a tab onto another group's tabs moves it there;
 // dropping it on a group's edge splits the group, putting the pane beside
 // or below it. Tabs carry no close button: the Panes menu in the top bar
@@ -38,7 +38,8 @@ var PANES = {
   git: { label: 'Git', id: 'git-pane', scroll: '#git-body', empty: 'Open a project to see its changes.' },
   images: { label: 'Images', id: 'images-pane', scroll: '#images-list', empty: 'Open a project to see its images.' },
   help: { label: 'Help', id: 'help-pane', scroll: '#help', empty: '' },
-  bookmarks: { label: 'Bookmarks', id: 'bookmarks-pane', scroll: '#bookmarks-body', empty: 'Open a project to see its bookmarks.' }
+  bookmarks: { label: 'Bookmarks', id: 'bookmarks-pane', scroll: '#bookmarks-body', empty: 'Open a project to see its bookmarks.' },
+  scratchpad: { label: 'Scratchpad', id: 'scratchpad-pane', scroll: '#scratchpad-list', empty: '' }
 };
 var PANE_NAMES = Object.keys(PANES);
 

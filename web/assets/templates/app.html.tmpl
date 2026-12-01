@@ -36,6 +36,7 @@
   <script src="/static/editor.js" defer></script>
   <script src="/static/dock.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/scratchpad.js" defer></script>
   <script src="/static/restart.js" defer></script>
 </head>
 <body data-user="{{.User}}">
@@ -527,7 +528,16 @@
   {{template "git" .}}
   {{template "images" .}}
   {{template "bookmarks" .}}
+  {{template "scratchpad"}}
 </div>{{end}}
+
+{{/* The Scratchpad pane: text pasted into it, one editable entry per
+     paste. The entries live in the browser alone (scratchpad.js), so the
+     pane needs no project and the server never sees them. */}}
+{{define "scratchpad"}}<section class="side-pane scratchpad-pane" id="scratchpad-pane" data-pane="scratchpad" hidden>
+  <p class="scratchpad-note">Pasted items are stored only as long as the app is open in the browser.</p>
+  <div class="scratchpad-list" id="scratchpad-list" tabindex="0" aria-label="Scratchpad: paste here to add an entry"></div>
+</section>{{end}}
 
 {{/* The comments pane lists the comments of the page in the editor, which
      app.js reads out of the editor's text as it changes. */}}

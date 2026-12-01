@@ -9,6 +9,7 @@ Beside the editor stands a dock of panes, each behind a tab:
 - `Git` shows [the changes since the last commit](git.md).
 - `Images` lists the project's images (see below).
 - `Bookmarks` lists the bookmarked pages (see below). It joins the dock with the first bookmark.
+- `Scratchpad` holds text you paste into it, one editable entry per paste, each with a 🗑️ to remove it. Click the pane and paste. The entries stay in the browser tab, through switching to *Config* and back, and are gone when the tab is closed.
 - `Help` shows this help.
 
 ## Tabs and groups

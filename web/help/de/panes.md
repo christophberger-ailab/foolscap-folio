@@ -9,6 +9,7 @@ Neben dem Editor steht ein Dock mit Bereichen, jeder hinter einem Tab:
 - `Git` zeigt [die Änderungen seit dem letzten Commit](git.md).
 - `Images` listet die Bilder des Projekts (siehe unten).
 - `Bookmarks` listet die Seiten mit Lesezeichen (siehe unten). Er kommt mit dem ersten Lesezeichen ins Dock.
+- `Scratchpad` nimmt Text auf, den Sie hineinkopieren, je Einfügen einen bearbeitbaren Eintrag, jeder mit einem 🗑️ zum Entfernen. Klicken Sie in den Bereich und fügen Sie ein. Die Einträge bleiben im Browser-Tab, auch über einen Wechsel zu *Config* und zurück, und verschwinden, wenn der Tab geschlossen wird.
 - `Help` zeigt diese Hilfe.
 
 ## Tabs und Gruppen
