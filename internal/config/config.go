@@ -121,6 +121,9 @@ type Config struct {
 
 	Web     Web `yaml:"web"`
 	Preview Web `yaml:"preview"`
+
+	// Publish are the destinations `folio publish` copies the output to.
+	Publish Entries[Destination] `yaml:"publish"`
 }
 
 // Web is where a server listens when it is started on this project: the
@@ -375,6 +378,14 @@ func (c *Config) complete() error {
 			return err
 		}
 		if err := check("format "+f.Name, "audience", f.Value.Audiences, isAudience); err != nil {
+			return err
+		}
+	}
+	for _, d := range c.Publish {
+		if err := d.Value.check(); err != nil {
+			return fmt.Errorf("publish %s: %w", d.Name, err)
+		}
+		if err := check("publish "+d.Name, "format", d.Value.Formats, isFormat); err != nil {
 			return err
 		}
 	}

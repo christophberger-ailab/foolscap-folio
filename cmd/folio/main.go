@@ -2,8 +2,8 @@
 //
 // Usage: folio <command> [flags] [args]
 //
-// The commands "lint", "render", "migrate", "init", "web", "preview" and
-// "upgrade" have no subcommands.
+// The commands "lint", "render", "publish", "migrate", "init", "web",
+// "preview" and "upgrade" have no subcommands.
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/christophberger-ailab/foolscap-folio/lint"
 	"github.com/christophberger-ailab/foolscap-folio/migrate"
 	"github.com/christophberger-ailab/foolscap-folio/preview"
+	"github.com/christophberger-ailab/foolscap-folio/publish"
 	"github.com/christophberger-ailab/foolscap-folio/render"
 	"github.com/christophberger-ailab/foolscap-folio/upgrade"
 	"github.com/christophberger-ailab/foolscap-folio/web"
@@ -24,6 +25,10 @@ import (
 var version = "dev"
 
 func main() {
+	// Run by ssh as its askpass program, folio passes the question to the
+	// publish that started ssh, and exits.
+	publish.AskpassHelper()
+
 	// Global flag(s) — shared by all subcommands. Per spec
 	// constraint SUBCOMMANDS.2-2 these have matching environment
 	// variables (QM_PROJECT) and config file entries (project=).
@@ -38,6 +43,9 @@ func main() {
 
 	// `render` builds the project's topic × format × audience matrix.
 	render.Register(projectFlag, web.CalloutTitles, web.Strings, web.UserBrand)
+
+	// `publish` copies the output to the destinations folio.yml names.
+	publish.Register(projectFlag)
 
 	// `migrate` writes folio.yml from a project's old Quarto configuration.
 	migrate.Register(projectFlag)

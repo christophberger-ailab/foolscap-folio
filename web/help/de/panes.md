@@ -9,6 +9,8 @@ Neben dem Editor steht ein Dock mit Bereichen, jeder hinter einem Tab:
 - `Git` zeigt [die Änderungen seit dem letzten Commit](git.md).
 - `Images` listet die Bilder des Projekts (siehe unten).
 - `Bookmarks` listet die Seiten mit Lesezeichen (siehe unten). Er kommt mit dem ersten Lesezeichen ins Dock.
+- `Publish` kopiert die gerenderte Ausgabe zu den Zielen, die `folio.yml` unter `publish:` nennt (siehe unten).
+- `Scratchpad` nimmt Text auf, den du hineinkopierst, je Einfügen einen bearbeitbaren Eintrag, jeder mit einem 🗑️ zum Entfernen. Klicke in den Bereich und füge ein. Die Einträge bleiben im Browser-Tab, auch über einen Wechsel zu *Config* und zurück, und verschwinden, wenn der Tab geschlossen wird.
 - `Help` zeigt diese Hilfe.
 
 ## Tabs und Gruppen
@@ -76,3 +78,15 @@ Auch der Baum ganz links hat einen eigenen Teiler.
 Welche Bereiche offen sind, wie sie gruppiert und angeordnet sind, welcher Tab vorn liegt und die Größen werden über Seitenwechsel, Neuladen und Sitzungen hinweg gemerkt.
 
 Zurück zum [Inhalt](index.md).
+
+## Der Publish-Bereich
+
+Der Publish-Bereich listet die Ziele aus der `folio.yml` des Projekts, unter `publish:`, jedes mit seinem Namen und wohin es geht:
+
+```yaml
+publish:
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
+  Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}
+```
+
+Hake die gewünschten an und klicke `Publish`. Kopiert wird, was das letzte [Rendern](render.md) geschrieben hat, also rendere zuerst. `formats` wählt die Formate, die ein Ziel bekommt, oben die Website für den Webserver und die Dokumente für die Freigabe; ohne `formats` gehen alle Formate. Der Ordner jedes Formats behält seinen Namen: `_output/web` landet in `/var/www/docs/web`. Ein Ziel vom Typ `ssh` wird mit dem `ssh` deines Systems erreicht, eingerichtet wie für ein Terminal. Fragt ssh nach einem Passwort, der Passphrase eines Schlüssels oder ob einem neuen Host zu trauen ist, steht die Frage im Bereich: tippe die Antwort und klicke `Send`, oder `Cancel`, um dieses Ziel auszulassen. `folio publish MySite` tut dasselbe im Terminal.

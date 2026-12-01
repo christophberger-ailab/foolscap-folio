@@ -36,6 +36,7 @@
   <script src="/static/editor.js" defer></script>
   <script src="/static/dock.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/scratchpad.js" defer></script>
   <script src="/static/restart.js" defer></script>
 </head>
 <body data-user="{{.User}}">
@@ -527,7 +528,50 @@
   {{template "git" .}}
   {{template "images" .}}
   {{template "bookmarks" .}}
+  {{template "scratchpad"}}
+  {{template "publish" .}}
 </div>{{end}}
+
+{{/* The Publish pane lists the destinations folio.yml names under
+     publish:, read anew whenever the pane comes into view, so an edit to
+     folio.yml shows (spec-publish.yaml WEB). */}}
+{{define "publish"}}{{if .Root}}<section class="side-pane publish-pane" id="publish-pane" data-pane="publish" hidden>
+  <div class="publish-body" id="publish-body" hx-get="/publish" hx-swap="innerHTML" hx-trigger="folio-shown from:#publish-pane"></div>
+</section>{{end}}{{end}}
+
+{{define "publish-list"}}{{if .Error}}<pre class="render-error" title="folio.yml cannot be read">{{.Error}}</pre>
+{{else if .Dests}}<form class="publish-form" hx-post="/publish" hx-target="#publish-log" hx-swap="innerHTML">
+  {{range .Dests}}<label class="publish-dest"><input type="checkbox" name="dest" value="{{.Name}}"> <span class="publish-name">{{.Name}}</span> <span class="publish-formats">{{.Formats}}</span> <span class="path">{{.Where}}</span></label>
+  {{end}}<button type="submit" title="Copy what the last renders wrote to the ticked destinations">Publish</button>
+</form>
+{{else}}<div class="empty">No publishing destination yet. Add them to folio.yml (Config → Files) under <code>publish:</code>, for example:
+<pre>publish:
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
+  Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}</pre></div>{{end}}
+<div id="publish-log">{{template "publish-log" .Log}}</div>{{end}}
+
+{{/* The log of the publish. While ssh waits on an answer the log does not
+     poll, which would wipe what is being typed; the answer resumes it. */}}
+{{define "publish-log"}}<div{{if and .Running (not .Prompt)}} hx-get="/publish/status" hx-trigger="every 1s" hx-target="#publish-log" hx-swap="innerHTML"{{end}}>
+  {{if .Lines}}<pre class="render-output">{{range .Lines}}{{.}}
+{{end}}</pre>{{end}}
+  {{if .Prompt}}<form class="publish-prompt" hx-post="/publish/answer" hx-target="#publish-log" hx-swap="innerHTML" autocomplete="off">
+    <label>{{.Prompt}} <input type="{{if .Secret}}password{{else}}text{{end}}" name="answer" autocomplete="off" autofocus></label>
+    <button type="submit">Send</button>
+    <button type="submit" name="cancel" value="1" title="Refuse; this destination fails">Cancel</button>
+  </form>
+  {{else if .Running}}<span class="render-status running">Publishing…</span>
+  {{else if .Failed}}<span class="render-status failed">Publish failed</span>
+  {{else if .Lines}}<span class="render-status ok">Published</span>{{end}}
+</div>{{end}}
+
+{{/* The Scratchpad pane: text pasted into it, one editable entry per
+     paste. The entries live in the browser alone (scratchpad.js), so the
+     pane needs no project and the server never sees them. */}}
+{{define "scratchpad"}}<section class="side-pane scratchpad-pane" id="scratchpad-pane" data-pane="scratchpad" hidden>
+  <p class="scratchpad-note">Pasted items are stored only as long as the app is open in the browser.</p>
+  <div class="scratchpad-list" id="scratchpad-list" tabindex="0" aria-label="Scratchpad: paste here to add an entry"></div>
+</section>{{end}}
 
 {{/* The comments pane lists the comments of the page in the editor, which
      app.js reads out of the editor's text as it changes. */}}

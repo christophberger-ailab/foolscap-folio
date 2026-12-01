@@ -3,13 +3,12 @@ package web
 import (
 	"fmt"
 	"sync"
-
-	"github.com/christophberger-ailab/foolscap-folio/internal/build"
 )
 
-// job is the single background render the server runs at a time. The tree
-// handlers must stay responsive while a render works, which can take minutes,
-// so the render runs in its own goroutine and the UI polls this for output.
+// job is a background task the server runs one at a time: a render, or a
+// publish. The tree handlers must stay responsive while it works, which can
+// take minutes, so it runs in its own goroutine and the UI polls this for
+// output.
 type job struct {
 	mu      sync.Mutex
 	lines   []string
@@ -46,9 +45,9 @@ func (j *job) fail() {
 	j.failed = true
 }
 
-// start begins a render in the background, reporting whether it was
-// accepted: a job already running is left alone.
-func (j *job) start(o build.Options) bool {
+// start runs fn in the background, reporting whether it was accepted: a
+// job already running is left alone.
+func (j *job) start(fn func(logf func(string, ...any)) error) bool {
 	j.mu.Lock()
 	if j.running {
 		j.mu.Unlock()
@@ -58,7 +57,7 @@ func (j *job) start(o build.Options) bool {
 	j.mu.Unlock()
 
 	go func() {
-		if err := build.Run(o, j.logf); err != nil {
+		if err := fn(j.logf); err != nil {
 			j.fail()
 		}
 		j.mu.Lock()

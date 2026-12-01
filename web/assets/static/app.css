@@ -3065,3 +3065,124 @@ mark.folio-todo-hidden {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* The Scratchpad pane: a note on top, then one editable field per paste,
+   each growing with its text and carrying a trashcan at its top right. */
+.scratchpad-note {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.scratchpad-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.6rem;
+  outline: none;
+}
+
+.scratchpad-list:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.scratch-entry {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.scratch-entry textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.4rem 2rem 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--fg);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.scratch-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.scratch-remove:hover,
+.scratch-remove:focus-visible {
+  opacity: 1;
+  background: var(--hover);
+}
+
+/* The Publish pane: one row per destination, its name and, muted, where
+   it goes; below, the log and what ssh asks. */
+.publish-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.publish-dest {
+  display: block;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.publish-formats {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.publish-formats::before {
+  content: "· ";
+}
+
+.publish-dest .path {
+  display: block;
+  margin-left: 1.5rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.publish-form button[type="submit"] {
+  margin: 0.5rem 0;
+}
+
+.publish-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: end;
+  margin: 0.5rem 0;
+}
+
+.publish-prompt label {
+  flex: 1 1 100%;
+  min-width: 0;
+  white-space: pre-wrap; /* ssh's questions run over several lines */
+  overflow-wrap: anywhere;
+}
+
+.publish-prompt input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.2rem;
+}

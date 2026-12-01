@@ -1,0 +1,44 @@
+feature:
+  name: publish
+  description: Copy the rendered output to the publishing destinations folio.yml names
+
+components:
+  COMMAND:
+    description: folio publish <destination>...
+    requirements:
+      1: Object name is "publish"
+      2: No subcommand
+      3: Parameters
+      3-1: Flag --project sets the path to the document tree. Defaults to the current directory
+      3-2: Positional arguments name the destinations to publish to, in the order given; at least one is required
+      4: A name folio.yml does not define is an error that names the destinations it does define, and nothing is published
+      5: The destinations are published one after the other; a failing one does not stop the others, and the command reports how many failed and exits non-zero
+      6: An SSH destination runs `ssh` on the terminal folio runs in, so a password or a key's passphrase is asked for there, as ssh asks for it
+
+constraints:
+  STANDARD: See the constraints in spec.yaml.
+
+  CONFIG:
+    description: The destinations are the project's, kept in folio.yml under `publish`.
+    requirements:
+      1: '`publish` is a map of destinations by a name the user picks; the order they are written in is the order folio web lists them'
+      2: 'A destination has a `type` -- `folder` or `ssh` -- a `path`, and the optional `formats`; an `ssh` destination also has a `host`. A missing or unknown type, a missing path, a `host` on a folder, or none on an ssh destination is an error in folio.yml'
+      2-1: '`path` of a folder destination is the folder copied into; a relative one is relative to the project root'
+      2-2: '`host` of an ssh destination is what `ssh` connects to -- `user@example.com`, or a host alias from ~/.ssh/config -- and `path` the folder on that host; a host starting with `-` or holding whitespace is an error, so it cannot pass ssh an option'
+      2-3: '`formats` lists the formats of folio.yml whose output the destination takes, so a website can go to a web server and the PDF and DOCX to a shared folder; it defaults to every format, and a format folio.yml does not define is an error'
+
+  PROCESS:
+    requirements:
+      1: Publishing copies what the last renders wrote; it does not render. What is copied are the output folders the destination's formats render into -- one per format, or one per format and audience where the format's `dir` says so -- each to the same place below the destination's path as it has below the output directory (`_output/web` to `<path>/web`); folders not rendered yet are skipped, and none at all is an error that says to render first
+      2: The copy adds and overwrites files; files at the destination that the source lacks are left alone
+      3: A folder destination is created when missing; a destination inside the source is refused
+      4: 'An ssh destination is written in one connection: folio streams a tar archive of the source to `ssh <host> "mkdir -p <path> && tar -xf - -C <path>"`, so the host needs a POSIX shell and tar, as every Unix host has. The path is quoted for the remote shell'
+      5: ssh is the system's own, so its configuration, keys, agent, and known_hosts apply; the connection is expected to be set up already
+
+  WEB:
+    description: The Publish pane of folio web (spec-web.yaml UI 14-13).
+    requirements:
+      1: The Publish pane, a pane of the project, lists the destinations folio.yml names, each with a checkbox, its name, and where it goes; a project without destinations says how to add them, and a folio.yml that cannot be read shows the error
+      2: The Publish button publishes to the ticked destinations in the background, as PROCESS says, and shows the log as it grows and whether it succeeded; one publish runs at a time
+      3: 'When ssh asks for something -- a password, a key''s passphrase, whether to trust a new host key -- the pane shows the question with a field for the answer, a password field unless ssh asks yes or no; Send passes the answer to ssh, Cancel refuses, which fails that destination'
+      3-1: 'ssh asks through folio itself as its SSH_ASKPASS program; folio then passes the question to the folio web that started the publish over a listener on 127.0.0.1 that lives as long as the publish, and only a helper that presents the random token the publish was started with is answered. An answer is never logged or stored'

@@ -105,3 +105,28 @@ func TestInitWritesConfig(t *testing.T) {
 		t.Errorf("folio init --force exits %d, want 0", code)
 	}
 }
+
+// spec-publish.yaml COMMAND: `folio publish` publishes to the destinations
+// named; an unknown one fails.
+func TestPublish(t *testing.T) {
+	dir := t.TempDir()
+	for name, s := range map[string]string{
+		"folio.yml":              "publish:\n  Here: {type: folder, path: out}\n",
+		"guide/index.md":         "# Guide\n",
+		"_output/web/index.html": "<h1>Guide</h1>",
+	} {
+		os.MkdirAll(dir+"/"+name[:strings.LastIndex(name, "/")+1], 0o755)
+		if err := os.WriteFile(dir+"/"+name, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, code := folio(t, "-p "+dir+" publish Nowhere"); code != 1 {
+		t.Errorf("folio publish Nowhere exits %d, want 1", code)
+	}
+	if _, code := folio(t, "-p "+dir+" publish Here"); code != 0 {
+		t.Fatalf("folio publish Here exits %d", code)
+	}
+	if _, err := os.Stat(dir + "/out/web/index.html"); err != nil {
+		t.Error(err)
+	}
+}

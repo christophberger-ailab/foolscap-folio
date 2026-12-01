@@ -75,6 +75,10 @@ type server struct {
 	// minutes and must not block the tree handlers.
 	job job
 
+	// publishing is the background publish, which runs beside a render
+	// (see publish.go).
+	publishing publishing
+
 	// index is the word index the search field is answered from. Like the
 	// render, it is built in the background and locked separately.
 	index searchIndex
@@ -192,6 +196,10 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("POST /render", s.startRender)
 	s.mux.HandleFunc("POST /render/select", s.selectRender)
 	s.mux.HandleFunc("GET /render/status", s.renderStatus)
+	s.mux.HandleFunc("GET /publish", s.publishListHandler)
+	s.mux.HandleFunc("POST /publish", s.publishHandler)
+	s.mux.HandleFunc("GET /publish/status", s.publishStatusHandler)
+	s.mux.HandleFunc("POST /publish/answer", s.publishAnswerHandler)
 	s.mux.HandleFunc("GET /git", s.gitStatusHandler)
 	s.mux.HandleFunc("GET /git/diff", s.gitDiffHandler)
 	s.mux.HandleFunc("POST /git/stage", s.gitStageHandler)
@@ -1156,7 +1164,7 @@ func (s *server) startRender(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	opts := build.Options{Selections: sels}
-	if !s.job.start(opts) {
+	if !s.job.start(func(logf func(string, ...any)) error { return build.Run(opts, logf) }) {
 		s.renderLog(w, s.job.state())
 		return
 	}
