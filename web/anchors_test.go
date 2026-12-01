@@ -90,3 +90,17 @@ for (const q of ["", "das-k", "DAS", "menü", "nope"]) {
 		t.Errorf("anchorMatches:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// UI.3-6-5-6, issue #194: the headings of slides and speaker notes, on the edited
+// page or another, are not offered.
+func TestAnchorsSkipSlides(t *testing.T) {
+	srv, root := testServer(t)
+	if err := os.WriteFile(filepath.Join(root, "chapter2/third.qmd"), []byte("# Third\n\n::: slide\n## Other slide\n:::\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range postAnchors(t, srv, "chapter2/second.qmd", "# Second\n\n::: {.slide}\n## Own slide\n:::\n\n::: notes\n## Own note\n:::\n") {
+		if a.Name == "Other slide" || a.Name == "Own slide" || a.Name == "Own note" {
+			t.Errorf("offered %+v", a)
+		}
+	}
+}

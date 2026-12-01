@@ -174,3 +174,18 @@ func TestRefExactKeyWins(t *testing.T) {
 		t.Errorf("warnings: %q", w)
 	}
 }
+
+// Issue #194: the headings and figures of a slide or its speaker notes are
+// no targets once DropSlides took them out; the rest keeps its keys.
+func TestDropSlidesLeavesNoTargets(t *testing.T) {
+	d := Parse([]byte("# Prose\n\n::: slide\n## Prose\n\n![Slide pic](s.png)\n:::\n\n::: {.notes}\n## Note\n:::\n\n::: pol\n::: {.slide}\n## Nested\n:::\n:::\n\n## Prose\n"))
+	DropSlides(d)
+	AssignIDs(d)
+	var keys []string
+	for _, tg := range Targets(d, "p", "", nil) {
+		keys = append(keys, tg.Key)
+	}
+	if got := strings.Join(keys, ","); got != "prose,prose-2" {
+		t.Errorf("targets %s, want prose,prose-2", got)
+	}
+}

@@ -39,6 +39,7 @@ func (s *server) anchors(w http.ResponseWriter, r *http.Request) {
 	fm, body, _ := bookmaker.ParseFrontMatter(r.FormValue("text"))
 	page := pageKey(rel)
 	doc := markdown.Parse([]byte(body))
+	markdown.DropSlides(doc)
 	markdown.AssignIDs(doc)
 	local := markdown.Targets(doc, page, fm.PageID(), nil)
 	var others []markdown.Target
