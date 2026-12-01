@@ -25,13 +25,13 @@ publish:
 		t.Errorf("MySite %+v", d)
 	}
 	for yml, want := range map[string]string{
-		"publish: {x: {path: /a}}":                           "type",
-		"publish: {x: {type: ftp, path: /a}}":                "unknown type",
-		"publish: {x: {type: folder}}":                       "path",
-		"publish: {x: {type: folder, path: /a, host: h}}":    "host",
-		"publish: {x: {type: ssh, path: /a}}":                "host",
-		"publish: {x: {type: ssh, path: /a, host: -oX=y}}":   "host",
-		"publish: {x: {type: ssh, path: /a, host: 'a b'}}":   "host",
+		"publish: {x: {path: /a}}":                                "type",
+		"publish: {x: {type: ftp, path: /a}}":                     "unknown type",
+		"publish: {x: {type: folder}}":                            "path",
+		"publish: {x: {type: folder, path: /a, host: h}}":         "host",
+		"publish: {x: {type: ssh, path: /a}}":                     "host",
+		"publish: {x: {type: ssh, path: /a, host: -oX=y}}":        "host",
+		"publish: {x: {type: ssh, path: /a, host: 'a b'}}":        "host",
 		"publish: {x: {type: folder, path: /a, formats: [nope]}}": "format",
 	} {
 		_, err := Load(project(t, yml))
