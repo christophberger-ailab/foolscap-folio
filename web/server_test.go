@@ -15,11 +15,13 @@ import (
 	"testing"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/project"
+	"github.com/christophberger-ailab/foolscap-folio/publish"
 )
 
 // Keep test files out of the real system trash.
 func TestMain(m *testing.M) {
 	project.TrashCommands = nil
+	publish.AskpassHelper() // the test binary is ssh's askpass in TestPublishAsks
 	os.Exit(m.Run())
 }
 

@@ -81,6 +81,7 @@ Global flags apply to every command:
 | command                                    | what it does                                                                                        |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `folio render [<topic>…]`                  | render the project's topic × format × audience matrix                                               |
+| `folio publish <destination>…`            | copy the rendered output to the named destinations of `folio.yml` (a folder, or a folder over SSH) |
 | `folio init`                               | write a starter `folio.yml` and `_brand.yml` into a Markdown tree, or start a new project (`--demo`: the demo project) in an empty folder |
 | `folio migrate`                            | write `folio.yml` from the project's old `_quarto*.yml` files                                       |
 | `folio lint [<topic>]`                     | check the `.qmd` sources (currently: unclosed `:::` fences)                                         |
@@ -128,7 +129,7 @@ The UI shows the project's page tree, reorders pages by drag and drop (which rew
 
 A ```` ```{mermaid} ```` block is drawn in the preview as it is in a render: the server draws it with the same renderer and the preview shows the diagram, so it looks as it does on the website. A plain ```` ```mermaid ```` block stays code, as in a render.
 
-A page marked `draft: true` in its front matter is greyed out in the tree: it is there, but it is not part of what a render publishes yet. A few front matter keys of folio's own mark a page in the tree: `status: new` shows 🆕, `status: deprecated` (or `obsolete`, or `old`) shows 🗑️, `review: "what to review"` shows 👀 with the text as its tooltip, and `hide: true` leaves the page out of the tree. A `==TODO==` anywhere in the page, `<!-- ==TODO== -->` included, shows 🚧. In a Git working tree, a page changed since the last commit shows an asterisk after its title. The 🔖 button above the editor bookmarks the open page (`bookmarked: true` in its front matter): the tree shows 🔖 beside it, and the Bookmarks pane, which joins the dock with the first bookmark, lists every bookmarked page for opening with a click. The Scratchpad pane collects text pasted into it, one editable entry per paste, each removed with its 🗑️; the entries live in the browser tab alone, outlive a trip to the Config page, and go when the tab is closed. A new page is created as `name/index.md`, its folder name being the typed name in lower case with dashes for spaces, and starts with `status: new` and an `::: explanation` div headed by the name as typed, as a level-1 heading (`# Map view` in `map-view/index.md`). A page written for one audience — an `_FW` or `_POL` suffix on its name or on a folder above it — is previewed inside that audience's `::: fw` / `::: pol` div, the way the flattener wraps it, so the custom preview stylesheet tints and marks the whole page just as it marks such a block written into the page by hand. The preview shows `{{name}}` and `{{< var name >}}` with their values, from folio.yml (for the page's topic) and `_variables.yml`, as a render resolves them.
+A page marked `draft: true` in its front matter is greyed out in the tree: it is there, but it is not part of what a render publishes yet. A few front matter keys of folio's own mark a page in the tree: `status: new` shows 🆕, `status: deprecated` (or `obsolete`, or `old`) shows 🗑️, `review: "what to review"` shows 👀 with the text as its tooltip, and `hide: true` leaves the page out of the tree. A `==TODO==` anywhere in the page, `<!-- ==TODO== -->` included, shows 🚧. In a Git working tree, a page changed since the last commit shows an asterisk after its title. The 🔖 button above the editor bookmarks the open page (`bookmarked: true` in its front matter): the tree shows 🔖 beside it, and the Bookmarks pane, which joins the dock with the first bookmark, lists every bookmarked page for opening with a click. The Publish pane copies the output to the destinations of `folio.yml` (see [`folio publish`](#folio-publish)). The Scratchpad pane collects text pasted into it, one editable entry per paste, each removed with its 🗑️; the entries live in the browser tab alone, outlive a trip to the Config page, and go when the tab is closed. A new page is created as `name/index.md`, its folder name being the typed name in lower case with dashes for spaces, and starts with `status: new` and an `::: explanation` div headed by the name as typed, as a level-1 heading (`# Map view` in `map-view/index.md`). A page written for one audience — an `_FW` or `_POL` suffix on its name or on a folder above it — is previewed inside that audience's `::: fw` / `::: pol` div, the way the flattener wraps it, so the custom preview stylesheet tints and marks the whole page just as it marks such a block written into the page by hand. The preview shows `{{name}}` and `{{< var name >}}` with their values, from folio.yml (for the page's topic) and `_variables.yml`, as a render resolves them.
 
 Beside the editor sit the Markdown preview and a copyedit pane. The *Preview* and *Copyedit* buttons show and hide each on its own; with both shown they stand side by side, a pane's head dragged onto the other swaps them, and every divider can be dragged to resize. The copyedit pane lists the editing tasks configured under *Config → Copyedit: Editing tasks* — each one a prompt with a title, "Passive voice", "Shorten sentences". Clicking one sends the text the editor holds, unsaved edits and all, to the model selected in the pane's dropdown, and answers with a list of suggestions: what to change, what to put there instead, and why. Each suggestion's passage is highlighted in the editor, and clicking the suggestion scrolls to it; a Back button returns to the task list and takes the highlights off the text.
 
@@ -149,6 +150,26 @@ The top bar names the open project by the `title` in its folio.yml, or by its fo
 The Editor button opens the project, and the page open in the app, in an external editor — for `folio.yml`, stylesheets, and whatever else the app does not edit. *Config → External editor* sets the command line it runs, with `{root}` for the project directory and `{file}` for the page; the default is VS Code's `code {root} --goto {file}`, and the page offers ready-made lines for VSCodium and a few others. With no page open, the `{file}` argument and an option right before it are left out.
 
 Double-clicking an image in the preview opens the image's file in an image editor, which the same config page sets: by default the program the system opens the file with, or GIMP, Krita, Inkscape, or any other command with `{file}` for the image. When the editor saves, the preview shows the new version within a couple of seconds, without a reload.
+
+#### `folio publish`
+
+```sh
+folio publish MyLocalFolder MySite        # publish to those two destinations
+```
+
+`folio.yml` names the destinations under `publish`, each by a name you pick:
+
+```yaml
+publish:
+  MyLocalFolder: {type: folder, path: /mnt/share/handbook}
+  MySite: {type: ssh, host: me@example.com, path: /var/www/handbook, from: web}
+```
+
+A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `from` picks a folder below the output directory, the website alone in the example; without it the whole output directory is published.
+
+Publishing copies what the last renders wrote; it does not render. Files are added and overwritten, and files at the destination that the output lacks are left alone. An SSH destination is written in one connection that unpacks a tar stream (`ssh <host> "mkdir -p <path> && tar -xf - -C <path>"`), so the host needs a POSIX shell and `tar`. folio runs the system's own `ssh`, so its configuration, keys, agent and known hosts apply; a password or a key's passphrase is asked for on the terminal. A failing destination does not stop the others; the command reports how many failed and exits non-zero.
+
+folio web's Publish pane lists the same destinations with a checkbox each and publishes the ticked ones. When ssh asks for something there — a password, a passphrase, whether to trust a new host — the question shows in the pane with a field for the answer. folio is then ssh's `SSH_ASKPASS` program and hands the question to the pane over a listener on 127.0.0.1 that only the publish's own random token unlocks; the answer goes to ssh and is never logged or stored.
 
 #### `folio preview`
 
@@ -272,6 +293,7 @@ Top level keys:
 | `topics`    | what: one content folder each                                                                 |
 | `web`       | where `folio web` listens for this project: `baseurl` (default `localhost`), `port` (8199)    |
 | `preview`   | where `folio preview` listens for this project: `baseurl` (default `localhost`), `port` (8198)|
+| `publish`   | the destinations `folio publish` and the Publish pane copy the output to, by name (see [`folio publish`](#folio-publish)) |
 
 A **format** has a `type`: `html` (a website), `docx`, `pdf`, or a list
 `[docx, pdf]` that writes both from the same document. `html` cannot be
@@ -651,7 +673,7 @@ internal/project/       the editable page tree behind the web UI
 internal/gitrepo/       the `git` command behind the web UI's Git pane
 internal/selfupdate/    finding, checking and installing a new release
 web/                    the local web UI: server, settings (CUE), copyediting
-lint/ render/ migrate/ initialize/ web/ preview/ upgrade/   the leaf commands (initialize/ is `folio init`)
+lint/ render/ publish/ migrate/ initialize/ web/ preview/ upgrade/   the leaf commands (initialize/ is `folio init`)
 spec.yaml, spec-*.yaml  the specification each package implements
 testdata/               a miniature project and the flattener's golden files
 ```

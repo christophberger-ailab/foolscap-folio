@@ -9,6 +9,7 @@ Beside the editor stands a dock of panes, each behind a tab:
 - `Git` shows [the changes since the last commit](git.md).
 - `Images` lists the project's images (see below).
 - `Bookmarks` lists the bookmarked pages (see below). It joins the dock with the first bookmark.
+- `Publish` copies the rendered output to the destinations `folio.yml` names under `publish:` (see below).
 - `Scratchpad` holds text you paste into it, one editable entry per paste, each with a 🗑️ to remove it. Click the pane and paste. The entries stay in the browser tab, through switching to *Config* and back, and are gone when the tab is closed.
 - `Help` shows this help.
 
@@ -82,3 +83,15 @@ The tree on the far left has a divider of its own as well.
 Which panes are open, how they are grouped and arranged, which tab is in front, and the sizes are remembered across page switches, reloads, and sessions.
 
 Back to [Contents](index.md).
+
+## The publish pane
+
+The publish pane lists the destinations of the project's `folio.yml`, under `publish:`, each by its name and where it goes:
+
+```yaml
+publish:
+  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, from: web}
+  Share: {type: folder, path: /mnt/share/docs}
+```
+
+Tick the ones you want and click `Publish`. It copies what the last [render](render.md) wrote, so render first. `from` picks a folder of the output, the website alone above; without it the whole output goes. A destination of type `ssh` is reached with your system's `ssh`, set up as for a terminal. When ssh asks for a password, a key's passphrase, or whether to trust a new host, the question shows in the pane: type the answer and click `Send`, or `Cancel` to skip that destination. `folio publish MySite` does the same in a terminal.
