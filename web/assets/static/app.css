@@ -1213,17 +1213,18 @@ button:hover,
 .dock-tabs {
   flex: none;
   display: flex;
-  overflow-x: auto;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   padding-left: 0.4rem;
-  scrollbar-width: thin;
 }
 
-/* Tabs give up width before the bar has to scroll, cutting their labels
-   short. */
+/* Tabs give up width, cutting their labels short, down to 6rem (or their
+   full width, if less); past that the bar wraps onto another row rather
+   than squeezing them further. A tab never grows past its label. */
 .dock-tab {
-  flex: 0 1 auto;
-  min-width: 2.5rem;
+  flex: 1 1 6rem;
+  max-width: max-content;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.1rem;
@@ -1274,6 +1275,11 @@ button:hover,
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
+.dock-tab.drop-after {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+/* A group without tabs to mark. */
 .dock-tabs.drop-end {
   box-shadow: inset -2px 0 0 var(--accent);
 }

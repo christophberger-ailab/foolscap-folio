@@ -852,9 +852,12 @@ function dropZone(el, evt) {
   if (evt.clientY <= r.bottom) {
     var tabs = Array.prototype.slice.call(bar.querySelectorAll('.dock-tab'));
     var index = tabs.length;
+    // The tabs may wrap onto several rows: a tab in a row below the
+    // pointer ends the pointer's row, and only the tabs of that row
+    // compare by their middle.
     for (var i = 0; i < tabs.length; i++) {
       var t = tabs[i].getBoundingClientRect();
-      if (evt.clientX < t.left + t.width / 2) {
+      if (evt.clientY < t.top || (evt.clientY <= t.bottom && evt.clientX < t.left + t.width / 2)) {
         index = i;
         break;
       }
@@ -880,8 +883,8 @@ function clearDrop() {
   document.querySelectorAll('#dock .dock-drop').forEach(function (el) {
     el.hidden = true;
   });
-  document.querySelectorAll('#dock .drop-before, #dock .drop-end, #dock .dock-tab.dragging').forEach(function (el) {
-    el.classList.remove('drop-before', 'drop-end', 'dragging');
+  document.querySelectorAll('#dock .drop-before, #dock .drop-after, #dock .drop-end, #dock .dock-tab.dragging').forEach(function (el) {
+    el.classList.remove('drop-before', 'drop-after', 'drop-end', 'dragging');
   });
 }
 
@@ -901,6 +904,8 @@ document.addEventListener('dragover', function (evt) {
     var tabs = el.querySelectorAll('.dock-tab');
     if (drop.index < tabs.length) {
       tabs[drop.index].classList.add('drop-before');
+    } else if (tabs.length) {
+      tabs[tabs.length - 1].classList.add('drop-after');
     } else {
       el.querySelector('.dock-tabs').classList.add('drop-end');
     }

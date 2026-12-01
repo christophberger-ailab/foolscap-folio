@@ -161,3 +161,31 @@ func TestDockTabsHaveNoCloseButton(t *testing.T) {
 		}
 	}
 }
+
+// UI.14-14: a group's tabs give up width down to a minimum and then wrap
+// onto further rows rather than shrinking further or scrolling; dropping a
+// dragged tab finds its place within the row under the pointer.
+func TestDockTabsWrap(t *testing.T) {
+	for file, wants := range map[string][]string{
+		"assets/static/app.css": {
+			".dock-tabs { flex: none; display: flex; flex-wrap: wrap;",
+			".dock-tab { flex: 1 1 6rem; max-width: max-content;",
+			".dock-tab.drop-after",
+		},
+		"assets/static/dock.js": {"evt.clientY < t.top", "classList.add('drop-after')"},
+	} {
+		src, err := assets.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range wants {
+			if !assetContains(file, string(src), want) {
+				t.Errorf("%s does not carry %q", file, want)
+			}
+		}
+	}
+	css, _ := assets.ReadFile("assets/static/app.css")
+	if bar := normalizeCSS(string(css)); strings.Contains(bar, ".dock-tabs{flex:none;display:flex;overflow-x:auto") {
+		t.Error("the tab bar still scrolls instead of wrapping")
+	}
+}
