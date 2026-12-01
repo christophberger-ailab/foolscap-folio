@@ -612,3 +612,32 @@ func TestProjectTargetsNumbers(t *testing.T) {
 		}
 	}
 }
+
+// UI.3-4-10, issue #189: ProjectTargets numbers the headings as the document does,
+// so content the document leaves out — a slide with its own chapter-level
+// title, speaker notes, a callout's title heading, content for another
+// format — counts for nothing.
+func TestProjectTargetsNumberAsTheDocument(t *testing.T) {
+	page := "# %s\n\n::: slide\n# Slide\n:::\n\n::: notes\n## Notes\n:::\n\n" +
+		"::: {.callout-tip}\n## Tip\nText\n:::\n\n::: {.content-visible when-format=\"html\"}\n## Web only\n:::\n\n## %s\n"
+	root := writeProject(t, map[string]string{
+		"folio.yml":     "formats:\n  handout: {type: docx, numbered_headings: true, chapter_prefix: true}\n",
+		"book/index.md": "# Book\n",
+		"book/one.md":   "---\norder: 1\n---\n" + fmt.Sprintf(page, "One", "First"),
+		"book/two.md":   "---\norder: 2\n---\n" + fmt.Sprintf(page, "Two", "Second"),
+		"book/three.md": "---\norder: 3\n---\n" + fmt.Sprintf(page, "Three", "Third"),
+	})
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, x := range ProjectTargets(cfg, cfg.Formats[0].Value) {
+		got[x.Key] = x.Number
+	}
+	for k, w := range map[string]string{"first": "1.1", "second": "2.1", "third": "3.1"} {
+		if got[k] != w {
+			t.Errorf("%s: number %q, want %q (all: %v)", k, got[k], w, got)
+		}
+	}
+}
