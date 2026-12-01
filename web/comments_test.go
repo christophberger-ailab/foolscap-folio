@@ -64,3 +64,57 @@ func TestPlusCommentsInPane(t *testing.T) {
 		}
 	}
 }
+
+// UI.14-8-7: the Comments pane lists the TODOs written inside HTML
+// comments -- not those in code, nor a comment marker's own text -- each
+// with the comment's text around the TODO, which the pane renders as
+// Markdown.
+func TestFindCommentTodos(t *testing.T) {
+	script := `var codeFence = /^ {0,3}(` + "`" + `{3,}|~{3,})(.*)$/;
+function parseCommentMarker(d) { return /^\s*(<<\+|<<|>>)/.test(d) ? {} : null; }
+` + jsFunc(t, "assets/static/preview.js", "splitFrontmatter") +
+		jsFunc(t, "assets/static/preview.js", "maskCode") +
+		jsFunc(t, "assets/static/preview.js", "findCommentTodos") + `
+const page = "---\ntitle: <!-- ==TODO== front -->\n---\n# A\n<!-- ==TODO== See [docs](https://example.com). -->\n" +
+  "<!-- a plain comment -->\n` + "`" + `<!-- ==TODO== code -->` + "`" + `\n` + "```" + `\n<!-- ==TODO== fenced -->\n` + "```" + `\n" +
+  "<!-- << ==TODO== marker -->x<!-- >> -->\n<!--\nWhy ==TODO==\n  - item\n-->\n<!-- ==TODO== -->\n";
+for (const todo of findCommentTodos(page)) {
+  console.log(JSON.stringify([page.slice(todo.at, todo.at + 8), todo.text]));
+}`
+	want := `["==TODO==","See [docs](https://example.com)."]
+["==TODO==","Why\n  - item"]
+["==TODO==",""]
+`
+	if got := runNode(t, script); got != want {
+		t.Errorf("findCommentTodos:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// UI.14-8-7, 14-8-8: the pane shows the TODOs below the comments, their
+// text as sanitized Markdown, links opening apart from the app; a click
+// elsewhere on one puts the editor's cursor at it. The Comments tab
+// carries a mark while the page has a comment or a TODO in a comment,
+// whether the pane is in view or not.
+func TestCommentTodosInPane(t *testing.T) {
+	for file, wants := range map[string][]string{
+		"assets/static/app.js":    {"findCommentTodos(text)", "function todoEntry(", "marked.parse(", "sanitize(", "focusTodo(", "flagPane('comments',", "function flagComments("},
+		"assets/static/editor.js": {"function focusTodo("},
+		"assets/static/dock.js":   {"function flagPane(", "paneFlags[name]"},
+		"assets/static/app.css":   {".comments-todo", ".dock-tab.flagged"},
+		"help/en/panes.md":        {"TODO"},
+		"help/de/panes.md":        {"TODO"},
+	} {
+		src, err := assets.ReadFile(file)
+		if err != nil {
+			src, err = helpFS.ReadFile(file)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range wants {
+			if !assetContains(file, string(src), want) {
+				t.Errorf("%s does not show TODOs in the Comments pane, missing %q", file, want)
+			}
+		}
+	}
+}

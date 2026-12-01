@@ -748,6 +748,33 @@ function threadReply(marker, before) {
   }
 }
 
+// findCommentTodos lists the TODOs written inside HTML comments, one per
+// comment, in the order they stand: at, where the comment's first
+// `==TODO==` sits in text, and text, the comment's text without the TODO
+// marks, which the comments pane renders as Markdown. Comments in code
+// and in the frontmatter do not count, and neither does a comment marker,
+// whose text the pane shows as a comment already.
+function findCommentTodos(text) {
+  var masked = maskCode(text, splitFrontmatter(text).offset);
+  var found = [];
+  var re = /<!--([\s\S]*?)-->/g;
+  var m;
+  while ((m = re.exec(masked)) !== null) {
+    var data = text.slice(m.index + 4, m.index + m[0].length - 3);
+    var i = data.indexOf("==TODO==");
+    if (i >= 0 && !parseCommentMarker(data)) {
+      found.push({
+        at: m.index + 4 + i,
+        text: data
+          .replace(/[ \t]*==TODO==:?[ \t]*/g, " ")
+          .replace(/[ \t]+$/gm, "")
+          .trim(),
+      });
+    }
+  }
+  return found;
+}
+
 // pairCommentMarkers matches each closing marker with the start it closes,
 // setting start.end and end.start: the one with the same id, or, without
 // an id, the passage opened last. A marker without a partner is left

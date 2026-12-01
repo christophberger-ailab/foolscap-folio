@@ -365,6 +365,7 @@ var commentsTimer = null;
 function applyPreview() {
   applyTaskSelection(); // the pane comes with the editor, ticks and all
   renderDock();
+  flagComments();
 }
 
 document.addEventListener('folio-shown', function (evt) {
@@ -398,6 +399,12 @@ document.addEventListener('folio-shown', function (evt) {
 // which puts its text into a field in its place, and Reply opens the same
 // field for a new reply. Saving writes the text into the editor
 // (editComment, writeReply), so it is autosaved and undone like any edit.
+//
+// Below the comments, the pane lists the TODOs written inside HTML
+// comments (findCommentTodos), each with the comment's text rendered as
+// Markdown, since it often links to what the TODO is about. The pane's
+// tab carries a mark while the page holds either (flagComments), so a
+// look at the tab tells, even with another pane in front.
 
 // commentEdit is the edit going on in the pane, or null: the comment it
 // is in, the reply it edits (-1 for the comment itself, 'new' for a reply
@@ -458,14 +465,51 @@ function updateComments() {
   var markers = findCommentMarkers(text);
   pairCommentMarkers(markers);
   var starts = markers.filter(function (m) { return m.kind === 'start'; });
+  var todos = findCommentTodos(text);
   if (!starts.length) {
     list.appendChild(emptyNote('No comments on this page. Select text in the editor and press + or Ctrl-Alt-M to add one.'));
-    return;
+  } else {
+    listComments(list, text, starts);
   }
-  var head = document.createElement('p');
-  head.className = 'comments-count';
-  head.textContent = starts.length === 1 ? '1 comment' : starts.length + ' comments';
-  list.appendChild(head);
+  if (todos.length) {
+    list.appendChild(textBlock('p', 'comments-count', todos.length === 1 ? '1 TODO in a comment' : todos.length + ' TODOs in comments'));
+    var ol = document.createElement('ol');
+    ol.className = 'comments-entries';
+    todos.forEach(function (todo) {
+      ol.appendChild(todoEntry(todo));
+    });
+    list.appendChild(ol);
+  }
+}
+
+// todoEntry is the pane's entry for a TODO in a comment: the comment's
+// text as Markdown, sanitized like the preview, its links opening in a
+// tab of their own rather than in place of the app.
+function todoEntry(todo) {
+  var li = document.createElement('li');
+  li.className = 'comments-todo';
+  li.dataset.at = String(todo.at);
+  li.title = 'Show this TODO in the editor';
+  li.appendChild(textBlock('div', 'comments-byline', 'TODO'));
+  if (!todo.text) {
+    li.appendChild(textBlock('p', 'comments-text', '(no text)'));
+    return li;
+  }
+  var body = document.createElement('div');
+  body.className = 'comments-md';
+  body.innerHTML = marked.parse(todo.text);
+  sanitize(body);
+  body.querySelectorAll('a[href]').forEach(function (a) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  });
+  li.appendChild(body);
+  return li;
+}
+
+// listComments adds the comments of the page to the pane's list.
+function listComments(list, text, starts) {
+  list.appendChild(textBlock('p', 'comments-count', starts.length === 1 ? '1 comment' : starts.length + ' comments'));
   var ol = document.createElement('ol');
   ol.className = 'comments-entries';
   starts.forEach(function (start, i) {
@@ -509,13 +553,24 @@ function emptyNote(text) {
   return textBlock('p', 'empty', text);
 }
 
-// scheduleComments coalesces the keystrokes of fast typing into one list.
+// scheduleComments coalesces the keystrokes of fast typing into one list,
+// and one look at whether the tab is to carry its mark.
 function scheduleComments() {
-  if (!paneShown('comments')) {
-    return;
-  }
   clearTimeout(commentsTimer);
-  commentsTimer = setTimeout(updateComments, 300);
+  commentsTimer = setTimeout(function () {
+    flagComments();
+    if (paneShown('comments')) {
+      updateComments();
+    }
+  }, 300);
+}
+
+// flagComments marks the Comments tab while the page in the editor holds a
+// comment or a TODO in a comment, and clears the mark otherwise.
+function flagComments() {
+  var editor = document.querySelector('#content textarea.file-content');
+  var text = editor ? editor.value : '';
+  flagPane('comments', findCommentMarkers(text).some(function (m) { return m.kind === 'start'; }) || findCommentTodos(text).length > 0);
 }
 
 // startCommentEdit switches the nth comment of the pane into edit mode:
@@ -601,6 +656,14 @@ document.addEventListener('keydown', function (evt) {
     cancelCommentEdit();
   }
 }, true);
+
+// A click on a TODO in the pane, but on a link, shows it in the editor.
+document.addEventListener('click', function (evt) {
+  var todo = evt.target.closest && evt.target.closest('#comments-list .comments-todo');
+  if (todo && !evt.target.closest('a')) {
+    focusTodo(Number(todo.dataset.at));
+  }
+});
 
 document.addEventListener('click', function (evt) {
   var entry = evt.target.closest && evt.target.closest('#comments-list .comments-entry');

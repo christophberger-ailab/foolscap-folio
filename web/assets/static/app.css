@@ -1257,6 +1257,18 @@ button:hover,
   opacity: 0.5;
 }
 
+/* A tab whose pane wants a look (flagPane in dock.js) -- the Comments tab
+   of a page with comments or TODOs in comments -- carries a red bullet. */
+.dock-tab.flagged::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.25rem;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
 /* Where a dragged tab would join the tabs. */
 .dock-tab.drop-before {
   box-shadow: inset 2px 0 0 var(--accent);
@@ -2824,7 +2836,8 @@ mark.folio-todo-hidden {
   gap: 0.5rem;
 }
 
-.comments-entry {
+.comments-entry,
+.comments-todo {
   border: 1px solid var(--border);
   border-left: 3px solid var(--comment);
   border-radius: 4px;
@@ -2832,8 +2845,39 @@ mark.folio-todo-hidden {
   cursor: pointer;
 }
 
-.comments-entry:hover {
+.comments-todo {
+  border-left-color: var(--todo);
+}
+
+.comments-entry:hover,
+.comments-todo:hover {
   background: var(--hover);
+}
+
+.comments-todo .comments-byline {
+  color: var(--todo);
+  font-weight: 600;
+}
+
+/* A TODO's text is Markdown: keep its blocks close together. */
+.comments-md > :first-child {
+  margin-top: 0.15rem;
+}
+
+.comments-md > :last-child {
+  margin-bottom: 0.15rem;
+}
+
+.comments-md p,
+.comments-md ul,
+.comments-md ol,
+.comments-md pre {
+  margin: 0.3rem 0;
+}
+
+.comments-md ul,
+.comments-md ol {
+  padding-left: 1.2rem;
 }
 
 .comments-byline {
