@@ -228,11 +228,13 @@ func footerDoc(sel config.Selection, log Logf) *markdown.Document {
 // ProjectTargets lists the headings and figures of every topic of the
 // project, all their content kept, for the references a render leaves
 // unlinked. They are numbered as format f numbers them: each topic as its
-// book, as a website does. A topic that cannot be read is left out.
+// book, as a website does, of which only the content the format shows
+// counts. A topic that cannot be read is left out.
 func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 	sel := config.Selection{Config: cfg, Format: f}
 	label := sel.FigureLabel()
 	section, chapter := sel.Prefixes()
+	numbered := f.NumberedHeadings || label != ""
 	var out []markdown.Target
 	for _, e := range cfg.Topics {
 		tree, err := loadTopic(cfg, e.Value)
@@ -240,7 +242,7 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 			continue
 		}
 		res, err := bookmaker.Flatten(tree, bookmaker.Options{ProjectRoot: cfg.Root, Title: e.Value.Title, PageMarkers: true,
-			SectionPrefix: section, ChapterPrefix: chapter})
+			SectionPrefix: section, ChapterPrefix: chapter, ExtractSlides: numbered})
 		if err != nil {
 			continue
 		}
@@ -250,6 +252,10 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 		}
 		doc := markdown.Parse([]byte(text))
 		markdown.AssignIDs(doc)
+		if numbered {
+			// Only what the document shows counts (issue #189).
+			doc.Prepare(markdown.Options{Formats: sel.Types(), Lang: cfg.Lang, CalloutTitles: cfg.CalloutTitles, NoDiagrams: true})
+		}
 		if f.NumberedHeadings {
 			markdown.NumberHeadings(doc, section != "", chapter != "")
 		}
