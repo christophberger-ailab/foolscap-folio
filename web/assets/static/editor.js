@@ -737,6 +737,18 @@ function focusComment(index, reply) {
   cm.scrollIntoView(at, 80);
 }
 
+// focusTodo puts the editor's cursor at offset at -- a TODO the comments
+// pane lists -- and gives the editor the focus.
+function focusTodo(at) {
+  if (!cm) {
+    return;
+  }
+  var pos = cm.posFromIndex(at);
+  cm.focus();
+  cm.setCursor(pos);
+  cm.scrollIntoView(pos, 80);
+}
+
 // commentMarkerAt is the starting marker of the nth comment on the page,
 // or, with reply at 0 or above, the marker of that reply to it. It is how
 // the comments pane, which lists the comments in this order, names one.

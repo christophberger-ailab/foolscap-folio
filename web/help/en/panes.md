@@ -44,6 +44,10 @@ The comments pane lists the [comments](editor.md) of the page in the editor, in 
 - `Ctrl-Z` in the editor takes a saved edit or reply back.
 - `Remove` removes the comment and its replies after asking; the commented text stays.
 
+Below the comments, the pane lists the TODOs written inside HTML comments, such as `<!-- ==TODO== Explain the setup, see [the docs](https://example.com). -->`. Each shows the comment's text rendered as Markdown, so its links can be clicked; they open in a new browser tab. Click a TODO anywhere but on a link to put the cursor at it in the editor.
+
+While the page holds a comment or a TODO in a comment, the `Comments` tab carries a red bullet, even when another pane is in front.
+
 ## The images pane
 
 The images pane lists the images in the project's `assets/images` folder and its subfolders. Above the list you find:

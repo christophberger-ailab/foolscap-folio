@@ -423,6 +423,18 @@ function restoreScroll(name) {
   }
 }
 
+// paneFlags names the panes whose tab carries a mark -- something in the
+// pane wants a look -- and flagPane sets or clears one, on the tab in view
+// and for every tab drawn later.
+var paneFlags = {};
+
+function flagPane(name, on) {
+  paneFlags[name] = on;
+  document.querySelectorAll('#dock .dock-tab[data-pane="' + name + '"]').forEach(function (tab) {
+    tab.classList.toggle('flagged', on);
+  });
+}
+
 // renderDock draws the layout anew and puts every pane where it stands:
 // in its group, or in the store while it is closed.
 function renderDock() {
@@ -489,6 +501,7 @@ function drawGroup(g) {
   g.tabs.forEach(function (name) {
     var tab = document.createElement('div');
     tab.className = 'dock-tab';
+    tab.classList.toggle('flagged', !!paneFlags[name]);
     tab.dataset.pane = name;
     tab.setAttribute('role', 'tab');
     tab.tabIndex = 0;

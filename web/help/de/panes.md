@@ -39,6 +39,10 @@ Der Kommentarbereich listet die [Kommentare](editor.md) der Seite im Editor, in 
 - `Reply` schreibt eine signierte und datierte Antwort in den Editor, wo du sie tippst.
 - `Remove` entfernt nach Rückfrage den Kommentar und seine Antworten; der kommentierte Text bleibt.
 
+Unter den Kommentaren listet der Bereich die TODOs, die in HTML-Kommentaren stehen, etwa `<!-- ==TODO== Einrichtung erklären, siehe [die Doku](https://example.com). -->`. Jedes zeigt den Text des Kommentars als Markdown, sodass seine Links anklickbar sind; sie öffnen sich in einem neuen Browser-Tab. Ein Klick auf ein TODO, nur nicht auf einen Link, setzt den Cursor im Editor an seine Stelle.
+
+Solange die Seite einen Kommentar oder ein TODO in einem Kommentar enthält, trägt der Tab `Comments` einen roten Punkt, auch wenn ein anderer Bereich vorn liegt.
+
 ## Der Bildbereich
 
 Der Bildbereich listet die Bilder im Ordner `assets/images` des Projekts und seinen Unterordnern. Über der Liste findest du:
