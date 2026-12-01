@@ -187,6 +187,7 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("GET /bookmarks", s.bookmarksHandler)
 	s.mux.HandleFunc("POST /save", s.save)
 	s.mux.HandleFunc("POST /xrefs", s.xrefs)
+	s.mux.HandleFunc("POST /anchors", s.anchors)
 	s.mux.HandleFunc("POST /diagram", s.diagram)
 	s.mux.HandleFunc("POST /render", s.startRender)
 	s.mux.HandleFunc("POST /render/select", s.selectRender)

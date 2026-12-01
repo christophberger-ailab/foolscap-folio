@@ -88,6 +88,7 @@ Wenn du das Ziel eines Markdown-Links tippst, bietet ein Popup unter dem Cursor 
 - Was du tippst, passt irgendwo in einem Namen; Namen, die am Anfang passen, stehen zuerst.
 - Hoch und Runter bewegen die Auswahl, Tab oder Enter fügt sie ein, Esc schließt das Popup.
 - Ein Ziel mit Leerzeichen wird automatisch in `<...>` gesetzt.
+- Ein Ziel, das mit `#` beginnt, ist ein Querverweis: Das Popup bietet die Überschriften und Abbildungen der Seite an, die du bearbeitest, danach die der anderen Seiten. Eine Überschrift mit eigenem Bezeichner, `# Das Kontext-Menü {#contextmenue}`, wird als `#contextmenue` angeboten. Wo der Schlüssel allein woandershin zeigen würde, steht die Seite davor: `#guide/menu:einführung`.
 
 ## Gemerkte Seite
 

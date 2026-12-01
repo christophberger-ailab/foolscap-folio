@@ -88,6 +88,7 @@ When you type the destination of a Markdown link, a popup below the cursor offer
 - What you type matches anywhere in a name; names that match at the start come first.
 - Up and Down move the selection, Tab or Enter inserts it, Esc closes the popup.
 - A destination containing a space is wrapped in `<...>` automatically.
+- A destination starting with `#` is a cross-reference: the popup offers the headings and figures of the page you are editing, then those of the other pages. A heading with an identifier of its own, `# Das Kontext-Menü {#contextmenue}`, is offered as `#contextmenue`. Where the key alone would point elsewhere, the page is put in front: `#guide/menu:einführung`.
 
 ## Remembered page
 
