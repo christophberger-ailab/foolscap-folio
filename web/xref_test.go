@@ -203,3 +203,33 @@ for (const [m, sep] of [[{key: "a", number: "1.2"}, " "], [{key: "f", number: "F
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// Issue #194: a slide's heading is neither a target nor numbered, and the
+// headings after it keep their numbers.
+func TestXrefsSkipSlides(t *testing.T) {
+	srv, root := testServer(t)
+	writeConfig(t, root, strings.Replace(testConfig, "docx: {type: docx}", "docx: {type: docx, numbered_headings: true}", 1))
+	text := "---\ntitle: Third\norder: 2\n---\n# Third\n\n::: slide\n## On a slide\n:::\n\n## Intro\n\n[](#on-a-slide)\n"
+	if err := os.WriteFile(filepath.Join(root, "chapter2/third.qmd"), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := postXrefs(t, srv, "chapter2/third.qmd", text)
+	if s := fmt.Sprint(got.Headings); s != "[{third 2 } {intro 2.1 }]" {
+		t.Errorf("headings %s", s)
+	}
+	if x, ok := got.Refs["on-a-slide"]; ok {
+		t.Errorf("reference to a slide resolved: %+v", x)
+	}
+}
+
+// Issue #194: the preview pairs the headings and figures /xrefs lists
+// with its own, so it passes over those of slides and speaker notes.
+func TestPreviewTargetsSkipSlides(t *testing.T) {
+	script := jsFunc(t, "assets/static/preview.js", "outsideSlides") + `
+const el = (name, inSlide) => ({name, closest: sel => inSlide && sel === ".folio.slide, .folio.notes" ? {} : null});
+const root = {querySelectorAll: () => [el("a"), el("b", true), el("c")]};
+console.log(outsideSlides(root, "h1").map(e => e.name).join(","));`
+	if got := runNode(t, script); got != "a,c\n" {
+		t.Errorf("got %q", got)
+	}
+}

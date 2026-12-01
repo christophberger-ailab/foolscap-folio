@@ -641,3 +641,38 @@ func TestProjectTargetsNumberAsTheDocument(t *testing.T) {
 		}
 	}
 }
+
+// Issue #194: a slide's heading is no target a reference reaches.
+func TestCheckReferencesSkipsSlides(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		"folio.yml":     "topics:\n  book: {}\n",
+		"book/index.md": "# Book\n\n::: slide\n## On a slide\n:::\n\n[](#on-a-slide)\n",
+	})
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := CheckReferences(cfg); len(got) != 1 || !strings.Contains(got[0].Message, `"#on-a-slide"`) {
+		t.Errorf("got %+v, want the reference to the slide reported", got)
+	}
+}
+
+// Issue #194: ProjectTargets has no slide's or speaker notes' headings,
+// numbered or not.
+func TestProjectTargetsSkipsSlides(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		"folio.yml":     "formats:\n  handout: {type: docx, numbered_headings: true}\n",
+		"book/index.md": "# Book\n\n::: slide\n## On a slide\n:::\n\n::: notes\n## Note\n:::\n",
+	})
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []config.Format{cfg.Formats[0].Value, {}} {
+		for _, x := range ProjectTargets(cfg, f) {
+			if x.Key == "on-a-slide" || x.Key == "note" {
+				t.Errorf("format %+v: target %s:%s", f, x.Page, x.Key)
+			}
+		}
+	}
+}

@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
@@ -23,7 +24,25 @@ var alwaysDropped = map[string]bool{"slide": true, "notes": true}
 func Filter(d *Document, keep Keep) { filter(d, keep, nil) }
 
 func filter(d *Document, keep Keep, formats map[string]bool) {
-	var drop []ast.Node
+	remove(d, func(a Attrs) bool {
+		return isSlide(a) || !quartoVisible(a, formats) || (keep != nil && !keep(a.Classes))
+	})
+}
+
+// DropSlides removes the slides and speaker notes, content no document
+// or website shows, so that their headings and figures are neither
+// numbered nor targets of a reference (issue #194).
+func DropSlides(d *Document) { remove(d, isSlide) }
+
+// isSlide reports whether a div or span with attributes a holds slide
+// content or speaker notes.
+func isSlide(a Attrs) bool {
+	return slices.ContainsFunc(a.Classes, func(c string) bool { return alwaysDropped[c] })
+}
+
+// remove takes every div and span whose attributes drop selects out of d.
+func remove(d *Document, drop func(Attrs) bool) {
+	var gone []ast.Node
 	_ = ast.Walk(d.Root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -37,19 +56,13 @@ func filter(d *Document, keep Keep, formats map[string]bool) {
 		default:
 			return ast.WalkContinue, nil
 		}
-		for _, c := range a.Classes {
-			if alwaysDropped[c] {
-				drop = append(drop, n)
-				return ast.WalkSkipChildren, nil
-			}
-		}
-		if !quartoVisible(a, formats) || (keep != nil && !keep(a.Classes)) {
-			drop = append(drop, n)
+		if drop(a) {
+			gone = append(gone, n)
 			return ast.WalkSkipChildren, nil
 		}
 		return ast.WalkContinue, nil
 	})
-	for _, n := range drop {
+	for _, n := range gone {
 		if p := n.Parent(); p != nil {
 			p.RemoveChild(p, n)
 			prune(p, d.Source)

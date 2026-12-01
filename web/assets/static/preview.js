@@ -1681,10 +1681,10 @@ function applyXrefs(root, data) {
   var heads = (data && data.headings) || [];
   var figs = (data && data.figures) || [];
   var refs = (data && data.refs) || {};
-  root.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(function (h, i) {
+  outsideSlides(root, "h1, h2, h3, h4, h5, h6").forEach(function (h, i) {
     markTarget(h, h, heads[i], " ");
   });
-  root.querySelectorAll("figure > figcaption").forEach(function (c, i) {
+  outsideSlides(root, "figure > figcaption").forEach(function (c, i) {
     markTarget(c.parentNode, c, figs[i], ": ");
   });
   root.querySelectorAll('a[href^="#"]').forEach(function (a) {
@@ -1713,6 +1713,15 @@ function applyXrefs(root, data) {
     }
     setOrDrop(a, "data-xref-key", x && x.key);
     setOrDrop(a, "data-xref-path", x && x.path);
+  });
+}
+
+// outsideSlides is what in root matches selector, except inside a slide
+// or its speaker notes: no document shows those, so /xrefs lists none of
+// their headings and figures (issue #194).
+function outsideSlides(root, selector) {
+  return Array.prototype.filter.call(root.querySelectorAll(selector), function (el) {
+    return !el.closest(".folio.slide, .folio.notes");
   });
 }
 

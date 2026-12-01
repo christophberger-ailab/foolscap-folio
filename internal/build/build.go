@@ -251,6 +251,7 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 			continue
 		}
 		doc := markdown.Parse([]byte(text))
+		markdown.DropSlides(doc)
 		markdown.AssignIDs(doc)
 		if numbered {
 			// Only what the document shows counts (issue #189).
@@ -591,6 +592,7 @@ func CheckReferences(cfg *config.Config) []RefProblem {
 				md = s
 			}
 			doc := markdown.Parse([]byte(md))
+			markdown.DropSlides(doc)
 			markdown.AssignIDs(doc)
 			all = append(all, markdown.Targets(doc, n.Rel, n.Page.PageID(), nil)...)
 			pages = append(pages, page{n.Page.Rel, doc, n.Rel})
