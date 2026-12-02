@@ -54,6 +54,21 @@ func TestFirstHeading(t *testing.T) {
 			want: "",
 		},
 		{
+			name: "HTML comment in heading removed (#203)",
+			src:  "# Intro <!-- TODO: rename --> to Go\n",
+			want: "Intro to Go",
+		},
+		{
+			name: "trailing HTML comment before attributes removed",
+			src:  "# Title <!-- note --> {#sec-title}\n",
+			want: "Title",
+		},
+		{
+			name: "heading that is only a comment is skipped",
+			src:  "# <!-- draft -->\n\n# Real\n",
+			want: "Real",
+		},
+		{
 			name: "closing hash sequence trimmed",
 			src:  "# Title #\n",
 			want: "Title",
