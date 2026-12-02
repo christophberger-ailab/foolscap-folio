@@ -39,7 +39,7 @@ If the file was changed outside the browser in a way the tree cannot account for
 
 ## Bookmarks
 
-The 🔖 button above the editor bookmarks the open page: it writes `bookmarked: true` into the page's frontmatter. The [tree](tree.md) shows 🔖 beside the page, and the [Bookmarks pane](panes.md) lists it. Press the button again to remove the bookmark. A draft render shows 🔖 on the page too.
+The 🔖 button above the editor bookmarks the open page: it writes `bookmarked: true` into the page's frontmatter. The [tree](tree.md) shows 🔖 beside the page, and the [Bookmarks pane](panes.md) lists it. Press the button again to remove the bookmark: the `bookmarked:` line goes from the frontmatter, so a page bookmarked for a while and unbookmarked before a commit shows no change. A draft render shows 🔖 on the page too.
 
 ## Spellcheck
 

@@ -39,7 +39,7 @@ Wurde die Datei außerhalb des Browsers so geändert, dass der Baum es nicht ber
 
 ## Lesezeichen
 
-Der Button 🔖 über dem Editor setzt ein Lesezeichen auf die offene Seite: Er schreibt `bookmarked: true` in ihr Frontmatter. Der [Seitenbaum](tree.md) zeigt 🔖 neben der Seite, und der [Lesezeichenbereich](panes.md) listet sie. Ein weiterer Klick entfernt das Lesezeichen. Ein Entwurfs-Rendering zeigt 🔖 auch auf der Seite.
+Der Button 🔖 über dem Editor setzt ein Lesezeichen auf die offene Seite: Er schreibt `bookmarked: true` in ihr Frontmatter. Der [Seitenbaum](tree.md) zeigt 🔖 neben der Seite, und der [Lesezeichenbereich](panes.md) listet sie. Ein weiterer Klick entfernt das Lesezeichen: Die Zeile `bookmarked:` verschwindet aus dem Frontmatter, sodass eine Seite, die vor einem Commit kurz ein Lesezeichen hatte, keine Änderung zeigt. Ein Entwurfs-Rendering zeigt 🔖 auch auf der Seite.
 
 ## Rechtschreibprüfung
 
