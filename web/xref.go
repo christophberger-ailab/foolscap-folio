@@ -63,13 +63,7 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	var f config.Format
-	for _, e := range cfg.Formats {
-		if v := e.Value; v.NumberedHeadings || v.NumberedFigures || v.SectionPrefix || v.ChapterPrefix {
-			f = e.Value
-			break
-		}
-	}
+	f := numberingFormat(cfg)
 	fm, body, _ := bookmaker.ParseFrontMatter(r.FormValue("text"))
 	page := pageKey(rel)
 	doc := markdown.Parse([]byte(body))
@@ -137,6 +131,17 @@ func (s *server) xrefs(w http.ResponseWriter, r *http.Request) {
 	})
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// numberingFormat is the first format of cfg that numbers anything,
+// whose numbers the preview and the tree show; the zero Format for none.
+func numberingFormat(cfg *config.Config) config.Format {
+	for _, e := range cfg.Formats {
+		if v := e.Value; v.NumberedHeadings || v.NumberedFigures || v.SectionPrefix || v.ChapterPrefix {
+			return v
+		}
+	}
+	return config.Format{}
 }
 
 // pageFile is the file of the page the targets name p (see pageKey), ""

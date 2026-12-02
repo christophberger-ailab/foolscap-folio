@@ -459,7 +459,7 @@ A cross-reference is a link to a heading or a figure, written as a Markdown link
 
 A link from one page to a heading on another, `[setup](/guide/install.md#overview)`, links in a document to that page's heading even when other pages have one alike.
 
-In the folio web tree, the root `index.md` is the home page. It is listed first, without a number, and it is the only page that needs no `order:`. Topic pages are not numbered. Sections are numbered 1, 2, … within each topic, and chapters 1.1, 1.2, and so on deeper down. A page whose headings would render as h7 or deeper in print at its place in the tree gets a light grey row with a tooltip, and the pages above it are greyed as well.
+In the folio web tree, the root `index.md` is the home page. It is listed first, without a number, and it is the only page that needs no `order:`. Topic pages are not numbered. Sections are numbered 1, 2, … within each topic, and chapters 1.1, 1.2, and so on deeper down. When a format numbers headings (the first format of folio.yml that numbers anything, the one whose numbers the preview shows), the tree shows the output's numbers instead: "Part 1", "Chapter 1", "1.1", and no number where the output has none. A page whose headings would render as h7 or deeper in print at its place in the tree gets a light grey row with a tooltip, and the pages above it are greyed as well.
 
 ### The website
 

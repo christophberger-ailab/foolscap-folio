@@ -416,6 +416,8 @@ func (s *server) load() (state, error) {
 		flattenTreeSpans(tree.Pages, spanSymbols(s.loadCSS(st.ActiveCSS)))
 		changed := s.changedFiles()
 		markModified(tree.Pages, changed)
+		cfg, _ := config.Load(s.root)
+		numberTree(tree.Pages, cfg)
 		s.changedFP = strings.Join(changed, "\x00")
 	}
 	st.Tree = tree
