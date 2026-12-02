@@ -303,7 +303,7 @@ anything else HTML). More keys: `show` (the conditional classes the format
 keeps), `toc` (a table of contents in a document), `template` (a reference
 DOCX), `dir` (output directory below `output`; default the format's name),
 `file` (a document's file name without extension; default `{topic}`, plus
-`-{audience}` when the project has more than one audience), `section_prefix` and `chapter_prefix` (a document or website: `true` puts "Part 1: " before each section title and "Chapter 1: " before each chapter title, see Heading levels), `numbered_headings` (a document: `true` numbers the headings, as "1.2 Title", see Heading levels), `css` (a website
+`-{audience}` when the project has more than one audience), `section_prefix` and `chapter_prefix` (a document or website: `true` puts "Part 1: " before each section title and "Chapter 1: " before each chapter title, see Heading levels), `numbered_headings` (a document: `true` numbers the headings, as "1.2 Title", see Heading levels), `chapters_per_part` (`true` numbers the chapters within each section, "Chapter 2.1", "2.1.3 Title", see Heading levels), `css` (a website
 only: stylesheets, project-relative, that every page links after the site's
 own), `topics` and `audiences` (restrict the matrix from the format's side)
 and `vars`.
@@ -435,6 +435,8 @@ With `section_prefix: true` in a format, each section title gets "Part 1: " in f
 
 With `numbered_headings: true` in a format, a document numbers its headings: the chapters through the book (as `chapter_prefix` counts them) as 1, 2, 3, and the headings of each chapter below it as 1.1, 1.1.1 and so on. A book without chapters numbers its sections the same way. The preliminaries, and in a book with chapters the sections and their intros, are not numbered, nor is a heading with the class `unnumbered`, as in `## Notes {.unnumbered}` or `## Notes {-}`; such a heading does not count either. A chapter title that `chapter_prefix` numbers gets no second number ("Chapter 1: Pages", then "1.1 Front matter"). The contents show the numbers. A website with the setting numbers each topic's pages as the topic's book does, so the website and the document show the same numbers.
 
+Chapters are numbered through the book by default: "Part 1 > Chapter 1, Chapter 2; Part 2 > Chapter 3". In a book that changes often, a chapter added to Part 1 then renumbers every chapter after it, in every part. With `chapters_per_part: true` in a format, the chapters start at 1 in each section and carry the section's number: "Part 2 > Chapter 2.1 > 2.1.1". It applies to `chapter_prefix` ("Chapter 2.1: ") and to `numbered_headings` ("2.1 Title", "2.1.3 Subtitle") alike, and the website, the preview and the folio web tree follow it. A book without chapters is not affected.
+
 With `numbered_figures: true` in a format, the captions of the figures (an image with alt text alone in its paragraph) start with "Figure 1: ", "Figure 2: " and so on, through a document or through a website's topic. The word comes from the `strings` map of `config.cue` under the key `figure_prefix`, shipped with `en` (Figure) and `de` (Abbildung), with the same fallbacks as the prefixes.
 
 ### Cross-references
@@ -459,7 +461,7 @@ A cross-reference is a link to a heading or a figure, written as a Markdown link
 
 A link from one page to a heading on another, `[setup](/guide/install.md#overview)`, links in a document to that page's heading even when other pages have one alike.
 
-In the folio web tree, the root `index.md` is the home page. It is listed first, without a number, and it is the only page that needs no `order:`. Topic pages are not numbered. Sections are numbered 1, 2, … within each topic, and chapters 1.1, 1.2, and so on deeper down. When a format numbers headings (the first format of folio.yml that numbers anything, the one whose numbers the preview shows), the tree shows the output's numbers instead: "Part 1", "Chapter 1", "1.1", and no number where the output has none. A page whose headings would render as h7 or deeper in print at its place in the tree gets a light grey row with a tooltip, and the pages above it are greyed as well.
+In the folio web tree, the root `index.md` is the home page. It is listed first, without a number, and it is the only page that needs no `order:`. Topic pages are not numbered. Sections are numbered 1, 2, … within each topic, and chapters 1.1, 1.2, and so on deeper down. When a format numbers headings (the first format of folio.yml that numbers anything, the one whose numbers the preview shows), the tree shows the output's numbers instead: "Part 1", "Chapter 1", "1.1" (with `chapters_per_part`: "Chapter 2.1", "2.1.1"), and no number where the output has none. A page whose headings would render as h7 or deeper in print at its place in the tree gets a light grey row with a tooltip, and the pages above it are greyed as well.
 
 ### The website
 

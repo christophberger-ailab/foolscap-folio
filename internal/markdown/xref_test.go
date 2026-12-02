@@ -14,7 +14,7 @@ func xref(t *testing.T, md string, number bool, all ...Target) (string, []string
 	d := Parse([]byte(md))
 	d.Prepare(Options{})
 	if number {
-		NumberHeadings(d, false, false)
+		NumberHeadings(d, Numbering{})
 		NumberFigures(d, "Figure")
 	}
 	var warns []string

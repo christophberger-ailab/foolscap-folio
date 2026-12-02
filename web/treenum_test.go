@@ -66,6 +66,20 @@ func TestTreeNumbersAsTheOutput(t *testing.T) {
 	})
 }
 
+// With chapters_per_part, the tree shows a chapter's number within its
+// section, as the output does (issue #207).
+func TestTreeNumbersChaptersPerPart(t *testing.T) {
+	srv, root := testServer(t)
+	numberedFixture(t, root)
+	writeConfig(t, root, strings.Replace(testConfig, "docx: {type: docx}",
+		"docx: {type: docx, chapter_prefix: true, numbered_headings: true, chapters_per_part: true}", 1))
+	checkNumbers(t, treeNumbers(t, get(t, srv, "/tree").Body.String()), map[string]string{
+		"chapter2/fourth/index.qmd":     "",
+		"chapter2/fourth/one/index.qmd": "Chapter 4.1",
+		"chapter2/fourth/one/deep.qmd":  "4.1.1",
+	})
+}
+
 // Without a format that numbers headings, the tree numbers the sections
 // 1, 2, … within each topic and the chapters 1.1, 1.2 and so on below.
 func TestTreeNumbersWithoutNumberedOutput(t *testing.T) {

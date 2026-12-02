@@ -8,14 +8,24 @@ import (
 	"github.com/yuin/goldmark/ast"
 )
 
+// Numbering says how NumberHeadings numbers a book.
+type Numbering struct {
+	// SectionPrefixed and ChapterPrefixed say that a prefix numbers the
+	// sections' or the chapters' titles already.
+	SectionPrefixed, ChapterPrefixed bool
+	// PerPart numbers the chapters within each section, after its number:
+	// "2.1", "2.1.3" (issue #207).
+	PerPart bool
+}
+
 // NumberHeadings puts numbers before the headings of a book, as "1.2 ":
 // its chapters are numbered through the book, as the chapter prefix counts
-// them, and their headings below them. The preliminaries before the
-// contents marker, the sections' pages and the headings with the class
-// `unnumbered` get no number. A book without chapters numbers its
-// sections instead. A title whose prefix numbers it already, as
-// sectionPrefixed and chapterPrefixed say, keeps it alone.
-func NumberHeadings(d *Document, sectionPrefixed, chapterPrefixed bool) {
+// them, or within each section with n.PerPart, and their headings below
+// them. The preliminaries before the contents marker, the sections' pages
+// and the headings with the class `unnumbered` get no number. A book
+// without chapters numbers its sections instead. A title whose prefix
+// numbers it already, as n says, keeps it alone.
+func NumberHeadings(d *Document, n Numbering) {
 	type heading struct {
 		h       *ast.Heading
 		section bool
@@ -41,13 +51,22 @@ func NumberHeadings(d *Document, sectionPrefixed, chapterPrefixed bool) {
 		}
 		return ast.WalkContinue, nil
 	})
-	prefixed := chapterPrefixed
+	prefixed := n.ChapterPrefixed
 	if !chapters {
-		prefixed = sectionPrefixed
+		prefixed = n.SectionPrefixed
 	}
+	perPart := n.PerPart && chapters
 	var count [6]int
+	part := 0
 	for _, x := range hs {
-		if x.section && chapters || AttrsOf(x.h).Has("unnumbered") {
+		if x.section && chapters {
+			if perPart && x.h.Level == 1 {
+				part++
+				clear(count[:])
+			}
+			continue
+		}
+		if AttrsOf(x.h).Has("unnumbered") {
 			continue
 		}
 		level := min(max(x.h.Level, 1), 6)
@@ -56,9 +75,12 @@ func NumberHeadings(d *Document, sectionPrefixed, chapterPrefixed bool) {
 		if level == 1 && prefixed {
 			continue
 		}
-		num := make([]string, level)
-		for i, c := range count[:level] {
-			num[i] = fmt.Sprint(c)
+		var num []string
+		if perPart {
+			num = append(num, fmt.Sprint(part))
+		}
+		for _, c := range count[:level] {
+			num = append(num, fmt.Sprint(c))
 		}
 		SetHeadingNumber(x.h, strings.Join(num, "."))
 	}

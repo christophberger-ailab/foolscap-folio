@@ -178,6 +178,9 @@ type Format struct {
 	// NumberedHeadings numbers a document's chapters and the headings
 	// below them: "1.2 Title". A website numbers each topic as its book.
 	NumberedHeadings bool `yaml:"numbered_headings"`
+	// ChaptersPerPart numbers the chapters within each section, after
+	// the section's number: "Chapter 2.1", "2.1.3 Title" (issue #207).
+	ChaptersPerPart bool `yaml:"chapters_per_part"`
 	// NumberedFigures numbers the figures, "Figure 3: Caption", through
 	// a document or a website's topic.
 	NumberedFigures bool `yaml:"numbered_figures"`
