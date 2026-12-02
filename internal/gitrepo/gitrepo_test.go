@@ -505,23 +505,75 @@ func TestSyncRefusesToOverwriteEdits(t *testing.T) {
 }
 
 // A branch that has commits of its own and lacks some of the remote's has
-// diverged. Sync neither merges nor rebases, which could stop halfway with
-// conflicts a panel cannot resolve; it says so and changes nothing.
-func TestSyncRefusesADivergedBranch(t *testing.T) {
+// diverged. Diverged is not conflicting: when the two sides changed
+// different files, or different parts of one, Sync merges them as a
+// terminal's `git pull` would, and sends the result (#201).
+func TestSyncMergesADivergedBranch(t *testing.T) {
 	mine, theirs := clones(t)
 	commitFile(t, theirs, "theirs.qmd", "theirs\n")
 	git(t, theirs, "push")
 	commitFile(t, mine, "mine.qmd", "mine\n")
+	write(t, mine, "notes.txt", "my unsaved edit\n")
+
+	res, err := Sync(mine)
+	if err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+	if res.Pulled != 1 || res.Pushed != 1 {
+		t.Errorf("pulled %d, pushed %d; want 1, 1", res.Pulled, res.Pushed)
+	}
+	if got := read(t, mine, "theirs.qmd"); got != "theirs\n" {
+		t.Errorf("pulled file = %q", got)
+	}
+	if got := read(t, mine, "notes.txt"); got != "my unsaved edit\n" {
+		t.Errorf("local edit = %q", got)
+	}
+	if st := level(t, mine); st.Ahead != 0 || st.Behind != 0 {
+		t.Errorf("after sync: ahead %d, behind %d", st.Ahead, st.Behind)
+	}
+}
+
+// Only a branch whose changes truly collide is refused: a merge that would
+// stop halfway with conflicts is never started, since a panel cannot
+// resolve them. The error names the files, and nothing changes.
+func TestSyncRefusesAConflictingBranch(t *testing.T) {
+	mine, theirs := clones(t)
+	commitFile(t, theirs, "index.qmd", "theirs\n")
+	git(t, theirs, "push")
+	commitFile(t, mine, "index.qmd", "mine\n")
 
 	_, err := Sync(mine)
-	if !errors.Is(err, ErrDiverged) {
-		t.Fatalf("Sync = %v, want ErrDiverged", err)
+	if !errors.Is(err, ErrConflict) {
+		t.Fatalf("Sync = %v, want ErrConflict", err)
+	}
+	if !strings.Contains(err.Error(), "index.qmd") {
+		t.Errorf("error %q does not name the conflicting file", err)
 	}
 	if st := level(t, mine); st.Ahead != 1 || st.Behind != 1 {
 		t.Errorf("after refusal: ahead %d, behind %d; want 1, 1", st.Ahead, st.Behind)
 	}
-	if _, err := os.Stat(filepath.Join(mine, "theirs.qmd")); err == nil {
-		t.Error("their file arrived although the sync was refused")
+	if got := read(t, mine, "index.qmd"); got != "mine\n" {
+		t.Errorf("index.qmd = %q", got)
+	}
+}
+
+// A merge that would overwrite an uncommitted edit is refused like a
+// fast-forward that would, and leaves both branch and edit as they were.
+func TestSyncMergeRefusesToOverwriteEdits(t *testing.T) {
+	mine, theirs := clones(t)
+	commitFile(t, theirs, "theirs.qmd", "theirs\n")
+	git(t, theirs, "push")
+	commitFile(t, mine, "mine.qmd", "mine\n")
+	write(t, mine, "theirs.qmd", "my unsaved edit\n")
+
+	if _, err := Sync(mine); err == nil {
+		t.Fatal("Sync overwrote an uncommitted edit without complaint")
+	}
+	if got := read(t, mine, "theirs.qmd"); got != "my unsaved edit\n" {
+		t.Errorf("local edit = %q", got)
+	}
+	if st := level(t, mine); st.Ahead != 1 || st.Behind != 1 {
+		t.Errorf("after refusal: ahead %d, behind %d; want 1, 1", st.Ahead, st.Behind)
 	}
 }
 
