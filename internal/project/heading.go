@@ -18,6 +18,10 @@ var atxHeadingText = regexp.MustCompile(`^#{1,6}[ \t]+(.*)$`)
 // So the block is matched only when it is not preceded by `]`.
 var headingAttrs = regexp.MustCompile(`(^|[^\]])\{[^{}]*\}[ \t]*$`)
 
+// htmlComment matches an HTML comment on the heading's line, with the
+// blanks before it, so that `Intro <!-- note --> to Go` reads "Intro to Go".
+var htmlComment = regexp.MustCompile(`[ \t]*<!--.*?-->`)
+
 // maxHeadingLevel returns the deepest level of the ATX headings in src's
 // body, outside fenced code blocks, or 0 when it has none.
 func maxHeadingLevel(src []byte) int {
@@ -42,7 +46,9 @@ func maxHeadingLevel(src []byte) int {
 // of an ATX heading is stripped, as is the heading's own Pandoc attribute
 // block: the title of `# Schulungen {.unnumbered .unlisted}` is
 // "Schulungen", because the attributes tell Quarto how to render the
-// heading and are not part of what it says.
+// heading and are not part of what it says. HTML comments are removed,
+// too, since no output shows them; a heading that is nothing but a
+// comment is skipped.
 func FirstHeading(src []byte) string {
 	_, body := splitFrontmatter(src)
 	inFence := false
@@ -59,7 +65,7 @@ func FirstHeading(src []byte) string {
 		if m == nil {
 			continue
 		}
-		if text := trimHeadingAttrs(trimClosingHashes(bytes.TrimSpace(m[1]))); len(text) > 0 {
+		if text := trimHeadingAttrs(trimClosingHashes(bytes.TrimSpace(htmlComment.ReplaceAll(m[1], nil)))); len(text) > 0 {
 			return string(text)
 		}
 	}
