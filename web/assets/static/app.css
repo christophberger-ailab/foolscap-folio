@@ -1452,7 +1452,6 @@ ul.children {
   padding-bottom: 0.5rem;
   min-height: 8px;
   border-left: 1px solid var(--border);
-  counter-reset: chap;
 }
 
 /* A collapsed branch hides its subtree. */
@@ -1464,9 +1463,6 @@ li.page.collapsed > ul.children {
   margin-left: 0;
   padding-left: 0;
   border-left: none;
-  /* The home page and the topics are not numbered, so the numbering
-     starts in each topic: its sections are 1, 2, their chapters 1.1. */
-  counter-reset: none;
 }
 
 li.page {
@@ -1529,24 +1525,11 @@ li.page.has-children.collapsed > .row > .toggle::before {
   min-width: 1rem;
 }
 
-li.page.ordered > .row > .num::before {
-  content: counters(chap, ".") ". ";
-}
-
-li.page.ordered {
-  counter-increment: chap;
-}
-
 li.page.unordered > .row > .num::before {
   content: "\26A0";
   color: var(--warn);
 }
 
-#tree > ul.children > li.page {
-  counter-increment: none;
-}
-
-#tree > ul.children > li.page.ordered > .row > .num::before,
 li.page.home > .row > .num::before {
   content: none;
 }

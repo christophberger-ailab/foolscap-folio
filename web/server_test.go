@@ -106,7 +106,7 @@ func TestOpenRendersTree(t *testing.T) {
 	if n := strings.Count(body, `<span class="num" title="Not numbered: the page has no order in its frontmatter"></span>`); n == 0 {
 		t.Errorf("no tooltip on the warning sign:\n%s", body)
 	}
-	if !strings.Contains(body, `<span class="num"></span>`) {
+	if !strings.Contains(body, `<span class="num">1.</span>`) {
 		t.Errorf("numbered pages lost their plain number:\n%s", body)
 	}
 }
