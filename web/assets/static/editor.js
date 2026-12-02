@@ -1496,22 +1496,26 @@ function bookmarkedIn(text) {
   return /^(true|True|TRUE)$/.test(value);
 }
 
-// withBookmark is text with its `bookmarked:` set to on: the line is
-// rewritten where it stands, added at the end of the frontmatter, or, for
-// a page without frontmatter, brought with one of its own. A page that
-// says nothing is already not bookmarked, and is left as it is.
+// withBookmark is text with its bookmark set to on. Bookmarking rewrites
+// the `bookmarked:` line where it stands, adds it at the end of the
+// frontmatter, or, for a page without frontmatter, brings one of its own.
+// Removing the bookmark removes the line rather than leaving a `false`
+// behind as diff noise, and with it a frontmatter it leaves empty.
 function withBookmark(text, on) {
-  var line = 'bookmarked: ' + on;
   var fm = frontmatterOf(text);
+  var line = 'bookmarked: true';
   if (!fm) {
     return on ? '---\n' + line + '\n---\n' + text : text;
   }
   var block = fm.block;
-  var at = /^bookmarked[ \t]*:.*$/m;
-  if (at.test(block)) {
-    block = block.replace(at, line);
-  } else if (on) {
-    block += line + '\n';
+  var at = /^bookmarked[ \t]*:.*(\n|$)/m;
+  if (on) {
+    block = at.test(block) ? block.replace(at, line + '\n') : block + line + '\n';
+  } else if (at.test(block)) {
+    block = block.replace(at, '');
+    if (block === '') {
+      return text.slice(fm.end + 3).replace(/^\n/, '');
+    }
   } else {
     return text;
   }

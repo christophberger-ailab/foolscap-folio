@@ -5,10 +5,12 @@ import (
 	"testing"
 )
 
-// UI.3-10: the bookmark button reads the page's `bookmarked:` from the
-// editor's text, and toggling writes it back there: the line is set to
-// true or false where it stands, added at the end of the frontmatter, or
-// brought with a frontmatter of its own for a page without one.
+// UI.3-9-1: the bookmark button reads the page's `bookmarked:` from the
+// editor's text, and toggling writes it back there: bookmarking sets the
+// line to true where it stands, adds it at the end of the frontmatter, or
+// brings it with a frontmatter of its own for a page without one;
+// removing the bookmark removes the line, and a frontmatter it leaves
+// empty.
 func TestBookmarkInText(t *testing.T) {
 	script := jsFunc(t, "assets/static/editor.js", "frontmatterOf") +
 		jsFunc(t, "assets/static/editor.js", "bookmarkedIn") +
@@ -21,6 +23,10 @@ const cases = [
   ["# A\n", false],
   ["---\n---\nbookmarked: true\n", true],
   ["---\ntitle: A\n---\n# A\n", false],
+  ["---\nbookmarked: true\n---\n# A\n", false],
+  ["---\nbookmarked: false\n---\n# A\n", false],
+  ["---\nbookmarked: true\ntitle: A\n---\n# A\n", false],
+  ["---\n---\n# A\n", false],
 ];
 for (const [text, on] of cases) {
   const out = withBookmark(text, on);
@@ -28,12 +34,16 @@ for (const [text, on] of cases) {
 }`
 	want := strings.Join([]string{
 		`[false,"---\ntitle: A\nbookmarked: true\n---\n# A\n",true]`,
-		`[true,"---\ntitle: A\nbookmarked: false\n---\n# A\n",false]`,
+		`[true,"---\ntitle: A\n---\n# A\n",false]`,
 		`[false,"---\ntitle: A\nbookmarked: true\n---\n# A\n",true]`,
 		`[false,"---\nbookmarked: true\n---\n# A\n",true]`,
 		`[false,"# A\n",false]`,
 		`[false,"---\nbookmarked: true\n---\nbookmarked: true\n",true]`,
 		`[false,"---\ntitle: A\n---\n# A\n",false]`,
+		`[true,"# A\n",false]`,
+		`[false,"# A\n",false]`,
+		`[true,"---\ntitle: A\n---\n# A\n",false]`,
+		`[false,"---\n---\n# A\n",false]`,
 	}, "\n") + "\n"
 	if out := runNode(t, script); out != want {
 		t.Errorf("bookmark text:\n%s\nwant:\n%s", out, want)
