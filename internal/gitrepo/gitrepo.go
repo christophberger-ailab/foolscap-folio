@@ -328,11 +328,13 @@ func Push(dir string) (string, error) {
 	return run(dir, "push")
 }
 
-// ErrNoUpstream and ErrDiverged are the two states Sync refuses to act in:
-// a branch with no remote branch to sync with, and one that has commits of
-// its own while lacking some of its upstream's.
+// ErrNoUpstream, ErrConflict, and ErrDiverged are the states Sync refuses
+// to act in: a branch with no remote branch to sync with, one whose own
+// commits and its upstream's change the same lines, and one that has
+// diverged where the installed git cannot tell whether they do.
 var (
 	ErrNoUpstream = errors.New("this branch tracks no remote branch yet; Push sets one up")
+	ErrConflict   = errors.New("this branch and its upstream changed the same lines; merge them in a terminal, then sync again")
 	ErrDiverged   = errors.New("this branch and its upstream have diverged; merge or rebase them in a terminal, then sync again")
 )
 
@@ -344,15 +346,21 @@ type SyncResult struct {
 	Output string
 }
 
-// Sync brings the branch level with its upstream: it fetches, fast-forwards
-// over what arrived, and pushes what the remote lacks.
+// Sync brings the branch level with its upstream: it fetches, takes in
+// what arrived, and pushes what the remote lacks.
 //
-// It only ever fast-forwards. A merge or a rebase can stop halfway with
-// conflicts, and a panel without a terminal is no place to leave a working
-// tree in that state; so a branch that has diverged from its upstream is
-// reported and left alone. Uncommitted edits are left alone too: git
-// carries them across a fast-forward that does not touch them, and refuses
-// one that would, which Sync then reports with git's own list of the files.
+// A branch that has diverged from its upstream is merged with it, as a
+// terminal's `git pull` would — diverging is what happens whenever both
+// sides committed, and only rarely means a conflict (#201). The merge is
+// worked out without touching the working tree first, so one that would
+// stop halfway with conflicts is never started: a panel without a terminal
+// is no place to leave a working tree in that state, and Sync reports the
+// files instead. Only then does the branch move, by the same fast-forward
+// that takes in a branch that has not diverged.
+//
+// Uncommitted edits are left alone: git carries them across a fast-forward
+// that does not touch them, and refuses one that would, which Sync then
+// reports with git's own list of the files.
 func Sync(dir string) (SyncResult, error) {
 	dir = top(dir)
 	var res SyncResult
@@ -374,11 +382,14 @@ func Sync(dir string) (SyncResult, error) {
 	if st, err = GetStatus(dir); err != nil {
 		return res, err
 	}
-	if st.Ahead > 0 && st.Behind > 0 {
-		return res, fmt.Errorf("%w (%d commits here, %d there)", ErrDiverged, st.Ahead, st.Behind)
-	}
 	if st.Behind > 0 {
-		if err := step("merge", "--ff-only", "@{upstream}"); err != nil {
+		target := "@{upstream}"
+		if st.Ahead > 0 {
+			if target, err = merge(dir, st.Upstream); err != nil {
+				return res, err
+			}
+		}
+		if err := step("merge", "--ff-only", target); err != nil {
 			return res, err
 		}
 		res.Pulled = st.Behind
@@ -390,6 +401,32 @@ func Sync(dir string) (SyncResult, error) {
 		res.Pushed = st.Ahead
 	}
 	return res, nil
+}
+
+// merge commits the merge of HEAD and its upstream without checking it
+// out, and returns the commit, which HEAD can then fast-forward to. A
+// merge with conflicts is not committed; ErrConflict names its files.
+func merge(dir, upstream string) (string, error) {
+	// Exit status 1 is merge-tree's "there are conflicts"; the output
+	// says so too, by listing the files after the tree.
+	out, err := runAllowing(dir, 1, "merge-tree", "--write-tree", "--name-only", "HEAD", "@{upstream}")
+	if err != nil {
+		// A git older than 2.38 has no --write-tree.
+		return "", ErrDiverged
+	}
+	tree, rest, _ := strings.Cut(out, "\n")
+	files, _, _ := strings.Cut(rest, "\n\n")
+	if files = strings.TrimSpace(files); files != "" {
+		names := strings.Split(files, "\n")
+		slices.Sort(names)
+		return "", fmt.Errorf("%w (%s)", ErrConflict, strings.Join(slices.Compact(names), ", "))
+	}
+	msg := fmt.Sprintf("Merge remote-tracking branch '%s'", upstream)
+	out, err = run(dir, "commit-tree", strings.TrimSpace(tree), "-p", "HEAD", "-p", "@{upstream}", "-m", msg)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out), nil
 }
 
 // Diff is the change to one path, as `git diff` writes it.
