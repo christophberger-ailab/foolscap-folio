@@ -192,10 +192,10 @@ type Tree struct {
 
 // SkipDir reports whether the directory at rel, a slash-separated path
 // relative to the project root, is left out of the page tree: the
-// top-level assets directory, which holds media, and any directory ig
-// leaves out (see config.Ignore).
+// project's asset folders, which hold media, and any directory ig leaves
+// out (see config.Ignore).
 func SkipDir(rel string, ig config.Ignore) bool {
-	return rel == "assets" || ig.Match(rel, true)
+	return ig.Asset(rel) || ig.Match(rel, true)
 }
 
 // SkipWalkedDir reports whether a walk of root skips the directory p, an

@@ -305,3 +305,26 @@ func writeTestFile(t *testing.T, root, name, body string) {
 		t.Fatal(err)
 	}
 }
+
+// The tree leaves out the asset folders folio.yml names (issue #209)
+// instead of the default assets folder.
+func TestLoadSkipsConfiguredAssetsDirs(t *testing.T) {
+	root := t.TempDir()
+	for _, d := range []string{"assets", "media", "static/css"} {
+		os.MkdirAll(filepath.Join(root, d), 0o755)
+		os.WriteFile(filepath.Join(root, d, "x.qmd"), []byte("x\n"), 0o644)
+	}
+	os.WriteFile(filepath.Join(root, "folio.yml"), []byte("assets: {base: media, styles: /static/css}\n"), 0o644)
+	tree, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tree.Find("assets/x.qmd") == nil {
+		t.Error("assets is no asset folder of the project, but missing from the tree")
+	}
+	for _, p := range []string{"media/x.qmd", "static/css/x.qmd"} {
+		if tree.Find(p) != nil {
+			t.Errorf("%s is in the tree", p)
+		}
+	}
+}

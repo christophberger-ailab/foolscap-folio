@@ -50,7 +50,7 @@ While the page holds a comment or a TODO in a comment, the `Comments` tab carrie
 
 ## The images pane
 
-The images pane lists the images in the project's `assets/images` folder and its subfolders. Above the list you find:
+The images pane lists the images in the project's images folder (`assets/images` unless `assets` in `folio.yml` names another) and its subfolders. Above the list you find:
 
 - The view menu: `List` shows each image's name with a tiny thumbnail, `Small thumbnails` shows a grid, and `Large thumbnails` shows one image per row, as wide as the pane.
 - The sort menu: by name or by the date modified, each ascending (↑) or descending (↓).

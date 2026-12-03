@@ -114,6 +114,9 @@ type Config struct {
 	// it, with the output directory added.
 	Ignore []string `yaml:"ignore"`
 	Skip   Ignore   `yaml:"-"`
+	// Assets are the folders of the project's media, stylesheets, fonts,
+	// logos and templates (issue #209); below "assets" by default.
+	Assets Assets `yaml:"assets"`
 
 	Formats   Entries[Format]   `yaml:"formats"`
 	Audiences Entries[Audience] `yaml:"audiences"`
@@ -300,6 +303,10 @@ func (c *Config) complete() error {
 	if c.Skip, err = NewIgnore(c.Ignore, c.Output); err != nil {
 		return err
 	}
+	if err := c.Assets.resolve(); err != nil {
+		return err
+	}
+	c.Skip.assets = c.Assets.dirs()
 	if c.Vars == nil {
 		c.Vars = map[string]string{}
 	}
@@ -710,7 +717,7 @@ func (s Selection) Template() (string, error) {
 
 // Stylesheets are the absolute paths of the format's extra stylesheets,
 // and for a website of every topic the project's all.css, or else
-// all.scss, in StyleDir.
+// all.scss, in the project's StyleDir.
 func (s Selection) Stylesheets() ([]string, error) {
 	var out []string
 	for _, c := range s.Format.CSS {
@@ -722,7 +729,7 @@ func (s Selection) Stylesheets() ([]string, error) {
 	}
 	if s.allTopics() {
 		for _, name := range []string{"all.css", "all.scss"} {
-			p := filepath.Join(s.Config.Root, filepath.FromSlash(StyleDir), name)
+			p := filepath.Join(s.Config.Root, filepath.FromSlash(s.Config.Assets.StyleDir()), name)
 			if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
 				return append(out, p), nil
 			}
@@ -730,11 +737,6 @@ func (s Selection) Stylesheets() ([]string, error) {
 	}
 	return out, nil
 }
-
-// StyleDir is the project's folder of folio's own stylesheets: the ones
-// the web UI's preview offers, and all.css (or all.scss), which a website
-// of every topic links.
-const StyleDir = "assets/styles/folio"
 
 // allTopics reports whether the selection is a website of every topic.
 func (s Selection) allTopics() bool {

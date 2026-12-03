@@ -206,3 +206,14 @@ func TestMediaChangedEventIsHeard(t *testing.T) {
 		t.Errorf("app.js listens for %q %d times, want the preview and the Images pane", mediaChangedEvent, n)
 	}
 }
+
+// The pane lists the images folder folio.yml names (issue #209).
+func TestImagesListsTheConfiguredFolder(t *testing.T) {
+	srv, root := testServer(t)
+	writeConfig(t, root, testConfig+"assets: {base: media, images: /pics}\n")
+	writePNG(t, root, "assets/images/a.png")
+	writePNG(t, root, "pics/b.png")
+	if got := imageList(t, srv); len(got) != 1 || got[0].Path != "pics/b.png" || got[0].Name != "b.png" {
+		t.Errorf("images = %+v, want pics/b.png", got)
+	}
+}

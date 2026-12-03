@@ -49,6 +49,6 @@ Below the preview, `◀ Previous` and `Next ▶` open the page before or after t
 
 ## Custom CSS
 
-The preview is styled by the project's stylesheets in `assets/styles/folio`. If the project has more than one, a dropdown below the preview switches between them. The choice is remembered and the preview reloads to apply it. See [Config pages and the settings file](settings.md) for how to write the stylesheets.
+The preview is styled by the project's stylesheets in `assets/styles/folio` (or `folio/` in the styles folder that `assets` in `folio.yml` names). If the project has more than one, a dropdown below the preview switches between them. The choice is remembered and the preview reloads to apply it. See [Config pages and the settings file](settings.md) for how to write the stylesheets.
 
 Back to [Contents](index.md).

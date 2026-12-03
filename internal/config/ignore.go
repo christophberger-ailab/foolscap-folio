@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -20,9 +21,11 @@ var DefaultIgnore = []string{"_*", ".*"}
 // previews and folio web: those that match the project's ignore patterns,
 // which follow the rules of .gitignore, and always the renders' output,
 // _build and .git. The zero value leaves out _build and .git alone.
+// It also knows the project's asset folders (see Asset).
 type Ignore struct {
 	patterns []pattern
 	output   string
+	assets   []string
 }
 
 // pattern is one line of a .gitignore: a path, split at "/", to match
@@ -79,7 +82,20 @@ func ReadIgnore(root string) Ignore {
 	if err != nil {
 		ig, _ = NewIgnore(nil, cmp.Or(c.Output, "_output"))
 	}
+	ig.assets = ReadAssets(root).dirs()
 	return ig
+}
+
+// Asset reports whether rel, a slash-separated path relative to the
+// project root, is one of the project's asset folders, which hold media
+// and no pages: the default assets folder for the zero Ignore.
+func (ig Ignore) Asset(rel string) bool {
+	dirs := ig.assets
+	if dirs == nil {
+		dirs = []string{DefaultAssetBase}
+	}
+	rel = strings.Trim(path.Clean("/"+rel), "/")
+	return rel != "" && slices.Contains(dirs, rel)
 }
 
 // Match reports whether the path rel, slash-separated and relative to the
