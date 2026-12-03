@@ -23,7 +23,7 @@ Edits the brand file in a text editor: the project's own `_brand.yml`, or, if it
 
 ### Preview CSS
 
-The preview stylesheets belong to the project: they are the `.css` and `.scss` files in its `assets/styles/folio` folder, since what they mark are the project's own topics and audiences. A stylesheet is loaded document-wide after the app's own. To affect only the preview, scope your rules with `.markdown-preview`, for example `.markdown-preview h1 { color: rebeccapurple; }`.
+The preview stylesheets belong to the project: they are the `.css` and `.scss` files in its `assets/styles/folio` folder (or `folio/` in the styles folder that `assets` in `folio.yml` names), since what they mark are the project's own topics and audiences. A stylesheet is loaded document-wide after the app's own. To affect only the preview, scope your rules with `.markdown-preview`, for example `.markdown-preview h1 { color: rebeccapurple; }`.
 
 - Press `Save` to store it. Drag the corner of the editor to make it taller or shorter; the height is remembered.
 - To add another stylesheet, type a name such as `pol.css` under `Add a stylesheet` and press `Add stylesheet`. With more than one stylesheet, an `Editing:` dropdown switches between them.

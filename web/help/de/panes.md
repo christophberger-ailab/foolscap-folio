@@ -45,7 +45,7 @@ Solange die Seite einen Kommentar oder ein TODO in einem Kommentar enthält, tr�
 
 ## Der Bildbereich
 
-Der Bildbereich listet die Bilder im Ordner `assets/images` des Projekts und seinen Unterordnern. Über der Liste findest du:
+Der Bildbereich listet die Bilder im Bildordner des Projekts (`assets/images`, sofern `assets` in der `folio.yml` keinen anderen nennt) und seinen Unterordnern. Über der Liste findest du:
 
 - Das Ansichtsmenü: `List` zeigt den Namen jedes Bilds mit einem winzigen Vorschaubild, `Small thumbnails` zeigt ein Raster, und `Large thumbnails` zeigt ein Bild pro Zeile, so breit wie der Bereich.
 - Das Sortiermenü: nach Name oder Änderungsdatum, jeweils aufsteigend (↑) oder absteigend (↓).

@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/christophberger-ailab/foolscap-folio/internal/config"
 )
 
 func configTestServer(t *testing.T) (*server, string) {
@@ -92,7 +94,9 @@ func TestConfigFilesPageHasATabPerFile(t *testing.T) {
 }
 
 // cssDir is where the fixture project keeps its preview stylesheets.
-func cssDir(root string) string { return filepath.Join(root, filepath.FromSlash(projectCSSDir)) }
+func cssDir(root string) string {
+	return filepath.Join(root, filepath.FromSlash(config.ReadAssets(root).StyleDir()))
+}
 
 func writeCSS(t *testing.T, root, name, css string) {
 	t.Helper()
@@ -348,5 +352,18 @@ func TestSwitchActiveCSS(t *testing.T) {
 
 	if rec := post(t, srv, "/config/active-css", url.Values{"file": {"no-such.css"}}); rec.Code != http.StatusBadRequest {
 		t.Errorf("select unknown file: status %d, want 400", rec.Code)
+	}
+}
+
+// The preview stylesheets live in the styles folder folio.yml names
+// (issue #209).
+func TestStyleDirIsTheConfiguredOne(t *testing.T) {
+	srv, root := testServer(t)
+	writeConfig(t, root, testConfig+"assets: {styles: /static/css}\n")
+	srv.mu.Lock()
+	got := srv.styleDir()
+	srv.mu.Unlock()
+	if want := filepath.Join(root, "static", "css", "folio"); got != want {
+		t.Errorf("styleDir = %q, want %q", got, want)
 	}
 }

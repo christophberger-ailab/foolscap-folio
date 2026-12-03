@@ -23,7 +23,7 @@ Bearbeitet die Brand-Datei in einem Texteditor: die eigene `_brand.yml` des Proj
 
 ### Preview CSS
 
-Die Vorschau-Stylesheets gehören zum Projekt: Es sind die `.css`- und `.scss`-Dateien in seinem Ordner `assets/styles/folio`, denn was sie markieren, sind die Themen und Zielgruppen des Projekts. Ein Stylesheet wird dokumentweit nach dem eigenen Stylesheet der App geladen. Damit es nur die Vorschau betrifft, begrenze deine Regeln mit `.markdown-preview`, zum Beispiel `.markdown-preview h1 { color: rebeccapurple; }`.
+Die Vorschau-Stylesheets gehören zum Projekt: Es sind die `.css`- und `.scss`-Dateien in seinem Ordner `assets/styles/folio` (oder in `folio/` im Stilordner, den `assets` in der `folio.yml` nennt), denn was sie markieren, sind die Themen und Zielgruppen des Projekts. Ein Stylesheet wird dokumentweit nach dem eigenen Stylesheet der App geladen. Damit es nur die Vorschau betrifft, begrenze deine Regeln mit `.markdown-preview`, zum Beispiel `.markdown-preview h1 { color: rebeccapurple; }`.
 
 - Drücke `Save`, um es zu speichern. Ziehe an der Ecke des Editors, um ihn höher oder niedriger zu machen; die Höhe wird gemerkt.
 - Um ein weiteres Stylesheet hinzuzufügen, tippe unter `Add a stylesheet` einen Namen wie `pol.css` und drücke `Add stylesheet`. Bei mehr als einem Stylesheet wechselt ein Dropdown `Editing:` zwischen ihnen.

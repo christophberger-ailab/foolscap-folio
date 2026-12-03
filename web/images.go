@@ -11,26 +11,28 @@ import (
 	"github.com/christophberger-ailab/foolscap-folio/internal/config"
 )
 
-// imagesDir is where the Images pane looks for images, relative to the
-// project root: the folder the pages address their media in.
-const imagesDir = "assets/images"
-
 // imageEntry is one image the Images pane lists: its path relative to the
-// project root, its name relative to imagesDir, and when it was last
-// modified, in milliseconds since the epoch, as JavaScript counts time.
+// project root, its name relative to the images folder, and when it was
+// last modified, in milliseconds since the epoch, as JavaScript counts
+// time.
 type imageEntry struct {
 	Path     string `json:"path"`
 	Name     string `json:"name"`
 	Modified int64  `json:"modified"`
 }
 
-// images lists the images under assets/images for the Images pane. The
-// pane sorts them itself, so the order here is the walk's. Hidden and
-// draft entries are skipped as everywhere else, and so is anything that is
-// not a regular file, a symlink above all.
+// images lists the images in the project's images folder, assets/images
+// unless folio.yml names another, for the Images pane. The pane sorts them
+// itself, so the order here is the walk's. Hidden and draft entries are
+// skipped as everywhere else, and so is anything that is not a regular
+// file, a symlink above all.
 func (s *server) images(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	root := s.root
+	var imagesDir string
+	if root != "" {
+		imagesDir = config.ReadAssets(root).Images
+	}
 	dir, err := s.resolvePath(imagesDir)
 	s.mu.Unlock()
 	if err != nil {
@@ -61,7 +63,7 @@ func (s *server) images(w http.ResponseWriter, r *http.Request) {
 		}
 		rel, _ := filepath.Rel(dir, p)
 		rel = filepath.ToSlash(rel)
-		list = append(list, imageEntry{Path: imagesDir + "/" + rel, Name: rel, Modified: fi.ModTime().UnixMilli()})
+		list = append(list, imageEntry{Path: path.Join(imagesDir, rel), Name: rel, Modified: fi.ModTime().UnixMilli()})
 		return nil
 	})
 	w.Header().Set("Content-Type", "application/json")

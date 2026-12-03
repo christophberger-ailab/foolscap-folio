@@ -137,11 +137,6 @@ func (s *server) forgetPage(rel string) {
 // the file it becomes when it is saved into the project.
 const defaultCSSName = "custom.css"
 
-// projectCSSDir is the project's folder of preview stylesheets. They
-// belong to the project, not the user: what they mark are the project's
-// topics and audiences.
-const projectCSSDir = config.StyleDir
-
 // defaultCustomCSS is the built-in preview stylesheet. It ships the
 // conditional-block (::: slide, ::: pol, ...) preview styling, so a
 // project looks right before it has a stylesheet of its own.
@@ -217,13 +212,14 @@ func isStylesheet(name string) bool {
 	return strings.HasSuffix(name, ".css") || strings.HasSuffix(name, ".scss")
 }
 
-// styleDir is the open project's stylesheet folder, or "" without a
-// project. The caller must hold s.mu.
+// styleDir is the open project's folder of preview stylesheets, or ""
+// without a project. They belong to the project, not the user: what they
+// mark are the project's topics and audiences. The caller must hold s.mu.
 func (s *server) styleDir() string {
 	if s.root == "" {
 		return ""
 	}
-	return filepath.Join(s.root, filepath.FromSlash(projectCSSDir))
+	return filepath.Join(s.root, filepath.FromSlash(config.ReadAssets(s.root).StyleDir()))
 }
 
 // cssFiles lists the project's stylesheets, sorted by name; none when it

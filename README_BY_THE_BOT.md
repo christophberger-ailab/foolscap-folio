@@ -252,7 +252,7 @@ update: {
 
 ### Settings
 
-Everything the UI remembers between runs lives in one file, `<user config dir>/folio/config.cue`: the projects opened before, the render selection and last open page per project, which preview stylesheet is active, the copyediting setup, the external editors' command lines, and where to look for updates, and the `strings` (per language) that prefix section and chapter titles. The preview stylesheets themselves belong to the project, in `assets/styles/folio/`: they mark the project's own topics and audiences, and a website of every topic links `all.css` (or `all.scss`) from there. A settings directory from before the rename, `<user config dir>/qm/`, is moved to `folio/` on the first start.
+Everything the UI remembers between runs lives in one file, `<user config dir>/folio/config.cue`: the projects opened before, the render selection and last open page per project, which preview stylesheet is active, the copyediting setup, the external editors' command lines, and where to look for updates, and the `strings` (per language) that prefix section and chapter titles. The preview stylesheets themselves belong to the project, in `assets/styles/folio/` (the `folio/` folder of the project's `styles` folder; see `assets` in folio.yml): they mark the project's own topics and audiences, and a website of every topic links `all.css` (or `all.scss`) from there. A settings directory from before the rename, `<user config dir>/qm/`, is moved to `folio/` on the first start.
 
 The file is CUE because it carries its own schema. The definitions are written into it above the settings, so the file says what belongs in it and in what shape, and every read is checked against them:
 
@@ -286,6 +286,7 @@ Top level keys:
 | `lang`      | the document language (`de`, `en-US`, …); sets the proofing language and the contents heading |
 | `output`    | the directory renders are written below; default `_output`                                    |
 | `ignore`    | paths that renders, `folio preview` and `folio web` leave out, as `.gitignore` patterns (see below); default none |
+| `assets`    | the folders of the project's fonts, images, logos, styles and templates (see below); default below `assets/` |
 | `vars`      | variables for `{{< var name >}}` and `{name}` placeholders                                    |
 | `footer`    | the footer of every website page and of every page of a DOCX or PDF but the cover, in Markdown, with `{name}` or `{{name}}` placeholders; a format's `footer` replaces it |
 | `formats`   | how a render is produced                                                                      |
@@ -645,6 +646,24 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
   of earlier versions of folio: names starting with `_` or `.` are invisible.
   A project that relies on that rule and has a `folio.yml` without `ignore`
   needs the line added.
+- The asset folders hold media, not pages: the page tree of `folio web`
+  leaves them out. By default they are `assets/fonts`, `assets/images`,
+  `assets/logos`, `assets/styles` and `assets/templates`. A Markdown tree
+  that keeps them elsewhere names them under `assets` in `folio.yml`:
+
+  ```yaml
+  assets:
+    - base: attachments     # /attachments
+    - templates: tmpl       # /attachments/tmpl: below base
+    - styles: /static/css   # /static/css: rooted in the project
+  ```
+
+  `base` is relative to the project root, with or without a leading slash;
+  an entry that is not given is the folder of its name below `base`. A plain
+  map (`assets: {base: attachments}`) works too. A path that leads out of the
+  project, such as `../elsewhere` or `/../elsewhere`, is an error. The Images
+  pane of `folio web` lists the `images` folder, and folio's own stylesheets
+  live in `folio/` inside the `styles` folder.
 - A `_FW` or `_POL` suffix on a file or folder name marks it for one audience.
   A variant file supersedes its plain counterpart for the matching audience,
   and the flattener wraps variant content in a `::: fw` / `::: pol` div. That

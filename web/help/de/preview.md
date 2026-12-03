@@ -49,6 +49,6 @@ Unter der Vorschau öffnen `◀ Previous` und `Next ▶` die Seite vor oder nach
 
 ## Eigenes CSS
 
-Die Vorschau wird mit den Stylesheets des Projekts in `assets/styles/folio` gestaltet. Hat das Projekt mehr als eines, wechselt ein Dropdown unter der Vorschau zwischen ihnen. Die Wahl wird gemerkt, und die Vorschau lädt neu, um sie anzuwenden. Wie du die Stylesheets schreibst, steht unter [Konfigurationsseiten und Einstellungsdatei](settings.md).
+Die Vorschau wird mit den Stylesheets des Projekts in `assets/styles/folio` gestaltet (oder in `folio/` im Stilordner, den `assets` in der `folio.yml` nennt). Hat das Projekt mehr als eines, wechselt ein Dropdown unter der Vorschau zwischen ihnen. Die Wahl wird gemerkt, und die Vorschau lädt neu, um sie anzuwenden. Wie du die Stylesheets schreibst, steht unter [Konfigurationsseiten und Einstellungsdatei](settings.md).
 
 Zurück zum [Inhalt](index.md).
