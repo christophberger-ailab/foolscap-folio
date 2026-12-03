@@ -9,7 +9,6 @@ package migrate
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -387,20 +386,14 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 		if fi.template != "" {
 			add(e, "template", str(m.conv(fi.template)))
 		}
-		dir := ""
+		// A folio dir is project-relative, as Quarto's output-dir is.
+		def := path.Join(output, p.Value)
+		dir := def
 		if p.Project.OutputDir != "" {
-			rel, err := relPath(output, m.conv(filepath.ToSlash(p.Project.OutputDir)))
-			if err != nil {
-				m.warn("format %s: output-dir %q is outside %s", p.Value, p.Project.OutputDir, output)
-			} else {
-				dir = rel
-			}
-		}
-		if dir == "" {
-			dir = p.Value
+			dir = path.Clean(m.conv(filepath.ToSlash(p.Project.OutputDir)))
 		}
 		dir += m.conv(p.QM.OutputDirSuffix)
-		if dir != p.Value {
+		if dir != def {
 			add(e, "dir", str(dir))
 		}
 		file := p.Book.OutputFile
@@ -616,20 +609,6 @@ func commonParent(dirs []string) string {
 		return "."
 	}
 	return strings.Join(common, "/")
-}
-
-func relPath(base, p string) (string, error) {
-	p = path.Clean(p)
-	if base == "." {
-		return p, nil
-	}
-	if p == base {
-		return "", nil
-	}
-	if !strings.HasPrefix(p, base+"/") {
-		return "", io.ErrUnexpectedEOF
-	}
-	return strings.TrimPrefix(p, base+"/"), nil
 }
 
 // YAML node helpers.

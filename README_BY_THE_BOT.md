@@ -165,7 +165,7 @@ publish:
   MySite: {type: ssh, host: me@example.com, path: /var/www/handbook, formats: [web]}
 ```
 
-A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `formats` names the formats of `folio.yml` the destination takes, so the website goes to the web server and the documents to the shared folder; without it, every format. Each format's output folder lands at the same place below `path` as below the output directory: `_output/web` becomes `/var/www/handbook/web`, so point `dir` of the format, or `path`, where the files belong.
+A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `formats` names the formats of `folio.yml` the destination takes, so the website goes to the web server and the documents to the shared folder; without it, every format. Each format's output folder lands at the same place below `path` as below the output directory: `_output/web` becomes `/var/www/handbook/web`, so point `dir` of the format, or `path`, where the files belong. A format whose `dir` lies outside the output directory is not published.
 
 Publishing copies what the last renders wrote; it does not render. Files are added and overwritten, and files at the destination that the output lacks are left alone. An SSH destination is written in one connection that unpacks a tar stream (`ssh <host> "mkdir -p <path> && tar -xf - -C <path>"`), so the host needs a POSIX shell and `tar`. folio runs the system's own `ssh`, so its configuration, keys, agent and known hosts apply; a password or a key's passphrase is asked for on the terminal. A failing destination does not stop the others; the command reports how many failed and exits non-zero.
 
@@ -302,7 +302,8 @@ combined with another type. If `type` is left out, it is guessed from the
 name (`docx`, `word`, `handout` and `handbook` mean DOCX, `pdf` means PDF,
 anything else HTML). More keys: `show` (the conditional classes the format
 keeps), `toc` (a table of contents in a document), `template` (a reference
-DOCX), `dir` (output directory below `output`; default the format's name),
+DOCX), `dir` (output directory, project-relative or absolute, in place of `output`;
+default `<output>/<format>`),
 `file` (a document's file name without extension; default `{topic}`, plus
 `-{audience}` when the project has more than one audience), `section_prefix` and `chapter_prefix` (a document or website: `true` puts "Part 1: " before each section title and "Chapter 1: " before each chapter title, see Heading levels), `numbered_headings` (a document: `true` numbers the headings, as "1.2 Title", see Heading levels), `chapters_per_part` (`true` numbers the chapters within each section, "Chapter 2.1", "2.1.3 Title", see Heading levels), `css` (a website
 only: stylesheets, project-relative, that every page links after the site's
@@ -341,7 +342,7 @@ formats:
     toc: true
     template: assets/templates/Template{suffix}.docx
     show: [explanation, tutorial]
-    dir: handbook
+    dir: _output/handbook
     file: "{topic}{suffix}"
 audiences:
   std:
@@ -491,7 +492,7 @@ An HTML format builds a site with a layout like Quarto's:
 - all links are relative, so the site works from `file://` (except the search,
   which needs the site served over HTTP) and below any URL prefix.
 
-Callouts, tables, footnotes, definition lists and images are drawn by the site's own stylesheet. Links between pages of a topic (`/dispatcher/a/`, `/dispatcher/a/index.qmd`, …) are rewritten to the generated pages. With several audiences, a site goes to `<output>/<format>-<audience>` unless the format's `dir` contains a placeholder. A site that should show every audience's content at once, each marked by its class, is a format restricted to one audience whose `show:` lists the others:
+Callouts, tables, footnotes, definition lists and images are drawn by the site's own stylesheet. Links between pages of a topic (`/dispatcher/a/`, `/dispatcher/a/index.qmd`, …) are rewritten to the generated pages. With several audiences, a site goes to `<dir>-<audience>` (by default `_output/<format>-<audience>`) unless the format's `dir` contains a placeholder. A site that should show every audience's content at once, each marked by its class, is a format restricted to one audience whose `show:` lists the others:
 
 ```yaml
 formats:
@@ -524,7 +525,7 @@ A document format flattens one topic into one Markdown text, resolves its shortc
 
 Any other shortcode is reported and left as written.
 
-Documents are written to `<output>/<dir>/<file>.docx` and `.pdf`, which by default is `_output/<format>/<topic>[-<audience>]`.
+Documents are written to `<dir>/<file>.docx` and `.pdf`, which by default is `_output/<format>/<topic>[-<audience>]`.
 
 **DOCX** is written in Go. A `template:` names a reference DOCX; its styles, page setup, headers, footers and numbering are used, and its body is discarded. Without one, a blank document with Word's default styles is used. The `footer` of folio.yml is the document's page footer; a template's own default footer keeps its content, such as a page number, and gets the `footer` below it. `{{name}}` placeholders in the template's headers and footers resolve against the variables, as in the footer; a placeholder Word has split into several runs (after editing parts of it) is not found, so type it in one go. `toc: true` adds a Word contents field. Only a word processor knows on which page a heading ends up, so the contents list the headings without page numbers, and Word fills them in when it updates the fields, which it offers to do on opening. `folio render --update-toc` fills them in right away: it has [LibreOffice](https://www.libreoffice.org) (`soffice` on the `PATH`, or in its usual place on macOS and Windows) lay the finished DOCX out in the background and writes the page of every heading into the contents, which then show their numbers in any viewer and no longer ask to be updated. Without LibreOffice the DOCX is still written, and the render reports the failure. The numbers are LibreOffice's; if Word breaks a page elsewhere, for instance because a font is missing on one side, updating the field in Word (F9) corrects them. They are physical page numbers, so a template that restarts its page numbering needs that update too.
 
