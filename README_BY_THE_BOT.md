@@ -654,14 +654,13 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
 
   ```yaml
   assets:
-    - base: attachments     # /attachments
-    - templates: tmpl       # /attachments/tmpl: below base
-    - styles: /static/css   # /static/css: rooted in the project
+    base: attachments     # /attachments
+    templates: tmpl       # /attachments/tmpl: below base
+    styles: /static/css   # /static/css: rooted in the project
   ```
 
   `base` is relative to the project root, with or without a leading slash;
-  an entry that is not given is the folder of its name below `base`. A plain
-  map (`assets: {base: attachments}`) works too. A path that leads out of the
+  an entry that is not given is the folder of its name below `base`. A path that leads out of the
   project, such as `../elsewhere` or `/../elsewhere`, is an error. The Images
   pane of `folio web` lists the `images` folder, and folio's own stylesheets
   live in `folio/` inside the `styles` folder.

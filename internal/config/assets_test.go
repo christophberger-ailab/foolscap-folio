@@ -7,17 +7,16 @@ import (
 
 // The asset folders default to assets/<kind>; base moves them all, an
 // entry with a leading slash is rooted in the project, one without lies
-// below base, and both the list form of the issue and a plain map are
-// read (issue #209).
+// below base (issue #209).
 func TestAssets(t *testing.T) {
 	def := Assets{Base: "assets", Fonts: "assets/fonts", Images: "assets/images", Logos: "assets/logos", Styles: "assets/styles", Templates: "assets/templates"}
 	for yml, want := range map[string]Assets{
 		"":                         def,
 		"assets:\n":                def,
-		"assets:\n  - base: /\n":   {Base: ".", Fonts: "fonts", Images: "images", Logos: "logos", Styles: "styles", Templates: "templates"},
+		"assets:\n  base: /\n":     {Base: ".", Fonts: "fonts", Images: "images", Logos: "logos", Styles: "styles", Templates: "templates"},
 		"assets: {base: media/}\n": {Base: "media", Fonts: "media/fonts", Images: "media/images", Logos: "media/logos", Styles: "media/styles", Templates: "media/templates"},
 		"assets: {images: pics}\n": {Base: "assets", Fonts: "assets/fonts", Images: "assets/pics", Logos: "assets/logos", Styles: "assets/styles", Templates: "assets/templates"},
-		"assets:\n  - base: attachments\n  - templates: tmpl\n  - styles: /static/css\n": {
+		"assets:\n  base: attachments\n  templates: tmpl\n  styles: /static/css\n": {
 			Base: "attachments", Fonts: "attachments/fonts", Images: "attachments/images", Logos: "attachments/logos", Styles: "static/css", Templates: "attachments/tmpl"},
 		"assets: {base: /a/b, fonts: ../f, logos: '/'}\n": {Base: "a/b", Fonts: "a/f", Images: "a/b/images", Logos: ".", Styles: "a/b/styles", Templates: "a/b/templates"},
 	} {
@@ -39,17 +38,17 @@ func TestAssets(t *testing.T) {
 	}
 }
 
-// A path that leaves the project tree, and an entry folio does not know,
-// are errors.
+// A path that leaves the project tree, an entry folio does not know, and
+// a list in place of the map are errors.
 func TestAssetsRejected(t *testing.T) {
 	for yml, want := range map[string]string{
-		"assets:\n  - base: ../attackers-dir/\n":        "outside the project",
-		"assets:\n  - styles: /../malicious-scripts/\n": "outside the project",
-		"assets: {base: a, images: ../../x}\n":          "outside the project",
-		`assets: {base: '..\x'}` + "\n":                 "outside the project",
-		"assets: {scripts: js}\n":                       "unknown entry",
-		"assets:\n  - base: a\n  - base: b\n":           "twice",
-		"assets: [a]\n":                                 "assets",
+		"assets:\n  base: ../attackers-dir/\n":        "outside the project",
+		"assets:\n  styles: /../malicious-scripts/\n": "outside the project",
+		"assets: {base: a, images: ../../x}\n":        "outside the project",
+		`assets: {base: '..\x'}` + "\n":               "outside the project",
+		"assets: {scripts: js}\n":                     "scripts",
+		"assets:\n  - base: a\n  - styles: b\n":       "Assets",
+		"assets: [a]\n":                               "Assets",
 	} {
 		_, err := Parse(t.TempDir(), FileName, []byte(yml))
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -78,7 +77,7 @@ func TestIgnoreAsset(t *testing.T) {
 	if !zero.Asset("assets") || zero.Asset("a/assets") {
 		t.Error("the zero Ignore does not name the default assets folder alone")
 	}
-	root := project(t, "assets:\n  - base: /\n  - styles: /static/css\n")
+	root := project(t, "assets:\n  base: /\n  styles: /static/css\n")
 	ig := ReadIgnore(root)
 	for rel, want := range map[string]bool{"": false, ".": false, "images": true, "static/css": true, "static": false, "assets": false} {
 		if got := ig.Asset(rel); got != want {
