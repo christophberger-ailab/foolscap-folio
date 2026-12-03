@@ -524,7 +524,7 @@ func TestDocumentResolvesReferences(t *testing.T) {
 			"topics:\n  book: {}\n  other: {}\n",
 		"book/index.md":         "# Book\n",
 		"book/part/index.md":    "---\norder: 1\n---\n# Basics\n",
-		"book/part/chapter.md":  "---\norder: 1\n---\n# Start\n\n## Overview\n\n![The Picture](pic.png)\n\nSee [](#next:overview), [](#the-picture) and [](#run){.number}.\n",
+		"book/part/chapter.md":  "---\norder: 1\n---\n# Start\n\n## Overview\n\n![The Picture](pic.png)\n\nSee [](#next:overview), [](#fig-the-picture) and [](#run){.number}.\n",
 		"book/part/chapter2.md": "---\norder: 2\nid: next\n---\n# Next\n\n## Overview\n\n## Run\n\nBack to [](#start), [there](/book/part/chapter.md#overview), [](#elsewhere) and [](#nowhere).\n",
 		"other/index.md":        "# Other\n\n## Elsewhere\n",
 	})
@@ -544,7 +544,7 @@ func TestDocumentResolvesReferences(t *testing.T) {
 	html, _ := markdown.HTML(doc)
 	for _, w := range []string{
 		`<figcaption>Figure 1: The Picture</figcaption>`,
-		`See <a href="#overview-2">2.1, Overview</a>, <a href="#the-picture">Figure 1, The Picture</a> and <a href="#run">2.2</a>.`,
+		`See <a href="#overview-2">2.1, Overview</a>, <a href="#fig-the-picture">Figure 1, The Picture</a> and <a href="#run">2.2</a>.`,
 		`Back to <a href="#bm-book-part-chapter">1, Start</a>, <a href="#overview">there</a>, Elsewhere and ??nowhere.`,
 	} {
 		if !strings.Contains(html, w) {
@@ -564,7 +564,7 @@ func TestDocumentResolvesReferences(t *testing.T) {
 func TestDocumentLinksFigures(t *testing.T) {
 	root := writeProject(t, map[string]string{
 		"folio.yml":     "formats:\n  handout: {type: [docx, pdf], numbered_figures: true}\n",
-		"book/index.md": "# Book\n\n## Pictures\n\n![The Picture](pic.png)\n\nSee [](#the-picture).\n",
+		"book/index.md": "# Book\n\n## Pictures\n\n![The Picture](pic.png)\n\nSee [](#fig-the-picture).\n",
 	})
 	cfg, err := config.Load(root)
 	if err != nil {
@@ -578,7 +578,7 @@ func TestDocumentLinksFigures(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := docxPart(t, filepath.Join(root, "_output", "handout", "book.docx"), "word/document.xml")
-	for _, w := range []string{`w:name="the-picture"`, `<w:hyperlink w:anchor="the-picture"`, ">Figure 1, The Picture<", ">Figure 1: The Picture<"} {
+	for _, w := range []string{`w:name="fig-the-picture"`, `<w:hyperlink w:anchor="fig-the-picture"`, ">Figure 1, The Picture<", ">Figure 1: The Picture<"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("missing %s in the DOCX", w)
 		}
@@ -633,7 +633,7 @@ func TestProjectTargetsNumbers(t *testing.T) {
 	for _, x := range ProjectTargets(cfg, cfg.Formats[0].Value) {
 		got[x.Page+":"+x.Key] = x.Number
 	}
-	for k, w := range map[string]string{"book/part/chapter:start": "1", "book/part/chapter:install": "1.1", "book/part/chapter:pic": "Figure 1"} {
+	for k, w := range map[string]string{"book/part/chapter:start": "1", "book/part/chapter:install": "1.1", "book/part/chapter:fig-pic": "Figure 1"} {
 		if got[k] != w {
 			t.Errorf("%s: number %q, want %q (all: %v)", k, got[k], w, got)
 		}

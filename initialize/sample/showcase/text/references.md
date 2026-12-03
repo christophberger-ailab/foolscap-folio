@@ -15,6 +15,8 @@ This project is made with {{product}}, a value from the `vars` of `folio.yml`. T
 
 A link to a heading by its key fills in its name, and in the numbered handout its number: [](#xref). It can show the name alone, [](#xref){.name}, point to a heading on another page, [](#diagrams:flow), or keep a link text of its own: [the variables](#variables).
 
+A figure's key starts with `fig-`, so it never clashes with a heading's: [](#fig-the-logo-two-centimeters-high) names the logo on the page about image sizes.
+
 ## Definition lists
 
 Callout
