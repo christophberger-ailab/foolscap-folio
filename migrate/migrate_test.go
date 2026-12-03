@@ -95,7 +95,7 @@ func TestMigrate(t *testing.T) {
 	t.Log("\n" + y)
 	for _, want := range []string{
 		"title: Handbuch", "lang: de", "audience -> audience_suffix", "filters/make.lua",
-		"type: [docx, pdf]", "{topic}{audience_suffix}", "dir: site{audience_suffix}",
+		"type: [docx, pdf]", "{topic}{audience_suffix}", "dir: _output/site{audience_suffix}",
 		"template: assets/templates/Template{audience_suffix}.docx",
 		"cover: assets/covers/calltaker{audience_suffix}.png",
 		"folder: systemadministration", "show: [explanation]",
@@ -134,7 +134,7 @@ func TestMigrate(t *testing.T) {
 		t.Errorf("handout: %+v", h)
 	}
 	w, _ := c.Formats.Get("web")
-	if !w.IsWeb() || w.Dir != "site{audience_suffix}" {
+	if !w.IsWeb() || w.Dir != "_output/site{audience_suffix}" {
 		t.Errorf("web: %+v", w)
 	}
 	if got := c.Audiences.Names(); !slices.Equal(got, []string{"pol", "std"}) {

@@ -504,3 +504,36 @@ formats:
 		t.Errorf("footers = %q", got)
 	}
 }
+
+// A format's dir replaces the output directory, it is not appended to it
+// (issue #211): project-relative, or absolute.
+func TestOutputDirReplacesOutput(t *testing.T) {
+	abs := filepath.Join(t.TempDir(), "elsewhere")
+	root := project(t, `
+formats:
+  web: {type: html}
+  site: {type: html, dir: "public/{audience}"}
+  print: {type: pdf, dir: "`+filepath.ToSlash(abs)+`"}
+audiences: {std: {}, pol: {}}
+topics:
+  a: {}
+`, "a")
+	c, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sels, err := c.Expand(Request{Audiences: []string{"pol"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"web":   filepath.Join(root, "_output", "web-pol"),
+		"site":  filepath.Join(root, "public", "pol"),
+		"print": abs,
+	}
+	for _, s := range sels {
+		if dir, err := s.OutputDir(); err != nil || dir != want[s.Format.Name] {
+			t.Errorf("%s: dir %q, %v, want %q", s.Format.Name, dir, err, want[s.Format.Name])
+		}
+	}
+}

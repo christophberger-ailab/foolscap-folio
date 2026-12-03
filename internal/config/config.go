@@ -35,6 +35,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -190,8 +191,9 @@ type Format struct {
 	// Template is a reference DOCX whose styles, page setup, headers and
 	// footers the DOCX output uses.
 	Template string `yaml:"template"`
-	// Dir is the output directory, below Config.Output. Default: the
-	// format's name. May contain placeholders.
+	// Dir is the output directory, project-relative or absolute; it
+	// replaces Config.Output (issue #211). Default: the format's name
+	// below Config.Output. May contain placeholders.
 	Dir string `yaml:"dir"`
 	// File is the file name stem of a document. Default "{topic}", plus
 	// "-{audience}" when the project has more than one audience. May
@@ -341,7 +343,7 @@ func (c *Config) complete() error {
 			return fmt.Errorf("format %s: css applies to html formats only", f.Name)
 		}
 		if f.Dir == "" {
-			f.Dir = f.Name
+			f.Dir = path.Join(c.Output, f.Name)
 		}
 	}
 	if len(c.Audiences) == 0 {
@@ -614,7 +616,10 @@ func (s Selection) OutputDir() (string, error) {
 		// where each goes.
 		dir += "-" + s.Audience.Name
 	}
-	return filepath.Join(s.Config.Root, filepath.FromSlash(s.Config.Output), filepath.FromSlash(dir)), nil
+	if dir = filepath.FromSlash(dir); !filepath.IsAbs(dir) {
+		dir = filepath.Join(s.Config.Root, dir)
+	}
+	return filepath.Clean(dir), nil
 }
 
 // FileStem is the document's file name without extension.
