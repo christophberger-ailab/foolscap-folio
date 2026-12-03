@@ -483,6 +483,38 @@ func TestRenderIgnores(t *testing.T) {
 	}
 }
 
+// With chapters_per_part, a document numbers its chapters within each
+// section, after the section's number (issue #207).
+func TestDocumentNumbersChaptersPerPart(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		"folio.yml":            "formats:\n  handout: {type: docx, numbered_headings: true, chapter_prefix: true, chapters_per_part: true}\n",
+		"book/index.md":        "# Book\n",
+		"book/one/index.md":    "---\norder: 1\n---\n# Basics\n",
+		"book/one/chapter.md":  "---\norder: 1\n---\n# Start\n\n## Install\n",
+		"book/one/chapter2.md": "---\norder: 2\n---\n# Next\n",
+		"book/two/index.md":    "---\norder: 2\n---\n# Advanced\n",
+		"book/two/chapter.md":  "---\norder: 1\n---\n# Tuning\n\n## Cache\n",
+	})
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sels, err := cfg.Expand(config.Request{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, _, err := Document(sels[0], nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, _ := markdown.HTML(doc)
+	for _, w := range []string{">Chapter 1.1: Start<", ">1.1.1 Install<", ">Chapter 1.2: Next<", ">Chapter 2.1: Tuning<", ">2.1.1 Cache<"} {
+		if !strings.Contains(html, w) {
+			t.Errorf("missing %q:\n%s", w, html)
+		}
+	}
+}
+
 // A document resolves its cross-references: across its pages, to a page's
 // heading by the page's id, to numbered figures, and to the headings of
 // another topic as plain text, with warnings (issue: cross-references).

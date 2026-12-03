@@ -78,6 +78,9 @@ type Options struct {
 	// each topic's sections and chapters with their number, "Part 2: ",
 	// as the topic's book puts them (issue #179).
 	SectionPrefix, ChapterPrefix string
+	// ChaptersPerPart numbers the chapters within each section, as the
+	// topic's book does (issue #207).
+	ChaptersPerPart bool
 	// AllTargets returns the headings and figures of the whole project,
 	// for references to pages the site leaves out; may be nil.
 	AllTargets func() markdown.Index
@@ -496,7 +499,7 @@ func (b *builder) number() error {
 	for _, t := range b.topics {
 		res, err := bookmaker.Flatten(t.root, bookmaker.Options{ProjectRoot: b.root, Title: t.Title,
 			WrapAudience: true, PageMarkers: true, Draft: b.o.Draft,
-			SectionPrefix: b.o.SectionPrefix, ChapterPrefix: b.o.ChapterPrefix})
+			SectionPrefix: b.o.SectionPrefix, ChapterPrefix: b.o.ChapterPrefix, ChaptersPerPart: b.o.ChaptersPerPart})
 		if err != nil {
 			return fmt.Errorf("site: topic %q: %w", t.Name, err)
 		}
@@ -509,7 +512,8 @@ func (b *builder) number() error {
 		book := markdown.Parse([]byte(md))
 		book.Prepare(markdown.Options{Keep: b.o.Keep, Formats: b.o.Formats, Lang: b.o.Lang, NoDiagrams: true})
 		if b.o.NumberedHeadings {
-			markdown.NumberHeadings(book, b.o.SectionPrefix != "", b.o.ChapterPrefix != "")
+			markdown.NumberHeadings(book, markdown.Numbering{SectionPrefixed: b.o.SectionPrefix != "",
+				ChapterPrefixed: b.o.ChapterPrefix != "", PerPart: b.o.ChaptersPerPart})
 		}
 		if b.o.FigureLabel != "" {
 			markdown.NumberFigures(book, b.o.FigureLabel)

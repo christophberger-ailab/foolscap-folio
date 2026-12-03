@@ -43,8 +43,11 @@ type Options struct {
 
 	// SectionPrefix and ChapterPrefix, if set, go before the title of
 	// every section and chapter, with its number: "Part 2: Title".
-	// Sections and chapters are each numbered through the book.
+	// Sections and chapters are each numbered through the book, unless
+	// ChaptersPerPart numbers the chapters within each section, after
+	// the section's number: "Chapter 2.1: Title" (issue #207).
 	SectionPrefix, ChapterPrefix string
+	ChaptersPerPart              bool
 
 	// Draft shows below each page's title that the page is new and what
 	// to review on it, as its front matter says (spec-render.yaml DRAFT).
@@ -337,13 +340,24 @@ func bannerBelowTitles(lines []string, headings []heading, base int, banner stri
 // chapter prefix and its number, "" for the other nodes or with no prefix.
 // It counts n as the next section or chapter.
 func prefix(n *Node, opts Options, res *Result) string {
-	switch {
-	case n.Depth == 1 && opts.SectionPrefix != "":
+	switch n.Depth {
+	case 1:
 		res.sections++
-		return fmt.Sprintf("%s %d: ", opts.SectionPrefix, res.sections)
-	case n.Depth == 2 && opts.ChapterPrefix != "":
+		if opts.ChaptersPerPart {
+			res.chapters = 0
+		}
+		if opts.SectionPrefix != "" {
+			return fmt.Sprintf("%s %d: ", opts.SectionPrefix, res.sections)
+		}
+	case 2:
 		res.chapters++
-		return fmt.Sprintf("%s %d: ", opts.ChapterPrefix, res.chapters)
+		switch {
+		case opts.ChapterPrefix == "":
+		case opts.ChaptersPerPart:
+			return fmt.Sprintf("%s %d.%d: ", opts.ChapterPrefix, res.sections, res.chapters)
+		default:
+			return fmt.Sprintf("%s %d: ", opts.ChapterPrefix, res.chapters)
+		}
 	}
 	return ""
 }

@@ -327,6 +327,29 @@ func TestFlattenPrefixes(t *testing.T) {
 	}
 }
 
+// With chapters per part, a chapter is numbered within its section, after
+// the section's number, whether or not sections have a prefix (issue #207).
+func TestFlattenPrefixesPerPart(t *testing.T) {
+	root := loadTestTree(t)
+	res, err := Flatten(root, Options{ProjectRoot: testProject, WrapAudience: true, ExtractSlides: true,
+		ChapterPrefix: "Kapitel", ChaptersPerPart: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`# Kapitel 1.1: Alpha-Seite {#bm-book-erster-alpha folio-prefix="Kapitel 1.1: "}`,
+		`## Kapitel 1.2: Beta-Seite`,
+		"## Kapitel 3.1: Feuerwehr-Detailseite",
+	} {
+		if !strings.Contains(res.Content, want) {
+			t.Errorf("missing %q:\n%s", want, res.Content)
+		}
+	}
+	if strings.Contains(res.Content, "Teil ") {
+		t.Errorf("a section got a prefix:\n%s", res.Content)
+	}
+}
+
 // With page markers, each page's content starts with a div that names the
 // page, and its id if the front matter gives one.
 func TestFlattenPageMarkers(t *testing.T) {

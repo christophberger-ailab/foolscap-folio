@@ -20,9 +20,13 @@ func headingTexts(d *Document) []string {
 }
 
 func numbered(md string, sectionPrefixed, chapterPrefixed bool) []string {
+	return numberedAs(md, Numbering{SectionPrefixed: sectionPrefixed, ChapterPrefixed: chapterPrefixed})
+}
+
+func numberedAs(md string, n Numbering) []string {
 	d := Parse([]byte(md))
 	d.Prepare(Options{})
-	NumberHeadings(d, sectionPrefixed, chapterPrefixed)
+	NumberHeadings(d, n)
 	return headingTexts(d)
 }
 
@@ -43,6 +47,25 @@ func TestNumberHeadings(t *testing.T) {
 	want[4], want[10] = "Pages", "Images"
 	if got := numbered(numberBook, true, true); !slices.Equal(got, want) {
 		t.Errorf("with prefixes:\ngot  %q\nwant %q", got, want)
+	}
+}
+
+// With chapters per part, the chapters start at 1 in each section and
+// carry the section's number before theirs (issue #207).
+func TestNumberHeadingsPerPart(t *testing.T) {
+	want := []string{"Book", "Foreword", "Part One", "Intro", "1.1 Pages", "1.1.1 Front matter", "1.1.1.1 Fields",
+		"Callouts", "1.1.2 Levels", "Part Two", "2.1 Images", "2.1.1 Paths"}
+	if got := numberedAs(numberBook, Numbering{PerPart: true}); !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	want[4], want[10] = "Pages", "Images"
+	if got := numberedAs(numberBook, Numbering{ChapterPrefixed: true, PerPart: true}); !slices.Equal(got, want) {
+		t.Errorf("with a chapter prefix:\ngot  %q\nwant %q", got, want)
+	}
+	// A book without chapters has no parts to number them in.
+	md := ":::: folio-section\n# First\n\n## Setup\n::::\n"
+	if got, want := numberedAs(md, Numbering{PerPart: true}), []string{"1 First", "1.1 Setup"}; !slices.Equal(got, want) {
+		t.Errorf("sections: got %q, want %q", got, want)
 	}
 }
 

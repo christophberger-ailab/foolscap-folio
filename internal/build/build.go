@@ -242,7 +242,7 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 			continue
 		}
 		res, err := bookmaker.Flatten(tree, bookmaker.Options{ProjectRoot: cfg.Root, Title: e.Value.Title, PageMarkers: true,
-			SectionPrefix: section, ChapterPrefix: chapter, ExtractSlides: numbered})
+			SectionPrefix: section, ChapterPrefix: chapter, ChaptersPerPart: f.ChaptersPerPart, ExtractSlides: numbered})
 		if err != nil {
 			continue
 		}
@@ -258,7 +258,7 @@ func ProjectTargets(cfg *config.Config, f config.Format) []markdown.Target {
 			doc.Prepare(markdown.Options{Formats: sel.Types(), Lang: cfg.Lang, CalloutTitles: cfg.CalloutTitles, NoDiagrams: true})
 		}
 		if f.NumberedHeadings {
-			markdown.NumberHeadings(doc, section != "", chapter != "")
+			markdown.NumberHeadings(doc, markdown.Numbering{SectionPrefixed: section != "", ChapterPrefixed: chapter != "", PerPart: f.ChaptersPerPart})
 		}
 		if label != "" {
 			markdown.NumberFigures(doc, label)
@@ -296,7 +296,7 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 	doc.Prepare(markdown.Options{Keep: sel.Keep, Formats: sel.Types(), Lang: sel.Config.Lang, CalloutTitles: sel.Config.CalloutTitles, Draft: sel.Draft, Warn: warn(log)})
 	dropTitle(doc, book.Anchor)
 	if f := sel.Format; f.NumberedHeadings {
-		markdown.NumberHeadings(doc, f.SectionPrefix, f.ChapterPrefix)
+		markdown.NumberHeadings(doc, markdown.Numbering{SectionPrefixed: f.SectionPrefix, ChapterPrefixed: f.ChapterPrefix, PerPart: f.ChaptersPerPart})
 	}
 	if l := sel.FigureLabel(); l != "" {
 		markdown.NumberFigures(doc, l)
@@ -357,15 +357,16 @@ func Flatten(sel config.Selection, log Logf) (string, Book, error) {
 	}
 	section, chapter := sel.Prefixes()
 	res, err := bookmaker.Flatten(tree, bookmaker.Options{
-		ProjectRoot:   root,
-		Title:         sel.Topic.Title,
-		RewriteLinks:  true,
-		WrapAudience:  true,
-		ExtractSlides: true,
-		SectionPrefix: section,
-		ChapterPrefix: chapter,
-		Draft:         sel.Draft,
-		PageMarkers:   true,
+		ProjectRoot:     root,
+		Title:           sel.Topic.Title,
+		RewriteLinks:    true,
+		WrapAudience:    true,
+		ExtractSlides:   true,
+		SectionPrefix:   section,
+		ChapterPrefix:   chapter,
+		ChaptersPerPart: sel.Format.ChaptersPerPart,
+		Draft:           sel.Draft,
+		PageMarkers:     true,
 	})
 	if err != nil {
 		return "", Book{}, err
@@ -520,6 +521,7 @@ func renderSite(sel config.Selection, dir string, dryRun bool, log Logf) error {
 		FigureLabel:      sel.FigureLabel(),
 		SectionPrefix:    section,
 		ChapterPrefix:    chapter,
+		ChaptersPerPart:  sel.Format.ChaptersPerPart,
 		AllTargets:       sync.OnceValue(func() markdown.Index { return markdown.NewIndex(ProjectTargets(sel.Config, config.Format{})) }),
 	})
 	if err != nil {
