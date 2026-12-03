@@ -278,6 +278,18 @@ The file is created with the defaults on first run. Settings from the JSON files
 
 One file in the project root, `folio.yml`, configures everything: the output formats, the audiences, the topics. A project that still has the `qm.yml` of earlier versions is read from it until you rename it; when both are there, `folio.yml` wins. Unknown keys are errors. Maps keep the order they are written in, and that order is the order of the render matrix and of the web UI's panel.
 
+The file may also be named `_folio.yml`, `folio.yaml` or `_folio.yaml`.
+
+A second file beside it, `folio-local.yml` (or `_folio-local.yml`, `folio-local.yaml`, `_folio-local.yaml`), holds the settings of one computer: add it to `.gitignore`, and an entry in it wins over the same entry in `folio.yml`. Maps are merged key by key, so a local file that says only
+
+```yaml
+output: /home/me/www/handbook
+web: {port: 9000}
+preview: {port: 9001}
+```
+
+writes the output elsewhere and moves `folio web` and `folio preview` to other ports, and keeps the `baseurl`s and everything else from `folio.yml`. A list or a single value in the local file replaces the one in `folio.yml` whole.
+
 Top level keys:
 
 | key         | meaning                                                                                       |

@@ -54,10 +54,30 @@ const FileName = "folio.yml"
 // project has both.
 const LegacyFileName = "qm.yml"
 
-// Find returns the path of the configuration file in dir — folio.yml, or
-// else the legacy qm.yml — or "" when dir has neither.
-func Find(dir string) string {
-	for _, name := range []string{FileName, LegacyFileName} {
+// LocalName is the base name of the local configuration file, which is
+// meant to stay out of version control: an entry in it wins over the
+// same entry in folio.yml (issue #215).
+const LocalName = "folio-local"
+
+// variants are the names a configuration file of base name b may have.
+func variants(b string) []string {
+	return []string{b + ".yml", "_" + b + ".yml", b + ".yaml", "_" + b + ".yaml"}
+}
+
+// names are the configuration file names, in the order Find tries them.
+var names = append(variants("folio"), LegacyFileName)
+
+// Find returns the path of the configuration file in dir — folio.yml,
+// _folio.yml, folio.yaml, _folio.yaml, or else the legacy qm.yml — or ""
+// when dir has none.
+func Find(dir string) string { return find(dir, names) }
+
+// FindLocal returns the path of the local configuration file in dir —
+// folio-local.yml or one of its variants — or "" when dir has none.
+func FindLocal(dir string) string { return find(dir, variants(LocalName)) }
+
+func find(dir string, names []string) string {
+	for _, name := range names {
 		p := filepath.Join(dir, name)
 		if st, err := os.Stat(p); err == nil && !st.IsDir() {
 			return p
@@ -67,8 +87,10 @@ func Find(dir string) string {
 }
 
 // IsFileName reports whether name is the base name of a project
-// configuration file, current or legacy.
-func IsFileName(name string) bool { return name == FileName || name == LegacyFileName }
+// configuration file, current, legacy or local.
+func IsFileName(name string) bool {
+	return slices.Contains(names, name) || slices.Contains(variants(LocalName), name)
+}
 
 // Output types a format can produce.
 const (
@@ -258,6 +280,8 @@ func Load(root string) (*Config, error) {
 	}
 	data, err := os.ReadFile(path)
 	switch {
+	case errors.Is(err, os.ErrNotExist) && FindLocal(abs) != "" && len(legacyConfig(abs)) == 0:
+		return Parse(abs, "", nil)
 	case errors.Is(err, os.ErrNotExist):
 		// Defaults only -- unless the project is still configured for
 		// Quarto, whose files folio does not read. Rendering it on the
@@ -283,17 +307,87 @@ func Load(root string) (*Config, error) {
 // Parse reads data as the configuration file at path of the project in
 // root, checking it the way Load does. It is what lets a configuration
 // be checked before it is written.
+//
+// The local configuration file in root, if there is one, is laid over
+// data before it is read.
 func Parse(root, path string, data []byte) (*Config, error) {
 	c := &Config{Root: root, Path: path}
+	src := path
+	if local := FindLocal(root); local != "" {
+		var err error
+		if data, err = overlay(data, path, local); err != nil {
+			return nil, err
+		}
+		src = strings.TrimPrefix(path+" with "+local, " with ")
+	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(c); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", src, err)
 	}
 	if err := c.complete(); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", src, err)
 	}
 	return c, nil
+}
+
+// overlay returns data, the configuration file at path, with the local
+// configuration file at local laid over it: a map is merged key by key,
+// anything else in local replaces what data has.
+func overlay(data []byte, path, local string) ([]byte, error) {
+	top, err := os.ReadFile(local)
+	if err != nil {
+		return nil, err
+	}
+	var base, over yaml.Node
+	if err := yaml.Unmarshal(data, &base); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := yaml.Unmarshal(top, &over); err != nil {
+		return nil, fmt.Errorf("%s: %w", local, err)
+	}
+	if len(over.Content) == 0 {
+		return data, nil
+	}
+	if len(base.Content) == 0 {
+		return top, nil
+	}
+	return yaml.Marshal(merge(base.Content[0], over.Content[0]))
+}
+
+// read returns the configuration of the project at root as a file would
+// hold it, the local file laid over the main one; nil when there is none
+// or it cannot be read.
+func read(root string) []byte {
+	path := Find(root)
+	data, err := os.ReadFile(path)
+	if err != nil && path != "" {
+		return nil
+	}
+	if local := FindLocal(root); local != "" {
+		data, _ = overlay(data, path, local)
+	}
+	return data
+}
+
+// merge lays over onto base and returns the result.
+func merge(base, over *yaml.Node) *yaml.Node {
+	if base.Kind != yaml.MappingNode || over.Kind != yaml.MappingNode {
+		return over
+	}
+	for i := 0; i+1 < len(over.Content); i += 2 {
+		k, v := over.Content[i], over.Content[i+1]
+		j := 0
+		for j < len(base.Content) && base.Content[j].Value != k.Value {
+			j += 2
+		}
+		if j < len(base.Content) {
+			base.Content[j+1] = merge(base.Content[j+1], v)
+		} else {
+			base.Content = append(base.Content, k, v)
+		}
+	}
+	return base
 }
 
 // complete fills in the defaults and validates the result.

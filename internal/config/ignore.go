@@ -3,7 +3,6 @@ package config
 import (
 	"cmp"
 	"fmt"
-	"os"
 	"path"
 	"slices"
 	"strings"
@@ -73,11 +72,7 @@ func ReadIgnore(root string) Ignore {
 		Ignore []string `yaml:"ignore"`
 		Output string   `yaml:"output"`
 	}
-	if p := Find(root); p != "" {
-		if data, err := os.ReadFile(p); err == nil {
-			_ = yaml.Unmarshal(data, &c)
-		}
-	}
+	_ = yaml.Unmarshal(read(root), &c)
 	ig, err := NewIgnore(c.Ignore, cmp.Or(c.Output, "_output"))
 	if err != nil {
 		ig, _ = NewIgnore(nil, cmp.Or(c.Output, "_output"))
