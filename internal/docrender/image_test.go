@@ -155,6 +155,30 @@ func TestFitImageDimensions(t *testing.T) {
 	}
 }
 
+// max-width and max-height shrink an image, keeping its proportions
+// (issue #219).
+func TestFitImageMaxSize(t *testing.T) {
+	w := testWriter(t)
+	img := coverPNG(t) // 200x100
+	for _, c := range []struct {
+		width, maxW, maxH string
+		w, h              float64
+	}{
+		{"", "40pt", "", 40, 20},
+		{"", "50%", "10pt", 20, 10},
+		{"30pt", "40%", "", 30, 15},
+		{"80pt", "", "30pt", 60, 30},
+	} {
+		_, iw, ih, err := w.fitImage(Run{Image: img, ImageWidth: c.width, ImageMaxWidth: c.maxW, ImageMaxHeight: c.maxH}, 5.5, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if math.Abs(iw-c.w) > 1e-9 || math.Abs(ih-c.h) > 1e-9 {
+			t.Errorf("width %q max %q x %q: %gx%g, want %gx%g", c.width, c.maxW, c.maxH, iw, ih, c.w, c.h)
+		}
+	}
+}
+
 func TestImageHeightAttribute(t *testing.T) {
 	runs, err := inlines([]Node{{T: "Image", C: []byte(`[["",[],[["width","2cm"],["height","1cm"]]],[],["a.png",""]]`)}}, Run{})
 	if err != nil {

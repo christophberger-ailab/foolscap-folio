@@ -276,7 +276,9 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 			r.Link = string(x.URL(c.src))
 		case *ast.Image:
 			r.Image = string(x.Destination)
-			r.ImageWidth, r.ImageHeight = markdown.AttrsOf(x).Size()
+			a := markdown.AttrsOf(x)
+			r.ImageWidth, r.ImageHeight = a.Style("width"), a.Style("height")
+			r.ImageMaxWidth, r.ImageMaxHeight = a.Style("max-width"), a.Style("max-height")
 		case *ast.RawHTML:
 			var raw strings.Builder
 			for i := 0; i < x.Segments.Len(); i++ {

@@ -233,21 +233,42 @@ func TestCalloutTitlesFollowTheLanguage(t *testing.T) {
 
 // An image's size comes from its width and height attributes or from the
 // declarations of its style attribute, the later one winning, as the
-// website's CSS has it (issue #147).
-func TestAttrsSize(t *testing.T) {
-	for _, c := range []struct{ attrs, w, h string }{
-		{`{width=50%}`, "50%", ""},
-		{`{height=2cm}`, "", "2cm"},
-		{`{style="width: 50%; height:3cm;"}`, "50%", "3cm"},
-		{`{style="border: 0; WIDTH : 4in"}`, "4in", ""},
-		{`{width=1cm style="width:2cm"}`, "2cm", ""},
-		{`{style="width:2cm" width=1cm}`, "1cm", ""},
-		{`{.x}`, "", ""},
+// website's CSS has it (issue #147); so does any other CSS property, such
+// as max-width (issue #219).
+func TestAttrsStyle(t *testing.T) {
+	for _, c := range []struct{ attrs, prop, want string }{
+		{`{width=50%}`, "width", "50%"},
+		{`{height=2cm}`, "height", "2cm"},
+		{`{height=2cm}`, "width", ""},
+		{`{style="width: 50%; height:3cm;"}`, "height", "3cm"},
+		{`{style="border: 0; WIDTH : 4in"}`, "width", "4in"},
+		{`{width=1cm style="width:2cm"}`, "width", "2cm"},
+		{`{style="width:2cm" width=1cm}`, "width", "1cm"},
+		{`{max-width=20em}`, "max-width", "20em"},
+		{`{style="max-height: 3cm"}`, "max-height", "3cm"},
+		{`{.x}`, "width", ""},
 	} {
 		a, _ := ParseAttrs(c.attrs)
-		if w, h := a.Size(); w != c.w || h != c.h {
-			t.Errorf("%s: size %q x %q, want %q x %q", c.attrs, w, h, c.w, c.h)
+		if got := a.Style(c.prop); got != c.want {
+			t.Errorf("%s: %s %q, want %q", c.attrs, c.prop, got, c.want)
 		}
+	}
+}
+
+// Every key=value pair of an image is a CSS declaration of its style,
+// unless it is one of an image's HTML attributes (issue #219).
+func TestImageCSSAttrs(t *testing.T) {
+	got := render(t, `![a](y.png){max-width=20em width=300 opacity=0.5 title="T" loading=lazy data-k=v fig-align=center}`+"\n", Options{})
+	for _, want := range []string{
+		`style="max-width:20em;width:300px;opacity:0.5"`,
+		`title="T"`, `loading="lazy"`, `data-k="v"`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, `max-width="`) || strings.Contains(got, "fig-align:") {
+		t.Errorf("max-width is an HTML attribute or fig-align a CSS property:\n%s", got)
 	}
 }
 

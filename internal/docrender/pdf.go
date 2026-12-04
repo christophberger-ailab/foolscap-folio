@@ -928,7 +928,8 @@ func (w *pdfWriter) table(b Block) error {
 // fitImage resolves an image run and scales it to the available width and
 // page height, honouring explicit width and height attributes. With only one
 // of them the other follows the aspect ratio; with both the image takes
-// exactly that size, unless it must shrink to fit. An em is the font size of
+// exactly that size, unless it must shrink to fit, as it must to keep to
+// max-width and max-height (issue #219). An em is the font size of
 // the surrounding text. The key it returns is what drawImage draws.
 //
 // An image that is not there gets the project's placeholder in its place,
@@ -974,6 +975,12 @@ func (w *pdfWriter) fitImage(r Run, size, width float64) (key string, iw, ih flo
 		iw, ih = cw*dh/ch, dh
 	default:
 		iw, ih = cw*0.75, ch*0.75
+	}
+	if mw := imageLength(r.ImageMaxWidth, size, width); mw > 0 {
+		width = math.Min(width, mw)
+	}
+	if mh := imageLength(r.ImageMaxHeight, size, maxH); mh > 0 {
+		maxH = math.Min(maxH, mh)
 	}
 	if scale := math.Min(width/iw, maxH/ih); scale < 1 {
 		iw, ih = iw*scale, ih*scale

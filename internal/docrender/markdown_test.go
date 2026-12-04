@@ -58,7 +58,7 @@ func TestPDFMarkdown(t *testing.T) {
 
 // The PDF takes an image's size from its style attribute too (issue #147).
 func TestPDFImageStyleSize(t *testing.T) {
-	d := markdown.Parse([]byte(`![a](a.png){style="width:4cm; height:1cm"}` + "\n"))
+	d := markdown.Parse([]byte(`![a](a.png){style="width:4cm; height:1cm" max-width=3cm max-height=50%}` + "\n"))
 	d.Prepare(markdown.Options{})
 	bb, err := FromMarkdown(d)
 	if err != nil {
@@ -68,7 +68,8 @@ func TestPDFImageStyleSize(t *testing.T) {
 	for _, b := range bb {
 		got = append(got, b.Runs...)
 	}
-	if len(got) == 0 || got[0].ImageWidth != "4cm" || got[0].ImageHeight != "1cm" {
+	if len(got) == 0 || got[0].ImageWidth != "4cm" || got[0].ImageHeight != "1cm" ||
+		got[0].ImageMaxWidth != "3cm" || got[0].ImageMaxHeight != "50%" {
 		t.Fatalf("runs %+v", got)
 	}
 }

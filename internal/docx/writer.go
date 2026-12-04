@@ -72,6 +72,7 @@ type mediaFile struct {
 // ctx is what nested blocks inherit.
 type ctx struct {
 	style  string // paragraph style that overrides the body style
+	width  int    // width of the container in twips; 0: the text area's
 	indent int    // extra left indent in twips
 	quote  int    // block quote depth
 	depth  int    // list depth
@@ -322,6 +323,16 @@ func onlyImage(n ast.Node, src []byte) bool {
 		}
 	}
 	return img
+}
+
+// room is the width (in twips) a paragraph's content has in a context:
+// its container's, less its indents. A quote is indented on both sides.
+func (w *writer) room(c ctx) int {
+	r := cmp.Or(c.width, w.textW) - c.indent
+	if c.quote > 0 {
+		r -= 567 * (c.quote + 1)
+	}
+	return max(r, 1440)
 }
 
 // paraProps are the properties of an ordinary paragraph in a context.

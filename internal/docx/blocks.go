@@ -44,14 +44,16 @@ func (w *writer) list(l *ast.List, c ctx) {
 			case *ast.Paragraph, *ast.TextBlock:
 				isPara = true
 			}
+			li := c
+			li.indent = textIndent
 			switch {
 			case isPara && ch == first:
 				var content bytes.Buffer
-				w.inlines(&content, ch, runProps{}, c)
+				w.inlines(&content, ch, runProps{}, li)
 				w.para(numbered, content.String())
 			case isPara:
 				var content bytes.Buffer
-				w.inlines(&content, ch, runProps{}, c)
+				w.inlines(&content, ch, runProps{}, li)
 				pp := w.paraProps(c)
 				pp.indent = textIndent
 				w.para(pp, content.String())
@@ -144,10 +146,10 @@ func (w *writer) table(t *east.Table, c ctx) {
 	if ncols == 0 {
 		return
 	}
-	width := max(w.textW-c.indent, 1440)
+	width := w.room(c)
 	colW := width / ncols
 	cc := c
-	cc.cell, cc.style = true, ""
+	cc.cell, cc.style, cc.indent, cc.quote, cc.width = true, "", 0, 0, colW-2*100
 
 	var b strings.Builder
 	b.WriteString(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>`)
@@ -230,13 +232,14 @@ func tint(hex string, keep float64) string {
 // and in the type colour.
 func (w *writer) callout(n *markdown.Div, cal markdown.Callout, c ctx) {
 	color := calloutColors[cal.Type]
-	width := max(w.textW-c.indent, 1440)
+	width := w.room(c)
 	borders := func(extra string) string {
 		return `<w:tcBorders>` + border("top", "single", 4, thinGray) + border("left", "single", 24, color) +
 			border("bottom", "single", 4, thinGray) + border("right", "single", 4, thinGray) + `</w:tcBorders>` + extra
 	}
 	cc := c
 	cc.cell, cc.style, cc.indent, cc.depth, cc.quote = true, "", 0, 0, 0
+	cc.width = width - 2*160 - 60 // the cell margins and the thick left border
 
 	var b strings.Builder
 	b.WriteString(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>`)
