@@ -41,6 +41,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -76,6 +77,19 @@ func Find(dir string) string { return find(dir, names) }
 // folio-local.yml or one of its variants — or "" when dir has none.
 func FindLocal(dir string) string { return find(dir, variants(LocalName)) }
 
+// Files returns the base names of every configuration file in dir, in the
+// order Find tries them, so the one it returns comes first, and the local
+// ones last.
+func Files(dir string) []string {
+	var out []string
+	for _, name := range append(slices.Clone(names), variants(LocalName)...) {
+		if st, err := os.Stat(filepath.Join(dir, name)); err == nil && !st.IsDir() {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 func find(dir string, names []string) string {
 	for _, name := range names {
 		p := filepath.Join(dir, name)
@@ -89,8 +103,12 @@ func find(dir string, names []string) string {
 // IsFileName reports whether name is the base name of a project
 // configuration file, current, legacy or local.
 func IsFileName(name string) bool {
-	return slices.Contains(names, name) || slices.Contains(variants(LocalName), name)
+	return slices.Contains(names, name) || IsLocal(name)
 }
+
+// IsLocal reports whether name is the base name of a local configuration
+// file.
+func IsLocal(name string) bool { return slices.Contains(variants(LocalName), name) }
 
 // Output types a format can produce.
 const (
@@ -311,11 +329,44 @@ func Load(root string) (*Config, error) {
 // The local configuration file in root, if there is one, is laid over
 // data before it is read.
 func Parse(root, path string, data []byte) (*Config, error) {
+	local := FindLocal(root)
+	var top []byte
+	if local != "" {
+		var err error
+		if top, err = os.ReadFile(local); err != nil {
+			return nil, err
+		}
+	}
+	return parse(root, path, data, local, top)
+}
+
+// CheckLocal reads top as the project's local configuration file, laid
+// over its main one, the way Load would, and reports what is wrong.
+func CheckLocal(root string, top []byte) error {
+	path := Find(root)
+	var data []byte
+	if path != "" {
+		var err error
+		if data, err = os.ReadFile(path); err != nil {
+			return err
+		}
+	}
+	local := FindLocal(root)
+	if local == "" {
+		local = filepath.Join(root, LocalName+".yml")
+	}
+	_, err := parse(root, path, data, local, top)
+	return err
+}
+
+// parse reads data, the configuration file at path, with top, the local
+// file at local, laid over it when local is set.
+func parse(root, path string, data []byte, local string, top []byte) (*Config, error) {
 	c := &Config{Root: root, Path: path}
 	src := path
-	if local := FindLocal(root); local != "" {
+	if local != "" {
 		var err error
-		if data, err = overlay(data, path, local); err != nil {
+		if data, err = overlay(data, path, top, local); err != nil {
 			return nil, err
 		}
 		src = strings.TrimPrefix(path+" with "+local, " with ")
@@ -332,13 +383,9 @@ func Parse(root, path string, data []byte) (*Config, error) {
 }
 
 // overlay returns data, the configuration file at path, with the local
-// configuration file at local laid over it: a map is merged key by key,
-// anything else in local replaces what data has.
-func overlay(data []byte, path, local string) ([]byte, error) {
-	top, err := os.ReadFile(local)
-	if err != nil {
-		return nil, err
-	}
+// configuration file at local, whose text is top, laid over it: a map is
+// merged key by key, anything else in local replaces what data has.
+func overlay(data []byte, path string, top []byte, local string) ([]byte, error) {
 	var base, over yaml.Node
 	if err := yaml.Unmarshal(data, &base); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -365,7 +412,9 @@ func read(root string) []byte {
 		return nil
 	}
 	if local := FindLocal(root); local != "" {
-		data, _ = overlay(data, path, local)
+		if top, err := os.ReadFile(local); err == nil {
+			data, _ = overlay(data, path, top, local)
+		}
 	}
 	return data
 }
@@ -605,7 +654,8 @@ type Selection struct {
 
 // Vars returns the variables of the selection: the project's, then the
 // topic's, the audience's and the format's (later ones win), and the
-// built-ins topic, format and audience.
+// built-ins topic, format, audience and today, the current date
+// (YYYY-MM-DD).
 func (s Selection) Vars() map[string]string {
 	out := map[string]string{}
 	for _, m := range []map[string]string{s.Config.Vars, s.Topic.Vars, s.Audience.Vars, s.Format.Vars} {
@@ -616,6 +666,7 @@ func (s Selection) Vars() map[string]string {
 	out["topic"] = s.Topic.Name
 	out["format"] = s.Format.Name
 	out["audience"] = s.Audience.Name
+	out["today"] = time.Now().Format(time.DateOnly)
 	if s.Config.Title != "" {
 		if _, ok := out["title"]; !ok {
 			out["title"] = s.Config.Title

@@ -62,7 +62,7 @@ constraints:
       6-1: 'A project without folio.yml that has no top-level content folder is rendered whole instead: one topic named after the root folder (`docs` when that name is `all`), with the root as its folder, and the formats `web` (html), `docx` and `pdf`'
       7: 'The old `_quarto.yml` and `_quarto-<axis>-<value>.yml` files are not read'
       7-1: 'A project without folio.yml that has `_quarto.yml` or `_quarto-*.yml` files is an error that names the files and `folio migrate`; it is never rendered on the defaults'
-      8: '`{name}` placeholders in a format''s `dir`, `file`, `template` and `css` and a topic''s `cover` resolve against the variables: the project''s `vars`, then the topic''s, the audience''s and the format''s (later ones win), then the built-ins `topic`, `format` and `audience`. A placeholder without a variable is an error'
+      8: '`{name}` placeholders in a format''s `dir`, `file`, `template` and `css` and a topic''s `cover` resolve against the variables: the project''s `vars`, then the topic''s, the audience''s and the format''s (later ones win), then the built-ins `topic`, `format`, `audience` and `today`, the current date (YYYY-MM-DD). A placeholder without a variable is an error'
       9: 'The matrix is the cross product of topics, formats and audiences, cut down by what a topic and a format each declare under `formats`, `audiences` and `topics`; where both declare an axis, both have to agree'
 
   CONDITIONAL:

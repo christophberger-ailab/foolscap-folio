@@ -796,8 +796,8 @@ func TestFooter(t *testing.T) {
 	has(t, p["[Content_Types].xml"], `PartName="/word/folio-footer.xml"`)
 	lacks(t, p["word/folio-footer.xml"], "Text.")
 
-	// Without a footer, nothing is added.
-	lacks(t, build(t, "Text.\n", Options{})["word/document.xml"], "footerReference")
+	// Without a footer, the page number is still there.
+	has(t, build(t, "Text.\n", Options{})["word/folio-footer.xml"], `<w:fldSimple w:instr=" PAGE ">`)
 
 	// A template's own footer stays, and the page footer is added to it
 	// (issue #151).
@@ -823,14 +823,59 @@ func TestFooter(t *testing.T) {
 	}
 }
 
+// The page number sits at the outer edge: on the right of odd pages, on the
+// left of even ones; the footer text is centered (issue #224).
+func TestFooterPageNumbers(t *testing.T) {
+	footer := markdown.Parse([]byte("Version dev"))
+	footer.Prepare(markdown.Options{})
+	p := build(t, "Text.\n", Options{Footer: footer})
+	has(t, p["word/document.xml"],
+		`<w:footerReference w:type="default" r:id="rIdQmFooter"/>`,
+		`<w:footerReference w:type="even" r:id="rIdQmFooterEven"/>`)
+	has(t, p["word/_rels/document.xml.rels"], `Target="folio-footer-even.xml"`)
+	has(t, p["[Content_Types].xml"], `PartName="/word/folio-footer-even.xml"`)
+	has(t, p["word/settings.xml"], `<w:evenAndOddHeaders/>`)
+	for name, jc := range map[string]string{"word/folio-footer.xml": "right", "word/folio-footer-even.xml": "left"} {
+		has(t, p[name], `>Version dev</w:t>`, `<w:jc w:val="`+jc+`"/></w:pPr><w:fldSimple w:instr=" PAGE ">`)
+	}
+	has(t, p["word/folio-footer.xml"], `<w:pStyle w:val="FolioFooter"/>`)
+	has(t, p["word/styles.xml"], `w:styleId="FolioFooter"`, `<w:jc w:val="center"/>`)
+}
+
+// A template's header stays on even pages once they have a footer of their
+// own (issue #224).
+func TestFooterPageNumbersKeepTheHeader(t *testing.T) {
+	tpl := makeTemplateWithHeader(t, "TEMPLATE-HEADER")
+	p := build(t, "Text.\n", Options{Template: tpl})
+	m := regexp.MustCompile(`<w:headerReference w:type="default" r:id="([^"]+)"`).FindStringSubmatch(p["word/document.xml"])
+	if m == nil {
+		t.Fatalf("no default header:\n%s", p["word/document.xml"])
+	}
+	has(t, p["word/document.xml"], `<w:headerReference w:type="even" r:id="`+m[1]+`"`)
+}
+
 func makeTemplateWithFooter(t *testing.T, text string) string {
+	t.Helper()
+	return makeTemplateWith(t, text, func(sec domain.Section) (domain.Footer, error) { return sec.Footer(domain.FooterDefault) })
+}
+
+func makeTemplateWithHeader(t *testing.T, text string) string {
+	t.Helper()
+	return makeTemplateWith(t, text, func(sec domain.Section) (domain.Header, error) { return sec.Header(domain.HeaderDefault) })
+}
+
+// makeTemplateWith writes a template whose default section has text in the
+// margin part that part returns.
+func makeTemplateWith[M interface {
+	AddParagraph() (domain.Paragraph, error)
+}](t *testing.T, text string, part func(domain.Section) (M, error)) string {
 	t.Helper()
 	doc := dx.NewDocument()
 	sec, err := doc.DefaultSection()
 	if err != nil {
 		t.Fatal(err)
 	}
-	ftr, err := sec.Footer(domain.FooterDefault)
+	ftr, err := part(sec)
 	if err != nil {
 		t.Fatal(err)
 	}

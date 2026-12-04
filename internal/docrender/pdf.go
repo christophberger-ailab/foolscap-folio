@@ -32,8 +32,12 @@ type pdfWriter struct {
 	// sizes are the font sizes by role (see FontRoles) that replace the
 	// defaults.
 	sizes map[string]float64
-	// trace, if set, receives each paragraph line as it is drawn (tests).
+	// trace, if set, receives each paragraph line as it is drawn (tests);
+	// x is where the line starts.
 	trace func([]piece)
+	x     float64
+	// center centers each line of a paragraph in its width.
+	center bool
 	// left and right bound the text column; inset keeps text clear of the
 	// top and bottom page margins further, inside a callout box.
 	left, right, inset float64
@@ -183,8 +187,13 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 			return err
 		}
 		p.SetFont(fonts["regular"].name, "", 9)
-		p.SetXY(pageW-margin-25, pageH-28)
-		if err = p.Cell(nil, fmt.Sprint(page)); err != nil {
+		n := fmt.Sprint(page)
+		nw, err := p.MeasureTextWidth(n)
+		if err != nil {
+			return err
+		}
+		p.SetXY(pageNumberX(page, nw), pageH-28)
+		if err = p.Cell(nil, n); err != nil {
 			return err
 		}
 	}
@@ -200,13 +209,24 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 	return p.WritePdf(path)
 }
 
+// pageNumberX is where the number of page, width wide, starts: at the
+// outer edge, the right of an odd page and the left of an even one.
+func pageNumberX(page int, width float64) float64 {
+	if page%2 == 0 {
+		return margin
+	}
+	return pageW - margin - width
+}
+
 // footer draws the page footer's paragraphs on the pages first to last,
-// in the bottom margin, left of the page number.
+// in the bottom margin, centered and clear of the page number on either
+// side.
 func (w *pdfWriter) footer(bb []Block, first, last int) error {
-	const size = 8.5
+	const size, clear = 8.5, 40.0
 	inset := w.inset
-	defer func() { w.inset = inset }()
+	defer func() { w.inset, w.center = inset, false }()
 	w.inset = -pageH // the footer never breaks the page
+	w.center = true
 	for page := first; page <= last; page++ {
 		if err := w.p.SetPage(page); err != nil {
 			return err
@@ -216,7 +236,7 @@ func (w *pdfWriter) footer(bb []Block, first, last int) error {
 			if len(b.Runs) == 0 {
 				continue
 			}
-			if err := w.paragraph(b.Runs, size, margin, pageW-2*margin-40); err != nil {
+			if err := w.paragraph(b.Runs, size, margin+clear, pageW-2*(margin+clear)); err != nil {
 				return err
 			}
 		}
@@ -543,10 +563,14 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 		}
 		lineH := above + lh - ascent
 		w.ensure(lineH)
+		w.x = left
+		if w.center {
+			w.x += (width - used) / 2
+		}
 		if w.trace != nil && !w.dry {
 			w.trace(line)
 		}
-		x := left
+		x := w.x
 		for _, s := range line {
 			if w.dry {
 				break

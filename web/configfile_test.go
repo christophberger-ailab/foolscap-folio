@@ -122,6 +122,51 @@ func TestProjectFileMissingFieldKeepsTheFile(t *testing.T) {
 	}
 }
 
+// The project tab lists every configuration file of the project and edits
+// the one picked, the local file checked over the main one (#222).
+func TestProjectFileListsEveryConfigFile(t *testing.T) {
+	srv, root := configTestServer(t)
+	local := filepath.Join(root, "folio-local.yml")
+	os.WriteFile(local, []byte("web: {port: 9000}\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "_folio.yaml"), []byte("title: Unused\n"), 0o644)
+	body := get(t, srv, "/config/files/project").Body.String()
+	for _, want := range []string{
+		`<option value="folio.yml" selected>folio.yml</option>`,
+		`<option value="_folio.yaml">_folio.yaml</option>`,
+		`<option value="folio-local.yml">folio-local.yml</option>`,
+		`action="/config/files/project"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("project tab missing %q:\n%s", want, body)
+		}
+	}
+	body = get(t, srv, "/config/files/project?file=_folio.yaml").Body.String()
+	if !strings.Contains(body, "title: Unused") || !strings.Contains(body, "does not read") {
+		t.Errorf("_folio.yaml not shown as unread:\n%s", body)
+	}
+	body = get(t, srv, "/config/files/project?file=folio-local.yml").Body.String()
+	if !strings.Contains(body, "port: 9000") || strings.Contains(body, "does not read") {
+		t.Errorf("folio-local.yml not shown:\n%s", body)
+	}
+	body = post(t, srv, "/config/files/project", url.Values{"file": {"folio-local.yml"}, "text": {"web: {host: x}\n"}}).Body.String()
+	if !strings.Contains(body, `class="error"`) {
+		t.Errorf("invalid local file saved:\n%s", body)
+	}
+	post(t, srv, "/config/files/project", url.Values{"file": {"folio-local.yml"}, "text": {"web: {port: 9100}\n"}})
+	if got, _ := os.ReadFile(local); string(got) != "web: {port: 9100}\n" {
+		t.Errorf("folio-local.yml = %q", got)
+	}
+	for _, bad := range []string{"../folio.yml", "notes.md", "folio-local.yaml"} {
+		body = post(t, srv, "/config/files/project", url.Values{"file": {bad}, "text": {"title: X\n"}}).Body.String()
+		if _, err := os.Stat(filepath.Join(root, bad)); bad != "../folio.yml" && err == nil {
+			t.Errorf("%q was written", bad)
+		}
+		if !strings.Contains(body, "has no configuration file") || strings.Contains(body, "<textarea") {
+			t.Errorf("%q: not refused:\n%s", bad, body)
+		}
+	}
+}
+
 func TestSettingsFileEditorShowsConfigCUE(t *testing.T) {
 	srv, _ := configTestServer(t)
 	body := get(t, srv, "/config/files/settings").Body.String()

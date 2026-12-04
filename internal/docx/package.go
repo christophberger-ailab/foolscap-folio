@@ -301,12 +301,27 @@ var settingsAfterFootnotePr = []string{"<w:endnotePr", "<w:compat", "<w:docVars"
 	"<w:smartTagType", "<w:schemaLibrary", "<w:shapeDefaults", "<w:doNotEmbedSmartTags",
 	"<w:decimalSymbol", "<w:listSeparator"}
 
-// patchSettings adds w:updateFields (Word refreshes the TOC on opening)
-// and the separator references for footnotes.
-func patchSettings(p *pkg, updateFields, footnotes bool) {
+// settingsAfterEvenAndOdd lists the settings elements that follow
+// w:evenAndOddHeaders in the schema's sequence, up to w:updateFields.
+var settingsAfterEvenAndOdd = []string{"<w:bookFoldRevPrinting", "<w:bookFold", "<w:bookFoldPrinting",
+	"<w:drawingGrid", "<w:displayHorizontalDrawingGridEvery", "<w:displayVerticalDrawingGridEvery",
+	"<w:doNotUseMarginsForDrawingGridOrigin", "<w:doNotShadeFormData", "<w:noPunctuationKerning",
+	"<w:characterSpacingControl", "<w:printTwoOnOne", "<w:strictFirstAndLastChars", "<w:noLineBreaks",
+	"<w:savePreviewPicture", "<w:doNotValidateAgainstSchema", "<w:saveInvalidXml", "<w:ignoreMixedContent",
+	"<w:alwaysShowPlaceholderText", "<w:doNotDemarcateInvalidXml", "<w:saveXmlDataOnly", "<w:useXSLTWhenSaving",
+	"<w:saveThroughXslt", "<w:showXMLTags", "<w:alwaysMergeEmptyNamespace", "<w:updateFields",
+	"<w:hdrShapeDefaults", "<w:footnotePr"}
+
+// patchSettings adds w:updateFields (Word refreshes the TOC on opening),
+// the separator references for footnotes, and w:evenAndOddHeaders for
+// footers that differ on even pages.
+func patchSettings(p *pkg, updateFields, footnotes, evenOdd bool) {
 	x := string(p.get("word/settings.xml"))
 	if x == "" {
 		return
+	}
+	if evenOdd && !strings.Contains(x, "<w:evenAndOddHeaders") {
+		x = insertBeforeFirst(x, append(settingsAfterEvenAndOdd, settingsAfterFootnotePr...), "</w:settings>", `<w:evenAndOddHeaders/>`)
 	}
 	if footnotes && !strings.Contains(x, "<w:footnotePr") {
 		x = insertBeforeFirst(x, settingsAfterFootnotePr, "</w:settings>",

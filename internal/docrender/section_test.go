@@ -2,6 +2,7 @@ package docrender
 
 import (
 	"context"
+	"math"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -146,12 +147,18 @@ func TestFooterOnEveryPage(t *testing.T) {
 	var lines []string
 	w.trace = func(line []piece) {
 		var s string
+		used := 0.0
 		for _, p := range line {
 			s += p.Text
+			used += p.width
 		}
 		lines = append(lines, s)
 		if w.y < pageH-margin {
 			t.Errorf("footer drawn at %v, in the text area", w.y)
+		}
+		// Centered (issue #224).
+		if l, r := w.x-margin, pageW-margin-(w.x+used); math.Abs(l-r) > 0.01 {
+			t.Errorf("footer not centered: %v left, %v right", l, r)
 		}
 	}
 	if err := w.footer(bb, 2, 3); err != nil {
@@ -162,5 +169,17 @@ func TestFooterOnEveryPage(t *testing.T) {
 	}
 	if w.page != 3 {
 		t.Errorf("the footer added pages: %d", w.page)
+	}
+}
+
+// The page number sits at the outer edge: right on odd pages, left on even
+// ones (issue #224).
+func TestPageNumberAtTheOuterEdge(t *testing.T) {
+	const width = 10.0
+	if x := pageNumberX(3, width); x != pageW-margin-width {
+		t.Errorf("odd page: x = %v, want %v", x, pageW-margin-width)
+	}
+	if x := pageNumberX(2, width); x != margin {
+		t.Errorf("even page: x = %v, want %v", x, margin)
 	}
 }

@@ -87,7 +87,10 @@ func TestConfigFilesKeepCRLF(t *testing.T) {
 		if err := os.WriteFile(tc.file, []byte("# old\r\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		form := url.Values{"text": {tc.text}, "file": {defaultCSSName}}
+		form := url.Values{"text": {tc.text}}
+		if tc.name == "css" {
+			form.Set("file", defaultCSSName)
+		}
 		if rec := post(t, srv, tc.action, form); !strings.Contains(rec.Body.String(), "Saved.") {
 			t.Fatalf("%s: save not confirmed:\n%s", tc.name, rec.Body)
 		}
