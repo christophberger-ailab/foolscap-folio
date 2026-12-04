@@ -1040,6 +1040,8 @@ mark.folio-comment {
     bottom: 0;
     left: 0;
     max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     width: min(20em, 85vw);
     padding: 1.2em 1em;
     background: var(--bg);

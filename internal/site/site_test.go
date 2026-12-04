@@ -522,3 +522,16 @@ func TestSidebarLogo(t *testing.T) {
 	hasNot(t, "no medium", page, "sidebar-logo", "beside-sidebar")
 	has(t, "no medium", page, `<span class="navbar-logo"><img class="site-logo" src="../_site/logo.svg" alt="Acme"></span>`)
 }
+
+// In a narrow window the sidebar slides in as a drawer of the window's
+// height; contents longer than that scroll within it (issue #217).
+func TestSidebarDrawerScrolls(t *testing.T) {
+	root, out := project(t)
+	if err := Build(opts(root, out)); err != nil {
+		t.Fatal(err)
+	}
+	css := strings.Join(strings.Fields(read(t, out, "_site/style.css")), " ")
+	_, drawer, _ := strings.Cut(css, ".js .sidebar {")
+	drawer, _, _ = strings.Cut(drawer, "}")
+	has(t, "drawer", drawer, "position: fixed;", "overflow-y: auto;")
+}
