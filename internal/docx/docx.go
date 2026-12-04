@@ -54,8 +54,10 @@ type Options struct {
 	// Margins, if set, rewrites the XML of each of the template's headers
 	// and footers, as to resolve their placeholders.
 	Margins func([]byte) []byte
-	// Footer, if set, is the page footer; a template's own default footer
-	// keeps its content and gets Footer below it.
+	// Footer, if set, is the page footer, centered above the page number,
+	// which sits at the outer edge; a template's own default footer keeps
+	// its content and gets Footer below it, and shows the page number if
+	// it has one.
 	Footer *markdown.Document
 	// Warn, if set, receives the problems that do not stop the render,
 	// such as an image that is not there.
@@ -114,9 +116,7 @@ func Write(path string, d *markdown.Document, o Options) error {
 			}
 		}
 	}
-	if o.Footer != nil {
-		sect = w.footer(p, o.Footer, sect)
-	}
+	sect = w.footer(p, o.Footer, sect)
 	p.set("word/document.xml", []byte(declareNS(prefix)+w.out.String()+sect+suffix))
 	p.set("word/styles.xml", []byte(w.styles.appendTo(styles)))
 	w.finishParts(p)
