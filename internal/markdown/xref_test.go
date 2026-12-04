@@ -97,11 +97,11 @@ func TestRefOutsideOutput(t *testing.T) {
 }
 
 func TestRefFigure(t *testing.T) {
-	md := "![My Image](a.png)\n\n![](b.png){#plain}\n\n[](#my-image) [](#my-image){.name} [](#my-image){.number} [see](#plain)\n"
+	md := "![My Image](a.png)\n\n![](b.png){#plain}\n\n[](#fig-my-image) [](#fig-my-image){.name} [](#fig-my-image){.number} [see](#plain)\n"
 	h, w := xref(t, md, true)
-	wantHTML(t, h, `id="my-image"`, "<figcaption>Figure 1: My Image</figcaption>",
-		`<a href="#my-image">Figure 1, My Image</a>`, `<a href="#my-image">My Image</a>`,
-		`<a href="#my-image">Figure 1</a>`, `<a href="#plain">see</a>`)
+	wantHTML(t, h, `id="fig-my-image"`, "<figcaption>Figure 1: My Image</figcaption>",
+		`<a href="#fig-my-image">Figure 1, My Image</a>`, `<a href="#fig-my-image">My Image</a>`,
+		`<a href="#fig-my-image">Figure 1</a>`, `<a href="#plain">see</a>`)
 	if len(w) > 0 {
 		t.Errorf("warnings: %q", w)
 	}
@@ -115,11 +115,22 @@ func TestRefFigureWithoutName(t *testing.T) {
 	}
 }
 
+// Issue #214: a figure's key made from its caption starts with fig-, so
+// it does not clash with a heading of the same text.
+func TestRefFigureNamespace(t *testing.T) {
+	h, w := xref(t, "## Architecture\n\n![Architecture](a.png)\n\n[](#architecture) [](#fig-architecture)\n", false)
+	wantHTML(t, h, `<a href="#architecture">Architecture</a>`, `<a href="#fig-architecture">Architecture</a>`,
+		`id="architecture"`, `id="fig-architecture"`)
+	if len(w) > 0 {
+		t.Errorf("warnings: %q", w)
+	}
+}
+
 // A heading's identifier wins over a figure's.
 func TestRefFigureCollides(t *testing.T) {
-	h, w := xref(t, "## Architecture\n\n![Architecture](a.png)\n\n[](#architecture)\n", false)
-	wantHTML(t, h, `<a href="#architecture">Architecture</a>`)
-	if strings.Count(h, `id="architecture"`) != 1 || len(w) != 1 {
+	h, w := xref(t, "## Architecture {#fig-arch}\n\n![Architecture](a.png){#fig-arch}\n\n[](#fig-arch)\n", false)
+	wantHTML(t, h, `<a href="#fig-arch">Architecture</a>`)
+	if len(w) != 1 {
 		t.Errorf("warnings %q in\n%s", w, h)
 	}
 }

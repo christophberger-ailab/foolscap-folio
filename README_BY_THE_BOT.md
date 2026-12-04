@@ -278,6 +278,18 @@ The file is created with the defaults on first run. Settings from the JSON files
 
 One file in the project root, `folio.yml`, configures everything: the output formats, the audiences, the topics. A project that still has the `qm.yml` of earlier versions is read from it until you rename it; when both are there, `folio.yml` wins. Unknown keys are errors. Maps keep the order they are written in, and that order is the order of the render matrix and of the web UI's panel.
 
+The file may also be named `_folio.yml`, `folio.yaml` or `_folio.yaml`.
+
+A second file beside it, `folio-local.yml` (or `_folio-local.yml`, `folio-local.yaml`, `_folio-local.yaml`), holds the settings of one computer: add it to `.gitignore`, and an entry in it wins over the same entry in `folio.yml`. Maps are merged key by key, so a local file that says only
+
+```yaml
+output: /home/me/www/handbook
+web: {port: 9000}
+preview: {port: 9001}
+```
+
+writes the output elsewhere and moves `folio web` and `folio preview` to other ports, and keeps the `baseurl`s and everything else from `folio.yml`. A list or a single value in the local file replaces the one in `folio.yml` whole.
+
 Top level keys:
 
 | key         | meaning                                                                                       |
@@ -454,7 +466,7 @@ A cross-reference is a link to a heading or a figure, written as a Markdown link
 
 - **Headings.** A heading's key is the identifier it declares, `## Installing {#install}`, else its text's slug: `## Installing it` is `#installing-it`. A page's title is addressed by its text too.
 - **Slugs.** The slug is the text in lower case with its spaces turned into hyphens, everything before the first letter and every symbol but `_`, `-` and `.` dropped, as Pandoc makes it: `## The (not so far) future` is `#the-not-so-far-future`, `## 2. Setup` is `#setup`. Letters beyond ASCII stay, so `# Rechercheoptionen im Burgermenü` is `#rechercheoptionen-im-burgermenü`; a reference may spell them in ASCII as well, German-style or without the accent: `#rechercheoptionen-im-burgermenue` and `#rechercheoptionen-im-burgermenu` find the heading too.
-- **Figures.** An image with alt text alone in its paragraph is a figure; its key is its identifier, `![Map](map.png){#the-map}`, else its alt text's slug, `#map`. An image with an identifier is a target as well, even without alt text, but then a reference to it needs a text of its own. A figure whose key a heading of the page has already is no target, with a warning; the heading wins. Its name is the alt text, its number "Figure 3" with `numbered_figures`.
+- **Figures.** An image with alt text alone in its paragraph is a figure; its key is its identifier, `![Map](map.png){#fig-the-map}`, else `fig-` and its alt text's slug, `#fig-map`, so a figure and a heading of the same text do not clash; start an identifier of your own with `fig-` too. An image with an identifier is a target as well, even without alt text, but then a reference to it needs a text of its own. A figure whose key a heading of the page has already is no target, with a warning; the heading wins. Its name is the alt text, its number "Figure 3" with `numbered_figures`.
 - **Numbers.** Without numbering, or for a heading that is not numbered, a reference shows the name alone, and `{.number}` falls back to the name with a warning. A chapter or section that `chapter_prefix` or `section_prefix` numbers has the prefix as its number: "Chapter 3".
 - **Pages.** Keys are unique per page: a second `## Overview` on the same page is `#overview-2`. A reference prefers its own page's target; one that several other pages have is ambiguous, links to the first, and is warned about. To name the page, write `#<page>:<key>`, where `<page>` is the `id:` of the page's front matter, as in `[](#install:overview)` for a page with `id: install`, or its path in the project, `[](#guide/install:overview)`, which breaks when the page moves.
 - **Outputs.** A website links across its pages. A DOCX or PDF covers one topic for one audience, so a reference to a target in another topic, or in content the audience does not see, shows the target's name (or the link's text) without a link, with a warning. A reference to nothing shows `??key` (or keeps its text) and is warned about too. A link to an anchor that is not a target, such as a span `[here]{#spot}` or an HTML `id`, is a link as before.

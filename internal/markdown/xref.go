@@ -15,6 +15,11 @@ import (
 // title headings. A reference addresses such a title by its text instead.
 const AnchorPrefix = "bm-"
 
+// FigurePrefix starts the key of a figure that has no identifier of its
+// own, so that it cannot clash with the key of a heading of the same text
+// (issue #214).
+const FigurePrefix = "fig-"
+
 // PageClass is the class of the empty div the flattener puts where a page
 // starts in a book: `::: {.folio-page page="guide/install" pageid="install"}`.
 // Targets and Resolve read the page of what follows from it.
@@ -45,7 +50,7 @@ type Target struct {
 // second one alike gets -1, -2, … appended, as AssignIDs does. A figure
 // is an image with an identifier or with a caption (alt text, alone in
 // its paragraph); one without an identifier of its own gets one, made
-// from its caption, unique in the document. A heading's key wins over a
+// from its caption with FigurePrefix, unique in the document. A heading's key wins over a
 // figure's, with a warning.
 //
 // Page markers (PageClass) set the page of what follows; page and pageID
@@ -129,7 +134,7 @@ func Targets(d *Document, page, pageID string, warn func(string, ...any)) []Targ
 			name := strings.TrimSpace(PlainText(img, d.Source))
 			key := a.ID
 			if key == "" {
-				key = Slug(name)
+				key = FigurePrefix + Slug(name)
 			}
 			if headings[key] > 0 || figs[key] {
 				if warn != nil {

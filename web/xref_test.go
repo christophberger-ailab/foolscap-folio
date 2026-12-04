@@ -53,7 +53,7 @@ func TestXrefsResolvesThePagesReferences(t *testing.T) {
 	if s := fmt.Sprint(got.Headings); s != "[{second 1 } {einführung 1.1 } {unsaved  }]" {
 		t.Errorf("headings %s", s)
 	}
-	if s := fmt.Sprint(got.Figures); s != "[{a-map Figure 1 }]" {
+	if s := fmt.Sprint(got.Figures); s != "[{fig-a-map Figure 1 }]" {
 		t.Errorf("figures %s", s)
 	}
 }
@@ -68,12 +68,12 @@ func TestXrefsNumbersAPageWithoutReferences(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := postXrefs(t, srv, "chapter2/third.qmd", text)
-	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third  }] [{overview  }]" {
+	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third  }] [{fig-overview  }]" {
 		t.Errorf("unnumbered: %s", s)
 	}
 	writeConfig(t, root, strings.Replace(testConfig, "docx: {type: docx}", "docx: {type: docx, numbered_headings: true, numbered_figures: true}", 1))
 	got = postXrefs(t, srv, "chapter2/third.qmd", text)
-	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third 2 }] [{overview Figure 1 }]" {
+	if s := fmt.Sprint(got.Headings, got.Figures); s != "[{third 2 }] [{fig-overview Figure 1 }]" {
 		t.Errorf("numbered: %s", s)
 	}
 }

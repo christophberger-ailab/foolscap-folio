@@ -3,7 +3,6 @@ package config
 import (
 	"cmp"
 	"fmt"
-	"os"
 	"path"
 	"slices"
 	"strings"
@@ -94,10 +93,8 @@ func ReadAssets(root string) Assets {
 	var c struct {
 		Assets Assets `yaml:"assets"`
 	}
-	if p := Find(root); p != "" {
-		if data, err := os.ReadFile(p); err == nil && yaml.Unmarshal(data, &c) != nil {
-			c.Assets = Assets{}
-		}
+	if yaml.Unmarshal(read(root), &c) != nil {
+		c.Assets = Assets{}
 	}
 	if c.Assets.resolve() != nil {
 		c.Assets = Assets{}
