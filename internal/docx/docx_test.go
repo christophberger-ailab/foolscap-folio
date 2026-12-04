@@ -370,6 +370,58 @@ Inline ![small](img/a.png){height=1cm} picture.
 	}
 }
 
+// An image keeps to its max-width and max-height (issue #219), and to the
+// room its callout, table cell or list item leaves (issue #220).
+func TestImageFitsItsBox(t *testing.T) {
+	root := t.TempDir()
+	writePNG(t, filepath.Join(root, "a.png"), 200, 100)
+	writePNG(t, filepath.Join(root, "big.png"), 3000, 1500)
+	p := build(t, `![m](big.png){max-width=5cm}
+
+![h](big.png){style="max-height: 1cm"}
+
+![s](a.png){max-width=10cm}
+
+![p](big.png){width=12cm max-width=50%}
+
+::: callout-note
+![c](big.png)
+:::
+
+| A | B |
+|---|---|
+| ![t](big.png) | b |
+
+- ![l](big.png)
+
+> ![q](big.png)
+`, Options{Root: root})
+	doc := p["word/document.xml"]
+	exts := regexp.MustCompile(`<wp:extent cx="(\d+)" cy="(\d+)"/>`).FindAllStringSubmatch(doc, -1)
+	if len(exts) != 8 {
+		t.Fatalf("%d pictures, want 8:\n%s", len(exts), abbreviate(doc))
+	}
+	full := 9072 // A4 with 2.5 cm margins, in twips
+	want := []int{
+		5 * 360000,
+		2 * 360000,
+		200 * 9525,
+		full / 2 * 635,
+		(full - 2*160 - 60) * 635, // the callout's cell margins and its left border
+		(full/2 - 2*100) * 635,    // a column's width, less the cell margins
+		(full - 720) * 635,        // the list item's indent
+		(full - 2*567) * 635,      // the quote's indents
+	}
+	for i, w := range want {
+		var cx, cy int
+		fmt.Sscan(exts[i][1], &cx)
+		fmt.Sscan(exts[i][2], &cy)
+		if abs(cx-w) > 1 || abs(cx-2*cy) > 2 && i != 2 {
+			t.Errorf("picture %d is %d x %d EMU, want %d wide, half as high", i+1, cx, cy, w)
+		}
+	}
+}
+
 func abs(i int) int {
 	if i < 0 {
 		return -i

@@ -127,7 +127,9 @@ func trailingLinkAttrs(parent ast.Node, src []byte) {
 }
 
 // applyHTMLAttrs mirrors Pandoc attributes as goldmark attributes so the
-// standard HTML renderers write them.
+// standard HTML renderers write them. An image's key/value pairs are CSS
+// declarations of its style, except its HTML attributes (issue #219); a
+// bare number as a width or height is in pixels.
 func applyHTMLAttrs(n ast.Node, a Attrs) {
 	if a.ID != "" {
 		n.SetAttributeString("id", a.ID)
@@ -135,24 +137,38 @@ func applyHTMLAttrs(n ast.Node, a Attrs) {
 	if len(a.Classes) > 0 {
 		n.SetAttributeString("class", strings.Join(a.Classes, " "))
 	}
+	_, img := n.(*ast.Image)
 	var style []string
 	for _, kv := range a.KV {
-		switch kv[0] {
-		case "width", "height":
-			v := kv[1]
-			if strings.IndexFunc(v, func(r rune) bool { return r < '0' || r > '9' }) < 0 {
-				v += "px"
+		k, v := kv[0], kv[1]
+		switch {
+		case k == "style":
+			style = append(style, v)
+		case k == "width" || k == "height" || img && !htmlAttr(k):
+			if strings.HasSuffix(k, "width") || strings.HasSuffix(k, "height") {
+				if strings.IndexFunc(v, func(r rune) bool { return r < '0' || r > '9' }) < 0 {
+					v += "px"
+				}
 			}
-			style = append(style, kv[0]+":"+v)
-		case "style":
-			style = append(style, kv[1])
+			style = append(style, k+":"+v)
 		default:
-			n.SetAttributeString(kv[0], kv[1])
+			n.SetAttributeString(k, v)
 		}
 	}
 	if len(style) > 0 {
 		n.SetAttributeString("style", strings.Join(style, ";"))
 	}
+}
+
+// htmlAttr reports whether k is an attribute of an HTML image rather than
+// a CSS property; fig- keys are Quarto's.
+func htmlAttr(k string) bool {
+	switch k {
+	case "alt", "title", "lang", "dir", "role", "tabindex", "loading", "decoding", "fetchpriority",
+		"srcset", "sizes", "crossorigin", "referrerpolicy", "usemap", "ismap":
+		return true
+	}
+	return strings.HasPrefix(k, "data-") || strings.HasPrefix(k, "aria-") || strings.HasPrefix(k, "fig-")
 }
 
 // bracket is an unmatched `[` in the inline text.

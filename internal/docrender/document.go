@@ -53,9 +53,10 @@ type Options struct {
 	Warn func(format string, args ...any)
 }
 type Run struct {
-	Text, Link, Image       string
-	ImageWidth, ImageHeight string
-	Caption                 string // below an image alone in its paragraph
+	Text, Link, Image             string
+	ImageWidth, ImageHeight       string
+	ImageMaxWidth, ImageMaxHeight string
+	Caption                       string // below an image alone in its paragraph
 	// SVG, if set, is the image itself, drawn as an SVG file is; Image is
 	// then only its name.
 	SVG                         string
@@ -168,6 +169,10 @@ func inlines(nodes []Node, style Run) ([]Run, error) {
 					r.ImageWidth = pair[1]
 				case "height":
 					r.ImageHeight = pair[1]
+				case "max-width":
+					r.ImageMaxWidth = pair[1]
+				case "max-height":
+					r.ImageMaxHeight = pair[1]
 				}
 			}
 		case "RawInline":
@@ -498,7 +503,8 @@ func cellContent(bb []Block) Cell {
 			}
 			line.Reset()
 			flush()
-			cell = append(cell, Run{Image: r.Image, ImageWidth: r.ImageWidth, ImageHeight: r.ImageHeight})
+			cell = append(cell, Run{Image: r.Image, ImageWidth: r.ImageWidth, ImageHeight: r.ImageHeight,
+				ImageMaxWidth: r.ImageMaxWidth, ImageMaxHeight: r.ImageMaxHeight})
 		}
 		// An empty block still occupies a line, as before images were
 		// allowed; a block that held only an image does not.

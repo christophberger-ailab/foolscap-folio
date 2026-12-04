@@ -62,15 +62,16 @@ func (w *writer) image(buf *bytes.Buffer, n *ast.Image, rp runProps, c ctx) {
 		}
 		data, svg = svgimage.Placeholder(w.opt.Root), true
 	}
-	if !w.picture(buf, data, svg, alt, filepath.Base(dest), markdown.AttrsOf(n), rp.em) {
+	if !w.picture(buf, data, svg, alt, filepath.Base(dest), markdown.AttrsOf(n), rp.em, w.room(c)) {
 		placeholder() // SVG in disguise, WebP, ...
 	}
 }
 
 // picture writes an inline picture of an image's data, an SVG drawn as a
-// PNG, sized by its attributes, an em being em pt (0: the body text's). It reports whether the data is a picture
-// it can embed.
-func (w *writer) picture(buf *bytes.Buffer, data []byte, svg bool, alt, name string, a markdown.Attrs, em float64) bool {
+// PNG, sized by its attributes, an em being em pt (0: the body text's), in
+// room twips of width. It reports whether the data is a picture it can
+// embed.
+func (w *writer) picture(buf *bytes.Buffer, data []byte, svg bool, alt, name string, a markdown.Attrs, em float64, room int) bool {
 	var svgW, svgH float64
 	var err error
 	if svg {
@@ -92,7 +93,7 @@ func (w *writer) picture(buf *bytes.Buffer, data []byte, svg bool, alt, name str
 	if svg { // the PNG is drawn larger than the SVG's own size
 		natW, natH = int64(svgW*emuPerPx), int64(svgH*emuPerPx)
 	}
-	cx, cy := w.imageSize(a, em, natW, natH)
+	cx, cy := w.imageSize(a, em, room, natW, natH)
 	w.drawID++
 	media := fmt.Sprintf("folio-image%d.%s", w.drawID, ext)
 	w.media = append(w.media, mediaFile{name: media, data: data})
@@ -140,17 +141,17 @@ func (w *writer) join(dest string) string {
 	return filepath.Join(w.opt.Root, filepath.FromSlash(dest))
 }
 
-// imageSize applies the width and height (see markdown.Attrs.Size) to the
-// natural size (in EMU), and shrinks the result to fit the text area, less
-// room for a caption, as the PDF does. A percentage of the height is one of
-// that height.
-func (w *writer) imageSize(a markdown.Attrs, emPt float64, nw, nh int64) (int64, int64) {
-	full := int64(w.textW) * emuPerTwip
+// imageSize applies the width and height (see markdown.Attrs.Style) to the
+// natural size (in EMU), then max-width and max-height, keeping the aspect
+// ratio, and shrinks the result to fit room twips of width and the text
+// area's height, less room for a caption, as the PDF does. A percentage is
+// one of that width or height.
+func (w *writer) imageSize(a markdown.Attrs, emPt float64, room int, nw, nh int64) (int64, int64) {
+	full := int64(room) * emuPerTwip
 	maxH := int64(w.textH-captionRoom) * emuPerTwip
 	em := int64(cmp.Or(emPt, w.styles.size(w.styles.normal()), 11) * emuPerPoint)
-	wv, hv := a.Size()
-	width, okW := dimension(wv, full, em)
-	height, okH := dimension(hv, maxH, em)
+	width, okW := dimension(a.Style("width"), full, em)
+	height, okH := dimension(a.Style("height"), maxH, em)
 	cw, ch := nw, nh
 	switch {
 	case okW && okH:
@@ -159,6 +160,12 @@ func (w *writer) imageSize(a markdown.Attrs, emPt float64, nw, nh int64) (int64,
 		cw, ch = width, nh*width/nw
 	case okH:
 		cw, ch = nw*height/nh, height
+	}
+	if mw, ok := dimension(a.Style("max-width"), full, em); ok {
+		full = min(full, mw)
+	}
+	if mh, ok := dimension(a.Style("max-height"), maxH, em); ok {
+		maxH = min(maxH, mh)
 	}
 	if cw > full || ch > maxH {
 		if cw*maxH > ch*full { // the width is the tighter fit
@@ -199,7 +206,7 @@ func dimension(v string, full, em int64) (int64, bool) {
 func (w *writer) diagram(n *markdown.Diagram, c ctx) {
 	var buf bytes.Buffer
 	svg, err := mermaid.Static(n.SVG)
-	if err != nil || !w.picture(&buf, []byte(svg), true, "", "diagram.svg", markdown.Attrs{}, 0) {
+	if err != nil || !w.picture(&buf, []byte(svg), true, "", "diagram.svg", markdown.Attrs{}, 0, w.room(c)) {
 		if w.opt.Warn != nil {
 			w.opt.Warn("a Mermaid diagram cannot be drawn; it is left out")
 		}
