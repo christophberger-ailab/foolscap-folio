@@ -290,6 +290,8 @@ preview: {port: 9001}
 
 writes the output elsewhere and moves `folio web` and `folio preview` to other ports, and keeps the `baseurl`s and everything else from `folio.yml`. A list or a single value in the local file replaces the one in `folio.yml` whole.
 
+In `folio web`, Config → Configuration files → folio.yml lists every one of these files the project has and edits the one picked; a file folio does not read, because another comes first, says so, and a local file is checked laid over the main one before it is saved.
+
 Top level keys:
 
 | key         | meaning                                                                                       |
@@ -387,7 +389,7 @@ title: Handbook
 lang: en
 ```
 
-`{name}` placeholders in `dir`, `file`, `cover`, `template` and `css` resolve against the variables: the project's `vars`, then the topic's, the audience's and the format's (later ones win), plus the built-ins `topic`, `format` and `audience`. A placeholder without a variable is an error. The same variables serve `{{< var name >}}` and its short form `{{name}}` in the content, together with the keys of `_variables.yml` in the project root (nested keys are written with dots, `metadata.version`); the file wins over `vars`, so a build pipeline can set `version` or `date` there. A `_variables.yml` that is not YAML is reported with a warning. Code blocks and inline code keep `{{name}}` as written, and an unknown name stays as written, with a warning.
+`{name}` placeholders in `dir`, `file`, `cover`, `template` and `css` resolve against the variables: the project's `vars`, then the topic's, the audience's and the format's (later ones win), plus the built-ins `topic`, `format`, `audience` and `today`, the current date (`YYYY-MM-DD`). A placeholder without a variable is an error. The same variables serve `{{< var name >}}` and its short form `{{name}}` in the content, together with the keys of `_variables.yml` in the project root (nested keys are written with dots, `metadata.version`); the file wins over `vars`, so a build pipeline can set `version` or `date` there. A `_variables.yml` that is not YAML is reported with a warning. Code blocks and inline code keep `{{name}}` as written, and an unknown name stays as written, with a warning.
 
 The website's `footer`, the cover's title and subtitle and `{{name}}` also know `_variables.yml` and the built-in `date`: the variable `date` (`YYYY-MM-DD`), else the day of the render, written as the variable `date_format` says. `date_format` is `iso` (`YYYY-MM-DD`, the default) or a pattern of `YYYY` or `YY` (year), `MON` (the month's name in the project's `lang`), `MM` or `M` (month number with or without a leading zero) and `DD` or `D` (day, likewise) between other characters, such as `DD.MM.YYYY`, `MM/DD/YY` or `MON D, YYYY`. A `date` that is not `YYYY-MM-DD` is shown as written. In the footer, `{name}` and `{{name}}` are both placeholders, and a page's front matter comes first: a page's own `version:` wins over `_variables.yml`, which wins over `folio.yml`. `topic` is the topic of the page, empty on the home page, and a placeholder without a variable stays as written, with a warning in the render log:
 

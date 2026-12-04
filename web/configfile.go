@@ -9,10 +9,12 @@ package web
 // start cannot read is worse than an edit that was refused.
 
 import (
+	"cmp"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/build"
@@ -55,17 +57,34 @@ func formText(r *http.Request) (string, error) {
 	return strings.ReplaceAll(r.PostForm.Get("text"), "\r\n", "\n"), nil
 }
 
-// projectFileView describes the open project's folio.yml, or its legacy
-// qm.yml. The caller must hold s.mu.
-func (s *server) projectFileView() configFileView {
+// projectFileView describes the project configuration file named file, one
+// of those the project has, or else the one in effect: folio.yml, a
+// variant of it, or the legacy qm.yml. The caller must hold s.mu.
+func (s *server) projectFileView(file string) configFileView {
 	v := configFileView{Kind: "project", Action: "/config/files/project", Mode: "yaml"}
 	if s.root == "" {
 		v.Unavailable = "Open a project in the app first: folio.yml belongs to a project."
 		return v
 	}
-	v.Path = config.Find(s.root)
-	if v.Path == "" {
-		v.Path = filepath.Join(s.root, config.FileName)
+	v.Files = config.Files(s.root)
+	switch {
+	case file != "" && !slices.Contains(v.Files, file):
+		v.Unavailable = fmt.Sprintf("The project has no configuration file %q.", file)
+		return v
+	case file != "":
+		v.File = file
+	case len(v.Files) > 0:
+		v.File = v.Files[0]
+	default:
+		v.File = config.FileName
+	}
+	v.Path = filepath.Join(s.root, v.File)
+	read := config.Find
+	if config.IsLocal(v.File) {
+		read = config.FindLocal
+	}
+	if p := cmp.Or(read(s.root), v.Path); p != v.Path {
+		v.Message = fmt.Sprintf("folio does not read this file: %s comes first.", filepath.Base(p))
 	}
 	if b, err := os.ReadFile(v.Path); err == nil {
 		v.Text = string(b)
@@ -83,7 +102,7 @@ func (s *server) configFilesPage(w http.ResponseWriter, r *http.Request) {
 	var v configFileView
 	switch r.PathValue("tab") {
 	case "", "project":
-		v = s.projectFileView()
+		v = s.projectFileView(r.URL.Query().Get("file"))
 	case "brand":
 		v = s.brandFileView()
 	case "css":
@@ -157,20 +176,25 @@ func (s *server) newCSSFileHandler(w http.ResponseWriter, r *http.Request) {
 func (s *server) saveProjectFileHandler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v := s.projectFileView()
+	text, err := formText(r)
+	v := s.projectFileView(r.PostForm.Get("file"))
 	if v.Unavailable != "" {
 		s.render(w, "config-file-page", v)
 		return
 	}
-	text, err := formText(r)
 	if err == nil {
 		v.Text = text
-		if _, err = config.Parse(s.root, v.Path, []byte(text)); err == nil {
+		if config.IsLocal(v.File) {
+			err = config.CheckLocal(s.root, []byte(text))
+		} else {
+			_, err = config.Parse(s.root, v.Path, []byte(text))
+		}
+		if err == nil {
 			err = writeMatching(v.Path, text)
 		}
 	}
 	if err != nil {
-		v.Error = err.Error()
+		v.Error, v.Message = err.Error(), ""
 	} else {
 		v.Error, v.Message = "", "Saved."
 	}
