@@ -120,6 +120,9 @@ const configSchema = `// -------------------------------------------------------
 	audiences: {[string]: [...string]}
 	formats: [...string]
 
+	// Whether a render is a draft, as "folio render --draft" makes it.
+	draft?: bool
+
 	// The page the editor last had open, relative to the project root.
 	page: string | *""
 }

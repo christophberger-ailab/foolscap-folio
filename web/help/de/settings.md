@@ -15,7 +15,7 @@ Eine Seite enthält alle Konfigurationsdateien, jede auf einem Reiter: `folio.ym
 
 ### folio.yml
 
-Bearbeitet die `folio.yml` (oder die ältere `qm.yml`) des geöffneten Projekts in einem Texteditor. `Save` prüft die Datei so, wie ein Rendern sie liest: Ein unbekannter Schlüssel oder ein Ausgabetyp, den folio nicht schreiben kann, wird mit seiner Zeile abgelehnt, und die Datei bleibt, wie sie war. Hat das Projekt keine, legt das Speichern `folio.yml` an. Eine geänderte Adresse, auf der `folio web` lauscht, gilt ab dem nächsten Start.
+Bearbeitet die `folio.yml` (oder die ältere `qm.yml`) des geöffneten Projekts in einem Texteditor. `Save` prüft die Datei so, wie ein Rendern sie liest: Ein unbekannter Schlüssel oder ein Ausgabetyp, den folio nicht schreiben kann, wird mit seiner Zeile abgelehnt, und die Datei bleibt, wie sie war. Hat das Projekt keine, legt das Speichern `folio.yml` an. Eine geänderte Adresse, auf der `folio web` lauscht, gilt ab dem nächsten Start. Alle Schlüssel beschreibt die [Referenz: folio.yml](folio-yml.md).
 
 ### _brand.yml
 
@@ -34,7 +34,7 @@ Die Vorschau-Stylesheets gehören zum Projekt: Es sind die `.css`- und `.scss`-D
 
 ### config.cue
 
-Bearbeitet [die Einstellungsdatei](#die-einstellungsdatei) in einem Texteditor. `Save` prüft die Einstellungen gegen das Schema und setzt sie sofort in Kraft. API-Schlüssel werden nie angezeigt: Lass `(stored key, not shown)` stehen, um einen Schlüssel zu behalten, oder überschreibe es mit einem neuen. Es gilt dasselbe wie beim [Bearbeiten von Hand](#von-hand-bearbeiten): Kommentare zwischen den Einstellungen bleiben nicht erhalten.
+Bearbeitet [die Einstellungsdatei](#die-einstellungsdatei) in einem Texteditor. `Save` prüft die Einstellungen gegen das Schema und setzt sie sofort in Kraft. API-Schlüssel werden nie angezeigt: Lass `(stored key, not shown)` stehen, um einen Schlüssel zu behalten, oder überschreibe es mit einem neuen. Es gilt dasselbe wie beim [Bearbeiten von Hand](#von-hand-bearbeiten): Kommentare zwischen den Einstellungen bleiben nicht erhalten. Alle Einstellungen beschreibt die [Referenz: config.cue](config-cue.md).
 
 ## Comments: Your name
 

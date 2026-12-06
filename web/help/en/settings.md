@@ -15,7 +15,7 @@ One page holds every configuration file, a tab each: `folio.yml`, `_brand.yml`, 
 
 ### folio.yml
 
-Edits the open project's `folio.yml` (or its older `qm.yml`) in a text editor. `Save` checks the file the way a render reads it, so an unknown key or an output type folio cannot write is refused with the line it is on, and the file stays as it was. Saving creates `folio.yml` when the project has none. A changed listen address takes effect at the next start of `folio web`.
+Edits the open project's `folio.yml` (or its older `qm.yml`) in a text editor. `Save` checks the file the way a render reads it, so an unknown key or an output type folio cannot write is refused with the line it is on, and the file stays as it was. Saving creates `folio.yml` when the project has none. A changed listen address takes effect at the next start of `folio web`. See the [folio.yml reference](folio-yml.md) for every key.
 
 ### _brand.yml
 
@@ -34,7 +34,7 @@ The preview stylesheets belong to the project: they are the `.css` and `.scss` f
 
 ### config.cue
 
-Edits [the settings file](#the-settings-file) in a text editor. `Save` checks the settings against the schema and puts them in effect at once. API keys are never shown: leave `(stored key, not shown)` in place to keep a key, or type a new key over it. The same rules as for [editing by hand](#editing-by-hand) apply: comments among the settings are not kept.
+Edits [the settings file](#the-settings-file) in a text editor. `Save` checks the settings against the schema and puts them in effect at once. API keys are never shown: leave `(stored key, not shown)` in place to keep a key, or type a new key over it. The same rules as for [editing by hand](#editing-by-hand) apply: comments among the settings are not kept. See the [config.cue reference](config-cue.md) for every setting.
 
 ## Comments: Your name
 

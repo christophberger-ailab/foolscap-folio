@@ -19,4 +19,6 @@ Everything runs on your own machine. The page tree and the editor work on the `.
 - [The Git pane](git.md): stage, commit, push, sync, and read diffs.
 - [Opening files in other editors](external-editor.md): hand the project or an image to another program.
 - [Config pages and the settings file](settings.md): where your settings live and how to edit them.
+- [folio.yml reference](folio-yml.md): every key of a project's `folio.yml`, its syntax and defaults.
+- [config.cue reference](config-cue.md): every setting of folio's own settings file.
 - [The folio command line in brief](commands.md): the other commands of `folio`.
