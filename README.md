@@ -63,32 +63,153 @@ It's not for you if you look for a big, fully-fledged authoring system.
 
 Linux and macOS with Homebrew:
 
+```sh
+brew trust christophberger-ailab/tap
+brew install christophberger-ailab/tap/folio
+```
+
+
 Windows:
 
-==TODO==
+```
+scoop bucket add folio https://github.com/christophberger-ailab/scoop-bucket
+scoop install folio                                   
+```
 
-See the [bot's README](./README_BY_THE_BOT.md) for now.
+Note: Winget and Choco don't work as I haven't yet signed and uploaded the project to the Windows Package Manager (and probably never will due to the associated cost). 
 
 ### Initialize a project
 
+Run
 
+```sh
+foio init
+```
+
+on an empty folder or an existing tree of Markdown files. Folio will generate a `folio.yml` with standard configuration, a `_brand.yml` for adding branding based on [brand.yml](https://posit-dev.github.io/brand-yml/), and an `index.md` file.
+
+#### Create a demo project
+
+In an empty directory, call 
+
+```sh
+folio init --demo
+```
+
+to create a project that demonstrates a few functionalities of Foolscap Folio.
 
 ### Start the web UI
 
+Foolscap Folio provides a web view with editor, sortable file tree, preview pane, copyediting pane, image pane, Git pane, and more. 
 
+Run 
+
+```sh
+folio web
+```
+
+to start the web editor. `folio web` posts its URL in the output; Ctrl-Click (or Cmd-Click on a Mac) the URL to open the web view in the browser.
 
 ### Get a preview
 
+The web view is purely optional. You can edit Markdown files in your preferred editor and run
 
+```sh
+folio preview
+```
+
+to see a live preview of your docs. 
 
 ### Render a website, PDF, or DOCX
 
+To render a document in all configured output formats, run
+
+```sh
+folio render
+```
+
+An output format is configurable and determines the technical format (HTML, PDF, and DOCX are currently supported) as well as what parts of the source document to include. 
+
+To specify what parts of a document go into which output format, use Folio Blocks (see the next section).
 
 ## Foolscap Folio's Markdown extensions
 
+Foolscap Folio uses the Commonmark-compliant [`yuin/goldmark`](https://github.com/yuin/goldmark/) to render Markdown. 
+
+In addition to Commonmark Markdown, Foolscap Folio supports a few custom extensions.
+
+Some of these are built on a custom block syntax.
+
+### The Foolscap Folio block syntax
+
+A "Folio block" is similar to a code block but uses colons instead of backticks:
+
+```
+::: blocktype [attribute=value]
+A Folio block
+:::
+```
+
+If these look familiar, it's because the syntax is borrowed from [Quarto](https://quarto.org/).
+
+### Callout blocks
+
+The following snippet creates a callout with heading "Note" on a colored background:
+
+```
+::: callout-note
+This is a note
+:::
+```
+
+Other callout types are `tip`, `important`, `warning`, and `caution`.
+
+### Conditional blocks
+
+These are relevant to output formats. Assume you have configured two output formats "tutorial" and "handbook" in `folio.yml` like so:
+
+```
+formats:
+  tutorial:
+    show:
+      - explanation
+      - tutorial
+  handbook:
+    show:
+      - explanation
+      - howto
+```    
+
+Your doc contains:
+
+```
+::: explanation
+# The topic explained
+
+<An explanation>
+:::
+
+::: tutorial
+## Step-by-step: a guided walkthrough
+
+<Steps with explanations>
+:::
+
+::: howto
+## Steps: 
+
+<Brief how-to steps without explanations>
+:::
+```
+
+Then rendering a tutorial would include `explanation` and `tutorial` blocks, leaving out `howto` blocks, while rendering a handbook would include `explanation` and `howto` blocks, omitting `tutorial`blocks.
 
 ## Foolscap folio's features
 
+==TODO== This section is WIP; See 
+
+- [the bot's readme](./README_BY_THE_BOT.md)
+- or the help pane in `folio web` for more info.
 
 ## About the Name
 
