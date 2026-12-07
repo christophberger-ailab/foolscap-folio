@@ -34,15 +34,28 @@ func writeAttrs(w util.BufWriter, a Attrs, extraClasses ...string) {
 	if len(classes) > 0 {
 		w.WriteString(` class="` + html.EscapeString(strings.Join(classes, " ")) + `"`)
 	}
+	var style []string
 	for _, kv := range a.KV {
 		k := kv[0]
-		if k == "title" || k == "collapse" || k == "appearance" || k == "icon" {
+		switch k {
+		case "title", "collapse", "appearance", "icon":
 			continue
+		case "style":
+			style = append(style, kv[1])
+			continue
+		case "color":
+			if c, ok := hexColor(kv[1]); ok {
+				style = append(style, "color:#"+c)
+				continue
+			}
 		}
-		if !strings.HasPrefix(k, "data-") && k != "style" && k != "lang" && k != "dir" {
+		if !strings.HasPrefix(k, "data-") && k != "lang" && k != "dir" {
 			k = "data-" + k
 		}
 		w.WriteString(" " + html.EscapeString(k) + `="` + html.EscapeString(kv[1]) + `"`)
+	}
+	if len(style) > 0 {
+		w.WriteString(` style="` + html.EscapeString(strings.Join(style, ";")) + `"`)
 	}
 }
 

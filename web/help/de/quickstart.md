@@ -85,6 +85,14 @@ Siehe [](#install), [](#install){.name}, [](#install){.number} oder [diesen Absc
 
 Eine Überschrift ohne eigenen Bezeichner hat ihren Text als Schlüssel, kleingeschrieben, Leerzeichen als Bindestriche, Sonderzeichen weggelassen: `## Die (nicht so ferne) Zukunft` ist `#die-nicht-so-ferne-zukunft`. Umlaute bleiben, `## Einführung` ist `#einführung`, aber auch `#einfuehrung` und `#einfuhrung` finden sie. Für eine andere Seite steht deren `id:` (oder ihr Pfad) davor: `[](#install:overview)`.
 
+### Textfarbe
+
+```markdown
+Eine [Warnung]{color=#d81a1a} und ein [Hinweis]{color=seagreen}.
+```
+
+Die `color` eines Spans ist `#rgb`, `#rrggbb` oder ein Web-Farbname wie `crimson`. Sie färbt den Text auf der Website, im DOCX und im PDF und in der Vorschau; ein Link darin behält die Linkfarbe.
+
 ### Bildgröße
 
 ```markdown

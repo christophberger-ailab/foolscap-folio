@@ -308,6 +308,11 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 				out = append(out, Run{Note: noteText(x.Thread)})
 			}
 			continue
+		case *markdown.Span:
+			if col, ok := x.Attrs.Color(); ok {
+				r.Color = col
+			}
+			descend = true
 		case *east.FootnoteLink:
 			r.Text = fmt.Sprintf("[%d]", x.Index)
 		case *east.FootnoteBacklink:
