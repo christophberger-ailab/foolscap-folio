@@ -87,6 +87,24 @@ func TestServesRenderedSiteWithLiveScript(t *testing.T) {
 	}
 }
 
+// A page's Markdown is served as UTF-8 text, so the browser shows it,
+// without the live script (issue #229).
+func TestServesPageMarkdown(t *testing.T) {
+	s := newServer(t, fixture(t), config.Request{})
+	if err := s.Build(); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/guide/index.md", "/guide.md"} {
+		rec := get(t, s, path)
+		if body := rec.Body.String(); rec.Code != 200 || !strings.Contains(body, "Hello preview.") || strings.Contains(body, livePath) {
+			t.Errorf("%s: code %d body %q", path, rec.Code, body)
+		}
+		if ct := rec.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+			t.Errorf("%s: Content-Type %q", path, ct)
+		}
+	}
+}
+
 // A Markdown tree with no folio.yml and no topic folders is previewed as
 // one website of the whole tree, though it also renders to documents
 // (issue #131).

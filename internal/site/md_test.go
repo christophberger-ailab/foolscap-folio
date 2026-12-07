@@ -71,3 +71,57 @@ func TestBuildLinkOutsideSite(t *testing.T) {
 		t.Errorf("want a not-in-site warning, got:\n%s", got)
 	}
 }
+
+// Every page of the site has its Markdown beside its HTML, as the page
+// shows it: front matter, HTML comments, todo marks and the content the
+// selection drops taken out, shortcodes expanded; the HTML does not link
+// to it (issue #229).
+func TestBuildPageSource(t *testing.T) {
+	root, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	write(t, root, "index.md", "---\ntitle: Home\n---\n\nWelcome.\n")
+	write(t, root, "guide/index.qmd", "---\ntitle: Guide\n---\n\n# Guide\n\nIntro {{x}}.\n")
+	write(t, root, "guide/page.qmd", "---\ntitle: A Page\nsecret: yes\n---\n\n# A Page\n\nText <!-- hidden --> ==TODO== more.\n\n::: {.pol}\nPolice only.\n:::\n\nEnd.\n")
+	o := Options{Root: root, OutDir: out, Title: "T", Topics: []Topic{{Name: "g", Folder: "guide"}},
+		Keep:   func(classes []string) bool { return !contains(classes, "pol") },
+		Expand: func(s string) (string, error) { return strings.ReplaceAll(s, "{{x}}", "expanded"), nil }}
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	md := read(t, out, "guide/page.md")
+	has(t, "page.md", md, "# A Page", "Text   more.", "End.\n")
+	hasNot(t, "page.md", md, "secret", "hidden", "TODO", "Police", "---")
+	has(t, "guide/index.md", read(t, out, "guide/index.md"), "Intro expanded.")
+	has(t, "guide.md", read(t, out, "guide.md"), "Intro expanded.")
+	has(t, "index.md", read(t, out, "index.md"), "Welcome.")
+	hasNot(t, "page.html", read(t, out, "guide/page.html"), "page.md")
+}
+
+// A folder's Markdown under the folder's name does not replace that of a
+// page of the same name (issue #229).
+func TestBuildPageSourceNameClash(t *testing.T) {
+	root, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	write(t, root, "docs/index.qmd", "# Docs\n")
+	write(t, root, "docs/a.qmd", "---\norder: 1\n---\n# Page A\n")
+	write(t, root, "docs/a/index.qmd", "---\norder: 2\n---\n# Folder A\n")
+	o := Options{Root: root, OutDir: out, Title: "T", Topics: []Topic{{Name: "d", Folder: "docs"}}}
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	has(t, "docs/a.md", read(t, out, "docs/a.md"), "Page A")
+	has(t, "docs/a/index.md", read(t, out, "docs/a/index.md"), "Folder A")
+}
+
+// An image's max-width reaches the page's HTML as a style, in a figure,
+// in a paragraph and in a callout (issues #219, #228).
+func TestBuildImageMaxWidth(t *testing.T) {
+	root, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
+	write(t, root, "guide/index.qmd", "# Guide\n\n![image](/url/img.jpg){max-width=20em}\n\nText ![x](/x.jpg){max-width=20em} more.\n\n::: {.callout-note}\n![c](/c.jpg){max-width=20em}\n:::\n")
+	o := Options{Root: root, OutDir: out, Title: "T", Topics: []Topic{{Name: "g", Folder: "guide"}}}
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	page := read(t, out, "guide/index.html")
+	if n := strings.Count(page, `style="max-width:20em"`); n != 3 {
+		t.Errorf("%d images with max-width, want 3:\n%s", n, page)
+	}
+}
