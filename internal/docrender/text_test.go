@@ -1,8 +1,11 @@
 package docrender
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 )
 
 // lines lays out runs as one paragraph of the given width and returns the
@@ -81,5 +84,24 @@ func TestSingleQuotes(t *testing.T) {
 	}
 	if got := q("DoubleQuote"); got != "“x”" {
 		t.Errorf("double: %q", got)
+	}
+}
+
+// Issue #234: a span's color attribute colors its text in the PDF; a link
+// keeps its own color.
+func TestSpanColor(t *testing.T) {
+	d := markdown.Parse([]byte("A [red [link](https://x.org)]{color=#d81a1a}\n"))
+	bb, err := FromMarkdown(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newPalette(Colors{})
+	var got []string
+	for _, r := range bb[0].Runs {
+		got = append(got, fmt.Sprintf("%s:%v", r.Text, p.of(r)))
+	}
+	want := "A :[30 35 42] red :[216 26 26] link:[24 84 139]"
+	if s := strings.Join(got, " "); s != want {
+		t.Errorf("runs %s, want %s", s, want)
 	}
 }

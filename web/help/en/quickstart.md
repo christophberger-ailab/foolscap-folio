@@ -85,6 +85,14 @@ See [](#install), [](#install){.name}, [](#install){.number} or [this section](#
 
 A heading without an identifier of its own has its text as the key, in lower case, with hyphens for spaces and the symbols dropped: `## The (not so far) future` is `#the-not-so-far-future`. Umlauts stay, `## Einführung` is `#einführung`, but `#einfuehrung` and `#einfuhrung` find it too. To point to another page, put its `id:` (or its path) first: `[](#install:overview)`.
 
+### Text color
+
+```markdown
+A [warning]{color=#d81a1a} and a [hint]{color=seagreen}.
+```
+
+A span's `color` is `#rgb`, `#rrggbb` or a web color name such as `crimson`. It colors the text on the website, in the DOCX and the PDF, and in the preview; a link in it keeps the link color.
+
 ### Image size
 
 ```markdown

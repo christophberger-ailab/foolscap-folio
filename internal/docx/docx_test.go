@@ -927,3 +927,15 @@ func TestBookmarkFrame(t *testing.T) {
 		t.Errorf("🔖 written more than once:\n%s", doc)
 	}
 }
+
+// Issue #234: a span's color attribute colors its text; a link in it keeps
+// the link's color.
+func TestSpanColor(t *testing.T) {
+	doc := build(t, "A [red **bold** [link](https://x.org)]{color=#d81a1a} [crimson]{color=crimson} [none]{color=nocolor}\n", Options{})["word/document.xml"]
+	has(t, doc, `<w:rPr><w:color w:val="D81A1A"/></w:rPr><w:t xml:space="preserve">red </w:t>`,
+		`<w:b/><w:color w:val="D81A1A"/>`, `<w:color w:val="DC143C"/>`)
+	has(t, doc, `<w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">link`)
+	if n := strings.Count(doc, "<w:color "); n != 4 {
+		t.Errorf("%d colored runs, want 4: red, bold, the space and crimson", n)
+	}
+}
