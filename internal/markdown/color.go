@@ -9,11 +9,17 @@ import (
 )
 
 // Color returns the text color the attributes give, as rrggbb: the color
-// attribute or the color of the style, whichever comes later, written as
-// #rgb, #rrggbb or a web color name (issue #234). ok is false for none and
-// for a value that is not a color.
+// or foreground-color attribute or the color of the style, whichever comes
+// later, written as #rgb, #rrggbb or a web color name (issue #234). ok is
+// false for none and for a value that is not a color.
 func (a Attrs) Color() (string, bool) {
-	return hexColor(a.Style("color"))
+	return hexColor(a.Style("color", "foreground-color"))
+}
+
+// Background returns the background color the attributes give, as
+// rrggbb, read as Color reads the text color.
+func (a Attrs) Background() (string, bool) {
+	return hexColor(a.Style("background-color"))
 }
 
 // hexColor reads #rgb, #rrggbb or a web color name as rrggbb; the names

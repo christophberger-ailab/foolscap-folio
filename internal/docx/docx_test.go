@@ -939,3 +939,12 @@ func TestSpanColor(t *testing.T) {
 		t.Errorf("%d colored runs, want 4: red, bold, the space and crimson", n)
 	}
 }
+
+// A span's background-color shades its text; foreground-color is color.
+func TestSpanBackgroundColor(t *testing.T) {
+	doc := build(t, "[a]{foreground-color=red background-color=#ffd} [b]{background-color=nocolor}\n", Options{})["word/document.xml"]
+	has(t, doc, `<w:rPr><w:color w:val="FF0000"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFDD"/></w:rPr><w:t xml:space="preserve">a</w:t>`)
+	if n := strings.Count(doc, "<w:shd "); n != 1 {
+		t.Errorf("%d shaded runs, want 1", n)
+	}
+}

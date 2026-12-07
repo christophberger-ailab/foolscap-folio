@@ -105,3 +105,24 @@ func TestSpanColor(t *testing.T) {
 		t.Errorf("runs %s, want %s", s, want)
 	}
 }
+
+// A span's background-color is carried to its runs; foreground-color is
+// color.
+func TestSpanBackgroundColor(t *testing.T) {
+	d := markdown.Parse([]byte("[a *b*]{foreground-color=red background-color=#ffd} c\n"))
+	bb, err := FromMarkdown(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range bb[0].Runs {
+		if r.Text == "" {
+			continue
+		}
+		got = append(got, r.Text+":"+r.Color+"/"+r.Background)
+	}
+	want := "a :ff0000/ffffdd b:ff0000/ffffdd  c:/"
+	if s := strings.Join(got, " "); s != want {
+		t.Errorf("runs %q, want %q", s, want)
+	}
+}

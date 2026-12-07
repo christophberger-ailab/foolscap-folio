@@ -152,18 +152,28 @@ function parseAttrs(attrs) {
 }
 
 // attrsToHTML renders the attribute text of a fenced div or bracketed span
-// as the class (and, if present, id) attributes of an HTML tag, and a color
-// attribute -- #rgb, #rrggbb or a color name, nothing else -- as the color
-// of its style (issue #234).
+// as the class (and, if present, id) attributes of an HTML tag, and its
+// color (or foreground-color) and background-color attributes -- #rgb,
+// #rrggbb or a color name, nothing else -- as its style (issue #234).
 function attrsToHTML(attrs) {
   var parsed = parseAttrs(attrs);
   var out = ' class="' + escapeHTML(parsed.classes.join(" ")) + '"';
   if (parsed.id !== "") {
     out += ' id="' + escapeHTML(parsed.id) + '"';
   }
-  var color = parsed.keys.color;
-  if (color !== undefined && /^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]+)$/i.test(color)) {
-    out += ' style="color:' + color + '"';
+  var style = [];
+  [
+    ["color", "color"],
+    ["foreground-color", "color"],
+    ["background-color", "background-color"],
+  ].forEach(function (p) {
+    var v = parsed.keys[p[0]];
+    if (v !== undefined && /^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]+)$/i.test(v)) {
+      style.push(p[1] + ":" + v);
+    }
+  });
+  if (style.length > 0) {
+    out += ' style="' + style.join(";") + '"';
   }
   return out;
 }

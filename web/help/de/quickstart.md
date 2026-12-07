@@ -89,9 +89,10 @@ Eine Überschrift ohne eigenen Bezeichner hat ihren Text als Schlüssel, kleinge
 
 ```markdown
 Eine [Warnung]{color=#d81a1a} und ein [Hinweis]{color=seagreen}.
+Eine [markierte Stelle]{background-color=yellow}, [Weiß auf Marineblau]{foreground-color=white background-color=navy}.
 ```
 
-Die `color` eines Spans ist `#rgb`, `#rrggbb` oder ein Web-Farbname wie `crimson`. Sie färbt den Text auf der Website, im DOCX und im PDF und in der Vorschau; ein Link darin behält die Linkfarbe.
+`color` (oder gleichbedeutend `foreground-color`) und `background-color` eines Spans sind `#rgb`, `#rrggbb` oder ein Web-Farbname wie `crimson`. Sie färben den Text und den Grund dahinter auf der Website, im DOCX und im PDF und in der Vorschau; ein Link im Span behält die Linkfarbe.
 
 ### Bildgröße
 
