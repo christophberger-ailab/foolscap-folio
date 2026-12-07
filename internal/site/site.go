@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/bookmaker"
@@ -131,6 +132,9 @@ type pageInfo struct {
 	// figures.
 	doc     *markdown.Document
 	targets []markdown.Target
+	// source is the page's Markdown as the page shows it, written beside
+	// its HTML (issue #229).
+	source string
 }
 
 type topicInfo struct {
@@ -368,8 +372,10 @@ func (b *builder) preparePage(p *pageInfo) (err error) {
 	warn := func(format string, args ...any) {
 		b.logf("warning: %s: "+format, append([]any{p.node.Page.Rel}, args...)...)
 	}
+	o := markdown.Options{Keep: b.o.Keep, Formats: b.o.Formats, Lang: b.o.Lang, CalloutTitles: b.o.CalloutTitles, Draft: b.o.Draft, Warn: warn}
+	p.source = markdown.Source(md, o)
 	p.doc = markdown.Parse([]byte(md))
-	p.doc.Prepare(markdown.Options{Keep: b.o.Keep, Formats: b.o.Formats, Lang: b.o.Lang, CalloutTitles: b.o.CalloutTitles, Draft: b.o.Draft, Warn: warn})
+	p.doc.Prepare(o)
 	p.targets = markdown.Targets(p.doc, p.key(), p.node.Page.PageID(), warn)
 	return nil
 }
@@ -417,7 +423,28 @@ func (b *builder) renderPage(p *pageInfo) (err error) {
 		return err
 	}
 	b.logf("site: %s", p.out)
+	for _, md := range b.sourceFiles(p) {
+		if err := os.WriteFile(filepath.Join(b.outAbs, filepath.FromSlash(md)), []byte(p.source), 0o644); err != nil {
+			return err
+		}
+	}
 	return os.WriteFile(dst, buf.Bytes(), 0o644)
+}
+
+// sourceFiles are the files that hold a page's Markdown: its HTML file
+// with .md for .html, and for a folder's index page also the folder's name
+// with .md, the pretty URL with .md added, unless a page of that name is
+// there (issue #229). A page without source has none.
+func (b *builder) sourceFiles(p *pageInfo) []string {
+	if p.landing != "" {
+		return nil
+	}
+	files := []string{strings.TrimSuffix(p.out, ".html") + ".md"}
+	if dir, ok := strings.CutSuffix(p.out, "/index.html"); ok &&
+		!slices.ContainsFunc(b.allPages(), func(q *pageInfo) bool { return q.out == dir+".html" }) {
+		files = append(files, dir+".md")
+	}
+	return files
 }
 
 // tocOf lists the headings one and two levels below the page's title

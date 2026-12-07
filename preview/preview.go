@@ -387,6 +387,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, r.URL.Path+"/", http.StatusFound)
 			return
 		}
+		if path.Ext(name) == ".md" {
+			// A page's Markdown, shown by the browser rather than saved.
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		}
 		http.ServeFileFS(w, r, site, name)
 		return
 	}

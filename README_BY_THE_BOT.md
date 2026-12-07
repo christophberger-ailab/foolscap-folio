@@ -151,6 +151,8 @@ The Editor button opens the project, and the page open in the app, in an externa
 
 Double-clicking an image in the preview opens the image's file in an image editor, which the same config page sets: by default the program the system opens the file with, or GIMP, Krita, Inkscape, or any other command with `{file}` for the image. When the editor saves, the preview shows the new version within a couple of seconds, without a reload.
 
+A table in the preview is edited where it is seen: a right-click on a cell opens a menu that inserts, moves and deletes rows and columns, and a double-click edits the cell's Markdown in a field over it. Each edit rewrites the table's source in the editor, columns lined up and alignments kept, as one change the editor's undo takes back.
+
 #### `folio publish`
 
 ```sh
@@ -526,6 +528,8 @@ A page lists its subpages where it holds a `subpages` block:
 ```
 
 The block becomes a table with one row per subpage, each the page's title linking to it, as a Quarto `listing` of `type: table` with the `title` field does; `title` is the text of the table's header, and without it the table has none. The subpages of a folder's index page are the pages beside it and the folders that have an index page of their own -- `./<name>.md` and `./<name>/index.md` are the same level -- in the order of the sidebar. On the site's home page, the block lists the topics. A page without subpages shows no table, and documents (DOCX, PDF) show none either, since there the subpages follow as chapters anyway.
+
+Every page also has its Markdown beside its HTML: replace `.html` with `.md` in the address (`guide/page.md`), or add `.md` to a folder's address (`guide/` becomes `guide.md`). It is the page as the HTML shows it -- shortcodes and includes expanded, content the selection drops taken out, front matter, HTML comments and `==TODO==` marks removed -- and nothing on the page links to it. `folio preview` serves it as plain text.
 
 The kept divs and spans keep their classes (`<div class="admin">`), but the site's own stylesheet does not style them; a format's `css:` adds the stylesheets that do. They are copied verbatim to `_site/css/` and linked after the site's own: a `.scss` file is not compiled, so it has to be plain CSS, and `url()` references in it are not rewritten.
 
