@@ -31,6 +31,12 @@ Images are loaded from your project.
 - Double-click an image to open it in your [image editor](external-editor.md). When you save in that program, the preview picks up the new version within a couple of seconds.
 - `↻ Reload` shows images as they are on disk, even if you replaced one under the same name.
 
+## Tables
+
+Edit a table right in the preview. Right-click a cell for a menu that inserts, moves and deletes rows and columns; what cannot be done at that cell, like moving the header row, is greyed out. Double-click a cell, or choose `Edit cell…`, to edit its Markdown in a field over it: `Enter` or clicking elsewhere writes it, `Escape` cancels. A `|` you type is escaped for you.
+
+Each edit rewrites the table in the editor with its columns lined up and their alignment kept. The editor's undo takes it back.
+
 ## Comments
 
 A passage commented in the [editor](editor.md) is highlighted, also when it runs over several paragraphs. Hover over it to read the comment, who wrote it and when, and the replies to it; click it to put the editor's cursor at the start of the comment, ready to edit it. A comment written inside code is shown as code.

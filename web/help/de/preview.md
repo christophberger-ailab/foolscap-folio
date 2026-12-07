@@ -31,6 +31,12 @@ Bilder werden aus deinem Projekt geladen.
 - Doppelklicke auf ein Bild, um es in deinem [Bildeditor](external-editor.md) zu öffnen. Wenn du in diesem Programm speicherst, übernimmt die Vorschau die neue Version innerhalb weniger Sekunden.
 - `↻ Reload` zeigt Bilder so, wie sie auf der Platte liegen, auch wenn du eines unter demselben Namen ersetzt hast.
 
+## Tabellen
+
+Bearbeite eine Tabelle direkt in der Vorschau. Ein Rechtsklick auf eine Zelle öffnet ein Menü, das Zeilen und Spalten einfügt, verschiebt und löscht; was an dieser Zelle nicht geht, etwa die Kopfzeile verschieben, ist ausgegraut. Ein Doppelklick auf eine Zelle, oder `Edit cell…`, bearbeitet ihr Markdown in einem Feld darüber: `Enter` oder ein Klick daneben schreibt es, `Escape` verwirft es. Ein getipptes `|` wird für dich maskiert.
+
+Jede Änderung schreibt die Tabelle im Editor neu, mit ausgerichteten Spalten und erhaltener Ausrichtung. Das Rückgängig des Editors nimmt sie zurück.
+
 ## Kommentare
 
 Eine im [Editor](editor.md) kommentierte Stelle wird hervorgehoben, auch wenn sie über mehrere Absätze reicht. Fahre mit der Maus darüber, um den Kommentar zu lesen, wer ihn wann geschrieben hat, und die Antworten darauf; ein Klick setzt den Cursor im Editor an den Anfang des Kommentars, sodass du ihn bearbeiten kannst. Ein Kommentar innerhalb von Code wird als Code angezeigt.

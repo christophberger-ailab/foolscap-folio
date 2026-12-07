@@ -151,6 +151,8 @@ The Editor button opens the project, and the page open in the app, in an externa
 
 Double-clicking an image in the preview opens the image's file in an image editor, which the same config page sets: by default the program the system opens the file with, or GIMP, Krita, Inkscape, or any other command with `{file}` for the image. When the editor saves, the preview shows the new version within a couple of seconds, without a reload.
 
+A table in the preview is edited where it is seen: a right-click on a cell opens a menu that inserts, moves and deletes rows and columns, and a double-click edits the cell's Markdown in a field over it. Each edit rewrites the table's source in the editor, columns lined up and alignments kept, as one change the editor's undo takes back.
+
 #### `folio publish`
 
 ```sh
