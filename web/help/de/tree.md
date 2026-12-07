@@ -28,6 +28,7 @@ Eine Seite kann nach ihrem Titel Statusmarken tragen:
 
 - 🆕 neu: `status: new` im Frontmatter. Neue Seiten beginnen damit.
 - 🗑️ veraltet: `status: deprecated`, `obsolete` oder `old`.
+- ✒️ in Arbeit: `status: wip`.
 - 🚧 zu erledigen: der Text `==TODO==` irgendwo in der Seite, auch in einem HTML-Kommentar.
 - 👀 zu prüfen: `review:` im Frontmatter, mit dem, was geprüft werden soll. Der Tooltip der Markierung lautet „Review: “ und dann dieser Text. `review: true` markiert die Seite, ohne zu sagen, was zu prüfen ist.
 - 💬 kommentiert: die Seite enthält mindestens einen Kommentar (siehe die Hilfe zum Editor). Eine Kommentarmarke in Code zählt nicht.

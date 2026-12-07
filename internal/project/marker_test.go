@@ -124,6 +124,7 @@ func TestPageFlags(t *testing.T) {
 	comment := Flag{"\U0001F4AC", "Contains comments"}
 	fresh := Flag{"\U0001F195", "New page"}
 	stale := Flag{"\U0001F5D1\uFE0F", "Deprecated"}
+	wip := Flag{"\u2712\uFE0F", "Work in progress"}
 	bookmark := Flag{"\U0001F516", "Bookmarked"}
 	cases := []struct {
 		name string
@@ -149,6 +150,8 @@ func TestPageFlags(t *testing.T) {
 		{"status deprecated", "---\nstatus: deprecated\n---\n", []Flag{stale}},
 		{"status obsolete", "---\nstatus: obsolete\n---\n", []Flag{stale}},
 		{"status old", "---\nstatus: old\n---\n", []Flag{stale}},
+		{"status wip", "---\nstatus: wip\n---\n", []Flag{wip}},
+		{"status WIP", "---\nstatus: WIP\n---\n", []Flag{wip}},
 		{"status unknown", "---\nstatus: draft\n---\n", nil},
 		{"status not text", "---\nstatus: 3\n---\n", nil},
 		{"status first", "---\nstatus: new\nreview: true\n---\n==TODO==\n", []Flag{fresh, todo, review}},

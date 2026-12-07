@@ -58,11 +58,12 @@ type Flag struct {
 // its `status:`, a `==TODO==` in it, a `review:`, a comment, and a
 // bookmark.
 var (
-	newFlag     = Flag{"\U0001F195", "New page"}          // 🆕
-	oldFlag     = Flag{"\U0001F5D1\uFE0F", "Deprecated"}  // 🗑️
-	todoFlag    = Flag{"\U0001F6A7", "Contains todos"}    // 🚧
-	reviewFlag  = Flag{"\U0001F440", "Needs review"}      // 👀
-	commentFlag = Flag{"\U0001F4AC", "Contains comments"} // 💬
+	newFlag     = Flag{"\U0001F195", "New page"}           // 🆕
+	oldFlag     = Flag{"\U0001F5D1\uFE0F", "Deprecated"}   // 🗑️
+	wipFlag     = Flag{"\u2712\uFE0F", "Work in progress"} // ✒️
+	todoFlag    = Flag{"\U0001F6A7", "Contains todos"}     // 🚧
+	reviewFlag  = Flag{"\U0001F440", "Needs review"}       // 👀
+	commentFlag = Flag{"\U0001F4AC", "Contains comments"}  // 💬
 
 	// BookmarkFlag marks a page whose frontmatter says `bookmarked: true`.
 	BookmarkFlag = Flag{"\U0001F516", "Bookmarked"} // 🔖
@@ -75,6 +76,7 @@ var statusFlags = map[string]Flag{
 	"deprecated": oldFlag,
 	"obsolete":   oldFlag,
 	"old":        oldFlag,
+	"wip":        wipFlag,
 }
 
 // PageFlags returns the status flags src carries, each at most once, in the
