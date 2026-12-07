@@ -26,9 +26,9 @@ Bearbeitet die Brand-Datei in einem Texteditor: die eigene `_brand.yml` des Proj
 Die Vorschau-Stylesheets gehören zum Projekt: Es sind die `.css`- und `.scss`-Dateien in seinem Ordner `assets/styles/folio` (oder in `folio/` im Stilordner, den `assets` in der `folio.yml` nennt), denn was sie markieren, sind die Themen und Zielgruppen des Projekts. Ein Stylesheet wird dokumentweit nach dem eigenen Stylesheet der App geladen. Damit es nur die Vorschau betrifft, begrenze deine Regeln mit `.markdown-preview`, zum Beispiel `.markdown-preview h1 { color: rebeccapurple; }`.
 
 - Drücke `Save`, um es zu speichern. Ziehe an der Ecke des Editors, um ihn höher oder niedriger zu machen; die Höhe wird gemerkt.
-- Um ein weiteres Stylesheet hinzuzufügen, tippe unter `Add a stylesheet` einen Namen wie `pol.css` und drücke `Add stylesheet`. Bei mehr als einem Stylesheet wechselt ein Dropdown `Editing:` zwischen ihnen.
+- Um ein weiteres Stylesheet hinzuzufügen, tippe unter `Add a stylesheet` einen Namen wie `admin.css` und drücke `Add stylesheet`. Bei mehr als einem Stylesheet wechselt ein Dropdown `Editing:` zwischen ihnen.
 - Das aktive Stylesheet wählst du mit dem Dropdown unter der Vorschau.
-- Regeln wie `.folio.pol:before { content: "..." }` liefern auch die Symbole, die der [Seitenbaum](tree.md) für Spans zeigt.
+- Regeln wie `.folio.admin:before { content: "..." }` liefern auch die Symbole, die der [Seitenbaum](tree.md) für Spans zeigt.
 - Ein Projekt ohne Stylesheets wird mit einem eingebauten gezeigt, das der Reiter anzeigt; Speichern legt es als `custom.css` im Projekt an.
 - Eine Website aller Themen bindet `all.css` (oder `all.scss`) aus demselben Ordner ein, damit die veröffentlichte Seite die Blöcke markieren kann wie die Vorschau.
 

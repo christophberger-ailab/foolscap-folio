@@ -328,7 +328,7 @@ formats:
 
 # audiences:
 #   std: {}
-#   pol: {show: [pol], vars: {suffix: _POL}}
+#   admin: {show: [admin], vars: {suffix: _ADMIN}}
 `)
 	}
 	b.WriteString(`

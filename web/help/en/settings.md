@@ -26,9 +26,9 @@ Edits the brand file in a text editor: the project's own `_brand.yml`, or, if it
 The preview stylesheets belong to the project: they are the `.css` and `.scss` files in its `assets/styles/folio` folder (or `folio/` in the styles folder that `assets` in `folio.yml` names), since what they mark are the project's own topics and audiences. A stylesheet is loaded document-wide after the app's own. To affect only the preview, scope your rules with `.markdown-preview`, for example `.markdown-preview h1 { color: rebeccapurple; }`.
 
 - Press `Save` to store it. Drag the corner of the editor to make it taller or shorter; the height is remembered.
-- To add another stylesheet, type a name such as `pol.css` under `Add a stylesheet` and press `Add stylesheet`. With more than one stylesheet, an `Editing:` dropdown switches between them.
+- To add another stylesheet, type a name such as `admin.css` under `Add a stylesheet` and press `Add stylesheet`. With more than one stylesheet, an `Editing:` dropdown switches between them.
 - The active stylesheet is chosen with the dropdown below the preview.
-- Rules like `.folio.pol:before { content: "..." }` also supply the symbols the [page tree](tree.md) shows for spans.
+- Rules like `.folio.admin:before { content: "..." }` also supply the symbols the [page tree](tree.md) shows for spans.
 - A project without stylesheets is previewed in a built-in one, which the tab shows; saving it puts it into the project as `custom.css`.
 - A website of every topic links `all.css` (or `all.scss`) from the same folder, so the published site can mark the blocks as the preview does.
 

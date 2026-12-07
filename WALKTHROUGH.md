@@ -269,7 +269,7 @@ it does; the pieces to understand are:
   merged attributes, preserving an identifier the source page declared itself.
   The `headingAttrs` regexp (`markdown.go:43`) carries the trickiest comment in
   the file: the discriminator against a bracketed span at the end of a heading
-  (`## [Wartenwand]{.fw}`) is not whitespace but the preceding `]`.
+  (`## [Deployment]{.dev}`) is not whitespace but the preceding `]`.
 
 ### 4.6 Slides — `slides.go`
 
@@ -713,11 +713,11 @@ off it.
 ### 8.5.1 Tree titles — `web/spans.go`
 
 The preview marks a Quarto span by its class, with the symbol the stylesheet
-puts in front of it (`.folio.pol:before { content: "🚔" }`). The tree has no
+puts in front of it (`.folio.admin:before { content: "🛠️" }`). The tree has no
 stylesheet to lean on — its titles are text — so `spanSymbols` reads those very
 rules out of the *active* stylesheet and `flattenSpans` rewrites
-`[Polizei-]{.pol}[Feuerwehr-]{.fw}Spickzettel` into
-`🚔Polizei-🚒Feuerwehr-Spickzettel`. Reading the CSS instead of keeping a table
+`[Admin-]{.admin}[Developer-]{.dev}Cheat Sheet` into
+`🛠️Admin-💻Developer-Cheat Sheet`. Reading the CSS instead of keeping a table
 of classes is the point: a user who edits `custom.css` moves the tree with the
 preview, and there is nothing to keep in step by hand. A span whose classes no
 rule names is left as written, so nothing disappears unannounced. `load`

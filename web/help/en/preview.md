@@ -12,7 +12,7 @@ The preview is an approximation. It is drawn in the browser from your Markdown a
 - A cross-reference such as `[](#install)` shows the target's number and name, as a render does (see the [Quickstart](quickstart.md)). Click it to go to the target: the preview scrolls to it, or opens the page it is on.
 - When a format in `folio.yml` sets `numbered_headings` or `numbered_figures`, headings and figure captions show their numbers, as the website does. With `section_prefix` or `chapter_prefix`, section and chapter titles show their prefix, such as "Part 2: " or "Chapter 3: "; with `chapters_per_part`, chapters are numbered within each part, "Chapter 2.1: ". A heading or figure you have not saved yet gets its number once the page is saved.
 - A heading's attribute block, such as `{.unnumbered}`, is dropped, because it directs the render and is not part of what the heading says. Headings inside code blocks are left alone.
-- A page written for one target group is previewed inside that group's div. This applies when the file name, or a folder above it, ends in `_FW` or `_POL` (the deepest name wins). The stylesheet then tints and marks the whole page, as it does a `::: fw` or `::: pol` block. The frontmatter stays outside the div.
+- A page written for one target group is previewed inside that group's div. This applies when the file name, or a folder above it, ends in one of the target-group suffixes folio knows (the deepest name wins). The stylesheet then tints and marks the whole page, as it does a block of that group's class. The frontmatter stays outside the div.
 
 ## TODO markers
 

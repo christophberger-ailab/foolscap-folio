@@ -35,10 +35,10 @@ Ein in den Einstellungen weggelassenes Feld ist kein Fehler: Es nimmt seinen Sta
 config: #Config & {
 	recent: ["/home/me/docs/handbook"]
 	projects: "/home/me/docs/handbook": {
-		topics: ["calltaker"]
-		audiences: calltaker: ["std"]
+		topics: ["onboarding"]
+		audiences: onboarding: ["std"]
 		formats: ["web"]
-		page: "calltaker/index.md"
+		page: "onboarding/index.md"
 	}
 	preview: css: "custom.css"
 	editor: command: "code {root} --goto {file}"

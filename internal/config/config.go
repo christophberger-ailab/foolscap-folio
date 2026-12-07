@@ -6,16 +6,16 @@
 // format is a website. Everything in the file only
 // states what differs from those defaults:
 //
-//	title: Handbuch Leitstelle
+//	title: IT-Handbuch
 //	lang: de
 //	formats:
 //	  web:     {type: html}
 //	  handout: {type: [docx, pdf], toc: true, template: assets/templates/Template.docx, show: [explanation]}
 //	audiences:
 //	  std: {}
-//	  pol: {show: [pol], vars: {suffix: _POL}}
+//	  admin: {show: [admin], vars: {suffix: _ADMIN}}
 //	topics:
-//	  calltaker: {cover: "assets/covers/calltaker{suffix}.png"}
+//	  onboarding: {cover: "assets/covers/onboarding{suffix}.png"}
 //	  sysadmin:  {folder: systemadministration, audiences: [std]}
 //	web:
 //	  baseurl: localhost
@@ -706,7 +706,7 @@ func (s Selection) Excludes(name string) bool {
 //
 // A class is conditional when a format's show list names it (a format
 // class, such as explanation), or when an audience's show list names it
-// or it is an audience's name (an audience class, such as pol). Content
+// or it is an audience's name (an audience class, such as admin). Content
 // with format classes is kept when the selected format shows one of them;
 // content with audience classes is kept when the selected audience shows
 // one of them. Both conditions apply to content that carries both kinds.

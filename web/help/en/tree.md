@@ -10,7 +10,7 @@ A page's title is taken from, in this order:
 - the text of its first Markdown heading,
 - a title made from its file name.
 
-A heading's own attribute block, such as `{.unnumbered}`, is dropped from the title. A Quarto span such as `[Polizei-]{.pol}` is shown as the symbol its class carries in the active [custom preview stylesheet](preview.md), followed by the span's text. Spans whose class has no symbol are shown as written.
+A heading's own attribute block, such as `{.unnumbered}`, is dropped from the title. A Quarto span such as `[Admin-]{.admin}` is shown as the symbol its class carries in the active [custom preview stylesheet](preview.md), followed by the span's text. Spans whose class has no symbol are shown as written.
 
 ## Numbering
 
