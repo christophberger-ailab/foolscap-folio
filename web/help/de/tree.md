@@ -10,7 +10,7 @@ Der Titel einer Seite stammt in dieser Reihenfolge aus:
 - dem Text ihrer ersten Markdown-Überschrift,
 - einem aus dem Dateinamen gebildeten Titel.
 
-Der Attributblock einer Überschrift, etwa `{.unnumbered}`, wird aus dem Titel weggelassen. Ein Quarto-Span wie `[Polizei-]{.pol}` wird als das Symbol angezeigt, das seine Klasse im aktiven [eigenen Vorschau-Stylesheet](preview.md) trägt, gefolgt vom Text des Spans. Spans, deren Klasse kein Symbol hat, werden so angezeigt, wie sie geschrieben sind.
+Der Attributblock einer Überschrift, etwa `{.unnumbered}`, wird aus dem Titel weggelassen. Ein Quarto-Span wie `[Admin-]{.admin}` wird als das Symbol angezeigt, das seine Klasse im aktiven [eigenen Vorschau-Stylesheet](preview.md) trägt, gefolgt vom Text des Spans. Spans, deren Klasse kein Symbol hat, werden so angezeigt, wie sie geschrieben sind.
 
 ## Nummerierung
 

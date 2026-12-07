@@ -50,14 +50,14 @@ order: 2
 Ein umzäunter Block oder ein Span in eckigen Klammern mit einer Klasse bleibt nur in den Formaten und Zielgruppen erhalten, die die Klasse zeigen:
 
 ```markdown
-::: pol
-Nur für die Zielgruppe `pol`.
+::: admin
+Nur für die Zielgruppe `admin`.
 :::
 
-Die Feuerwehr [(nur Feuerwehr)]{.fw} trifft zuerst ein.
+Probiere es in der API-Konsole aus [(nur Entwickler)]{.dev}.
 
 - Punkt 1
-[- Punkt 2 nur für POL]{.pol}
+[- Punkt 2 nur für Admins]{.admin}
 - Punkt 3
 ```
 

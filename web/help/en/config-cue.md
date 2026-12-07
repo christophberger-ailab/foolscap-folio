@@ -35,10 +35,10 @@ A field left out of the settings is not an error: it takes its default, and a li
 config: #Config & {
 	recent: ["/home/me/docs/handbook"]
 	projects: "/home/me/docs/handbook": {
-		topics: ["calltaker"]
-		audiences: calltaker: ["std"]
+		topics: ["onboarding"]
+		audiences: onboarding: ["std"]
 		formats: ["web"]
-		page: "calltaker/index.md"
+		page: "onboarding/index.md"
 	}
 	preview: css: "custom.css"
 	editor: command: "code {root} --goto {file}"

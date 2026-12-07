@@ -50,14 +50,14 @@ order: 2
 A fenced block or a bracketed span with a class is kept only by the formats and audiences that show the class:
 
 ```markdown
-::: pol
-Only for the `pol` audience.
+::: admin
+Only for the `admin` audience.
 :::
 
-Fire engines [(Feuerwehr only)]{.fw} arrive first.
+Try it in the API console [(developers only)]{.dev}.
 
 - Item 1
-[- Item 2 is only for POL]{.pol}
+[- Item 2 is only for admins]{.admin}
 - Item 3
 ```
 

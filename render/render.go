@@ -3,9 +3,9 @@
 // Spec: spec-render.yaml.
 //
 //	qm render                          -> every combination the project declares
-//	qm render calltaker dispatcher     -> those two topics, all their formats
+//	qm render onboarding operations     -> those two topics, all their formats
 //	qm render --format handout         -> handouts only
-//	qm render --audience pol --clean   -> the Polizei variants, from scratch
+//	qm render --audience admin --clean -> the admin variants, from scratch
 //
 // The matrix is the one folio.yml declares (see internal/config); every
 // combination is built by qm itself, without Quarto or Pandoc (see

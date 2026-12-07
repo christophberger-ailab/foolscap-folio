@@ -74,8 +74,8 @@ refusal to silently discard unsupported document content. (An integration test
 that ran a real `quarto render` through the hooks existed while Quarto was
 part of the pipeline; it went with the hooks.)
 
-Training project checks: Einführung handout/handbook and Calltaker FW/POL
-handouts rendered successfully. PDF cover/body samples were rasterized with
+Training project checks: an introductory handout/handbook and a topic's handouts
+for two audiences rendered successfully. PDF cover/body samples were rasterized with
 Poppler and visually inspected; the DOCX passed XML/ZIP tests and a Pandoc
 read-back. Visual DOCX verification remains outstanding: the locally extracted
 LibreOffice build could not start in the test environment. The sysadmin render
@@ -97,20 +97,19 @@ because the behaviours it found are the ones the Go writers imitate.
 Why this is safe to rely on. The renderer was checked against Quarto's output
 for the same selections:
 
-- **DOCX** — for 9 selections (calltaker, dispatcher, Einführung,
-  Führungskräfte, Spickzettel, Fachadmin and Auswertung; handouts and
-  handbooks; both agencies; the largest with 182 tables and 265 images) every
+- **DOCX** — for 9 selections (seven topics of a real training project;
+  handouts and handbooks; both audiences; the largest with 182 tables and 265 images) every
   part of the package is identical to Quarto's: `document.xml`, styles,
   numbering, settings, footer, fonts and media. What was ignored is cosmetic:
   XML whitespace, a duplicated `tblLook` element Quarto writes, the timestamps
   and custom properties, and the trailing space Quarto leaves in a title whose
   audience label is empty.
 - **PDF** — laid out by the same Go code from the same document. For the
-  calltaker handout the captured document is identical to Quarto's, and the
+  first topic's handout the captured document is identical to Quarto's, and the
   page counts of four large PDFs match Quarto's exactly.
-- **PPTX** — three decks (calltaker, dispatcher dark, sysadmin): slides,
+- **PPTX** — three decks (two topic decks, one of them dark, and the sysadmin deck): slides,
   notes and media match; every part is identical except one link in the
-  calltaker deck that Quarto rewrites relative to `_build/`.
+  first topic's deck that Quarto rewrites relative to `_build/`.
 
 What the comparison turned up, and the renderer therefore does as Quarto does:
 
@@ -136,4 +135,4 @@ is rejected.
 One defect of the *generated decks* shows in both renderers and is left as it
 is: `folio` writes an HTML comment before a deck's front matter, so Pandoc does
 not read the front matter, and the deck gets a slide titled
-`title: 'Calltaker Polizei'` after its real title slide.
+`title: '<Topic> <Audience>'` after its real title slide.

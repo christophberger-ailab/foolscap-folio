@@ -8,7 +8,7 @@
 - **Syntax.** Die Datei ist YAML. Blockstil und Flussstil (`{key: value}`, `[a, b]`) lassen sich frei mischen.
 - **Prüfung.** Ein unbekannter Schlüssel, ein Wert der falschen Art, ein Ausgabetyp, den folio nicht schreiben kann, und ein Name, der sich auf ein nicht definiertes Format, eine nicht definierte Zielgruppe oder ein nicht definiertes Thema bezieht, sind Fehler und werden mit Datei und Zeile gemeldet. folio weigert sich, mit einer fehlerhaften Datei zu rendern, statt zu raten.
 - **Reihenfolge.** Formate, Zielgruppen, Themen und Publish-Ziele sind Maps, bei denen die Reihenfolge zählt: In dieser Reihenfolge listet `folio web` sie auf, und in dieser Reihenfolge führt ein Rendern sie aus.
-- **Leere Einträge.** Ein Map-Eintrag darf leer sein (`std:` oder `std: {}`). Eine einfache Liste von Namen (`audiences: [std, pol]`) ist dasselbe wie eine Map leerer Einträge.
+- **Leere Einträge.** Ein Map-Eintrag darf leer sein (`std:` oder `std: {}`). Eine einfache Liste von Namen (`audiences: [std, admin]`) ist dasselbe wie eine Map leerer Einträge.
 
 ### Ohne folio.yml
 
@@ -34,12 +34,12 @@ web:
 ## Beispiel
 
 ```yaml
-title: Handbuch Leitstelle
+title: IT-Handbuch
 lang: de
 footer: "{title} · {date}"
 ignore: ["_*", ".*"]
 vars:
-  product: Leitstelle 3
+  product: Platform 3
 
 formats:
   web:     {type: html, show: [explanation], numbered_figures: true}
@@ -47,10 +47,10 @@ formats:
 
 audiences:
   std: {}
-  pol: {title: Polizei, show: [pol], vars: {suffix: _POL}}
+  admin: {title: Admins, show: [admin], vars: {suffix: _ADMIN}}
 
 topics:
-  calltaker: {cover: "assets/covers/calltaker{suffix}.png"}
+  onboarding: {cover: "assets/covers/onboarding{suffix}.png"}
   sysadmin:  {folder: systemadministration, audiences: [std]}
 
 web:
@@ -116,7 +116,7 @@ Jeder Eintrag von `audiences` ist eine Zielgruppe, benannt mit einem Namen deine
 | `show` | Liste von Klassen | keine | Die bedingten Klassen, die diese Zielgruppe behält, außer ihrem eigenen Namen. |
 | `vars` | Map von Texten | keine | Variablen dieser Zielgruppe. |
 
-Die Variable `audience-template` hat eine besondere Bedeutung: Ein Ordner oder eine Seite, deren Name (ohne Endung) auf das `audience-template` einer anderen Zielgruppe endet, ohne Beachtung der Groß- und Kleinschreibung, wird in einem Rendern für diese Zielgruppe ausgelassen. Mit `pol: {vars: {audience-template: _POL}}` erscheint die Seite `chapter1_POL.md` nur in Renders für `pol`.
+Die Variable `audience-template` hat eine besondere Bedeutung: Ein Ordner oder eine Seite, deren Name (ohne Endung) auf das `audience-template` einer anderen Zielgruppe endet, ohne Beachtung der Groß- und Kleinschreibung, wird in einem Rendern für diese Zielgruppe ausgelassen. Mit `admin: {vars: {audience-template: _ADMIN}}` erscheint die Seite `chapter1_ADMIN.md` nur in Renders für `admin`.
 
 ## topics
 
