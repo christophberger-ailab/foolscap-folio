@@ -191,13 +191,15 @@ func TestPreviewSpanColor(t *testing.T) {
 	src := "assets/static/preview.js"
 	script := "var divClass = 'folio';\nvar attrToken = /([^\\s=]+)=(?:\"([^\"]*)\"|'([^']*)'|(\\S*))|(\\S+)/g;\n" +
 		jsFunc(t, src, "escapeHTML") + jsFunc(t, src, "parseAttrs") + jsFunc(t, src, "attrsToHTML") + `
-for (const a of ["{color=#d81a1a}", "{.x color=Crimson}", "{color=#f00}", "{color=\"red;background:red\"}", "{color=#12345}"]) {
+for (const a of ["{color=#d81a1a}", "{.x color=Crimson}", "{color=#f00}", "{color=\"red;background:red\"}", "{color=#12345}", "{foreground-color=red background-color=#ffd}", "{background-color=url(x)}"]) {
   console.log(attrsToHTML(a));
 }`
 	want := ` class="folio" style="color:#d81a1a"
  class="folio x" style="color:Crimson"
  class="folio" style="color:#f00"
  class="folio"
+ class="folio"
+ class="folio" style="color:red;background-color:#ffd"
  class="folio"
 `
 	if got := runNode(t, script); got != want {

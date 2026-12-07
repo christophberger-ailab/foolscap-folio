@@ -65,8 +65,9 @@ type Run struct {
 	Role string
 	// Mark highlights the text: a draft's commented passage or todo.
 	Mark bool
-	// Color, if set, is a span's text color as rrggbb.
-	Color string
+	// Color and Background, if set, are a span's text and background
+	// colors as rrggbb.
+	Color, Background string
 	// Note, if set, is a draft's comment, a run of its own, set in the
 	// margin level with the line it ends on.
 	Note string

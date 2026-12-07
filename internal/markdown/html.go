@@ -43,9 +43,9 @@ func writeAttrs(w util.BufWriter, a Attrs, extraClasses ...string) {
 		case "style":
 			style = append(style, kv[1])
 			continue
-		case "color":
+		case "color", "foreground-color", "background-color":
 			if c, ok := hexColor(kv[1]); ok {
-				style = append(style, "color:#"+c)
+				style = append(style, strings.TrimPrefix(k, "foreground-")+":#"+c)
 				continue
 			}
 		}

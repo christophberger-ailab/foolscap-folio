@@ -582,8 +582,12 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 				}
 				continue
 			}
-			if s.Mark {
-				w.p.SetFillColor(markColor[0], markColor[1], markColor[2])
+			if s.Mark || s.Background != "" {
+				c := markColor
+				if !s.Mark {
+					c = parse(s.Background, markColor)
+				}
+				w.p.SetFillColor(c[0], c[1], c[2])
 				w.p.RectFromUpperLeftWithStyle(x, y-1, s.width, size*1.25, "F")
 			}
 			if s.Image != "" {

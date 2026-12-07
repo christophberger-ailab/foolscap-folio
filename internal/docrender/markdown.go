@@ -312,6 +312,9 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 			if col, ok := x.Attrs.Color(); ok {
 				r.Color = col
 			}
+			if bg, ok := x.Attrs.Background(); ok {
+				r.Background = bg
+			}
 			descend = true
 		case *east.FootnoteLink:
 			r.Text = fmt.Sprintf("[%d]", x.Index)

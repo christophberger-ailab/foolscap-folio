@@ -89,9 +89,10 @@ A heading without an identifier of its own has its text as the key, in lower cas
 
 ```markdown
 A [warning]{color=#d81a1a} and a [hint]{color=seagreen}.
+A [marked passage]{background-color=yellow}, [white on navy]{foreground-color=white background-color=navy}.
 ```
 
-A span's `color` is `#rgb`, `#rrggbb` or a web color name such as `crimson`. It colors the text on the website, in the DOCX and the PDF, and in the preview; a link in it keeps the link color.
+A span's `color` (or `foreground-color`, the same) and `background-color` are `#rgb`, `#rrggbb` or a web color name such as `crimson`. They color the text and the area behind it on the website, in the DOCX and the PDF, and in the preview; a link in the span keeps the link color.
 
 ### Image size
 
