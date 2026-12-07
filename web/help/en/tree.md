@@ -28,6 +28,7 @@ A page can carry status marks after its title:
 
 - 🆕 new: `status: new` in the frontmatter. New pages start with it.
 - 🗑️ deprecated: `status: deprecated`, `obsolete`, or `old`.
+- ✒️ work in progress: `status: wip`.
 - 🚧 to do: the text `==TODO==` anywhere in the page, even inside an HTML comment.
 - 👀 to review: `review:` in the frontmatter, set to what should be reviewed. The mark's tooltip reads "Review: " followed by that text. `review: true` marks the page without saying what to review.
 - 💬 commented: the page holds at least one comment (see the editor's help). A comment marker inside code does not count.
