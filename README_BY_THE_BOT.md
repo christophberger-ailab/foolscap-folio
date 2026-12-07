@@ -252,7 +252,7 @@ update: {
 
 ### Settings
 
-Everything the UI remembers between runs lives in one file, `<user config dir>/folio/config.cue`: the projects opened before, the render selection and last open page per project, which preview stylesheet is active, the copyediting setup, the external editors' command lines, and where to look for updates, and the `strings` (per language) that prefix section and chapter titles. The preview stylesheets themselves belong to the project, in `assets/styles/folio/` (the `folio/` folder of the project's `styles` folder; see `assets` in folio.yml): they mark the project's own topics and audiences, and a website of every topic links `all.css` (or `all.scss`) from there. A settings directory from before the rename, `<user config dir>/qm/`, is moved to `folio/` on the first start.
+Everything the UI remembers between runs lives in one file, `<user config dir>/folio/config.cue`: the projects opened before, the render selection and last open page per project, which preview stylesheet is active, the copyediting setup, the external editors' command lines, and where to look for updates, and the `strings` (per language) that prefix section and chapter titles. The preview stylesheets themselves belong to the project, in `assets/styles/folio/` (the `folio/` folder of the project's `styles` folder; see `assets` in folio.yml): they mark the project's own topics and audiences, and a website of every topic links `all.css` (or `all.scss`) from there. A settings directory from before the rename, `<user config dir>/qm/`, is moved to `folio/` on the first start. Every setting is described in [docs/config-cue.md](docs/config-cue.md).
 
 The file is CUE because it carries its own schema. The definitions are written into it above the settings, so the file says what belongs in it and in what shape, and every read is checked against them:
 
@@ -276,7 +276,7 @@ The file is created with the defaults on first run. Settings from the JSON files
 
 ## folio.yml
 
-One file in the project root, `folio.yml`, configures everything: the output formats, the audiences, the topics. A project that still has the `qm.yml` of earlier versions is read from it until you rename it; when both are there, `folio.yml` wins. Unknown keys are errors. Maps keep the order they are written in, and that order is the order of the render matrix and of the web UI's panel.
+One file in the project root, `folio.yml`, configures everything: the output formats, the audiences, the topics. A project that still has the `qm.yml` of earlier versions is read from it until you rename it; when both are there, `folio.yml` wins. Unknown keys are errors. Maps keep the order they are written in, and that order is the order of the render matrix and of the web UI's panel. The complete reference of every key is [docs/folio-yml.md](docs/folio-yml.md).
 
 The file may also be named `_folio.yml`, `folio.yaml` or `_folio.yaml`.
 

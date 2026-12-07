@@ -19,4 +19,6 @@ Alles läuft auf deinem eigenen Rechner. Der Seitenbaum und der Editor arbeiten 
 - [Der Git-Bereich](git.md): stagen, committen, pushen, synchronisieren und Diffs lesen.
 - [Dateien in anderen Editoren öffnen](external-editor.md): das Projekt oder ein Bild an ein anderes Programm übergeben.
 - [Konfigurationsseiten und Einstellungsdatei](settings.md): wo deine Einstellungen liegen und wie du sie bearbeitest.
+- [Referenz: folio.yml](folio-yml.md): alle Schlüssel der `folio.yml` eines Projekts, ihre Syntax und Standardwerte.
+- [Referenz: config.cue](config-cue.md): alle Einstellungen von folios eigener Einstellungsdatei.
 - [Die folio-Kommandozeile im Überblick](commands.md): die übrigen Befehle von `folio`.
