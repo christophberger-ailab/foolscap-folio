@@ -1,11 +1,15 @@
 package docrender
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 )
 
 // Quarto 1.8's DOCX callout markup (src/resources/filters/quarto-post/docx.lua).
@@ -141,5 +145,37 @@ func TestCalloutPDF(t *testing.T) {
 	}
 	if err := PDF(out, &Document{Blocks: nodes}, Options{}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Issue #239: a callout's color is its border, its background-color the
+// title's fill, or the body's without a title, drawn multiplied over it.
+func TestCalloutColorsFromMarkdown(t *testing.T) {
+	d := markdown.Parse([]byte("::: {.callout-note title=T color=red background-color=gold}\nA\n:::\n\n::: {.callout background-color=#ffd}\nB\n:::\n"))
+	d.Prepare(markdown.Options{})
+	bb, err := FromMarkdown(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bb) != 2 || bb[0].Callout == nil || bb[1].Callout == nil {
+		t.Fatalf("blocks %+v", bb)
+	}
+	a, b := bb[0].Callout, bb[1].Callout
+	if a.Border != [3]uint8{0xff, 0, 0} || a.Fill != [3]uint8{0xff, 0xd7, 0} || !a.HasFill {
+		t.Errorf("titled callout %v %v %v", a.Border, a.Fill, a.HasFill)
+	}
+	if b.Border != [3]uint8{0x90, 0x90, 0x90} || b.Fill != [3]uint8{0xff, 0xff, 0xdd} || !b.HasFill || len(b.Title) != 0 {
+		t.Errorf("untitled callout %v %v %v", b.Border, b.Fill, b.HasFill)
+	}
+	out := filepath.Join(t.TempDir(), "c.pdf")
+	if err := PDFMarkdown(context.Background(), out, d, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	pdf, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(pdf, []byte("/Multiply")) {
+		t.Error("the untitled callout's body is not shaded")
 	}
 }

@@ -230,9 +230,21 @@ func tint(hex string, keep float64) string {
 
 // callout writes a callout as a one-column table: an optional title row in a
 // light tint of the type colour, and the body row. The left border is thick
-// and in the type colour.
+// and in the type colour. The callout's color and background-color, if it
+// has them, take the place of the type colour and of the title row's fill,
+// or shade the body row of a callout without a title (issue #239).
 func (w *writer) callout(n *markdown.Div, cal markdown.Callout, c ctx) {
 	color := calloutColors[cal.Type]
+	if col, ok := n.Attrs.Color(); ok {
+		color = strings.ToUpper(col)
+	}
+	fill := tint(color, 0.15)
+	bg, hasBG := n.Attrs.Background()
+	if hasBG {
+		fill = strings.ToUpper(bg)
+	}
+	shd := func(fill string) string { return `<w:shd w:val="clear" w:color="auto" w:fill="` + fill + `"/>` }
+	bodyShd := ""
 	width := w.room(c)
 	borders := func(extra string) string {
 		return `<w:tcBorders>` + border("top", "single", 4, thinGray) + border("left", "single", 24, color) +
@@ -259,14 +271,16 @@ func (w *writer) callout(n *markdown.Div, cal markdown.Callout, c ctx) {
 		title := w.run(runProps{bold: true}, cal.Title)
 		pp := pPr{keepNext: true, spacing: true, before: 40, after: 40}
 		fmt.Fprintf(&b, `<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>%s</w:tcPr><w:p>%s%s</w:p></w:tc></w:tr>`,
-			width, borders(`<w:shd w:val="clear" w:color="auto" w:fill="`+tint(color, 0.15)+`"/>`), pp.String(), title)
+			width, borders(shd(fill)), pp.String(), title)
+	} else if hasBG {
+		bodyShd = shd(fill)
 	}
 	body := w.capture(func() { w.blocks(n, cc) })
 	if body == "" {
 		body = `<w:p/>`
 	}
 	fmt.Fprintf(&b, `<w:tr><w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>%s</w:tcPr>%s</w:tc></w:tr></w:tbl>`,
-		width, borders(""), body)
+		width, borders(bodyShd), body)
 
 	w.out.WriteString(w.lead)
 	w.lead = ""

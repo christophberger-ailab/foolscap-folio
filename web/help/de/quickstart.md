@@ -71,7 +71,7 @@ Eine Klasse, die kein Format und keine Zielgruppe in `folio.yml` unter `show:` a
 :::
 ```
 
-Die Typen sind `note`, `tip`, `warning`, `important` und `caution`. `collapse="true"` klappt den Callout unter seinen Titel zusammen, `appearance="simple"` lässt die Schattierung weg, `icon=false` das Symbol.
+Die Typen sind `note`, `tip`, `warning`, `important` und `caution`. `collapse="true"` klappt den Callout unter seinen Titel zusammen, `appearance="simple"` lässt die Schattierung weg, `icon=false` das Symbol. `color` (oder `foreground-color`) färbt den Rahmen des Callouts, `background-color` den Grund seines Titels, bei einem Callout ohne Titel den seines Texts: `::: {.callout background-color=gold}`.
 
 ### Querverweise
 

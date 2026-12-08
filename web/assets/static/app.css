@@ -2620,9 +2620,13 @@ mark.folio-todo-hidden {
    title on the type's shaded color, and the body below it. The colors are
    Quarto's own, the ones the native PDF draws with; the icons are the
    Bootstrap Icons Quarto shows (MIT licensed). */
+/* A callout's color and background-color set --callout-color and
+   --callout-bg on it (issue #239); a callout inside one does not take its
+   background. */
 .markdown-preview .callout {
   --callout-color: #909090;
   --callout-header: #f0f0f0;
+  --callout-bg: initial;
   margin: 1.25em 0;
   padding: 0;
   border: 1px solid var(--callout-color);
@@ -2676,11 +2680,16 @@ mark.folio-todo-hidden {
   padding: 0.35rem 0.7rem;
   font-weight: 600;
   font-size: 0.95em;
+  background: var(--callout-bg);
 }
 
 .markdown-preview .callout-style-default > .callout-header,
 .markdown-preview .callout-style-default > .callout-fold > .callout-header {
-  background: var(--callout-header);
+  background: var(--callout-bg, var(--callout-header));
+}
+
+.markdown-preview .callout:not(.callout-titled) > .callout-body {
+  background: var(--callout-bg);
 }
 
 .markdown-preview .callout-style-default > .callout-header + .callout-body,

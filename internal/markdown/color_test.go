@@ -72,3 +72,20 @@ func TestSpanForegroundAndBackgroundHTML(t *testing.T) {
 		}
 	}
 }
+
+// Issue #239: a callout's color (or foreground-color) colors its frame and
+// its background-color the title's background, or the body's without a
+// title; the website's CSS reads them as --callout and --callout-bg.
+func TestCalloutColorHTML(t *testing.T) {
+	got := render(t, ":::: callout background-color=gold\nNur im Leitstellen-Workspace verfügbar\n::::\n\n"+
+		"::: {.callout-note foreground-color=navy background-color=nocolor}\nB\n:::\n\n::: callout-tip\nC\n:::\n", Options{})
+	for _, want := range []string{
+		`<div class="callout" style="--callout-bg:#ffd700">`,
+		`<div class="callout callout-note" style="--callout:#000080">`,
+		`<div class="callout callout-tip">`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in\n%s", want, got)
+		}
+	}
+}

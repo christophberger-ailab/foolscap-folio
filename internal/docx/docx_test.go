@@ -948,3 +948,11 @@ func TestSpanBackgroundColor(t *testing.T) {
 		t.Errorf("%d shaded runs, want 1", n)
 	}
 }
+
+// Issue #239: a callout's color is its left bar's, its background-color the
+// title row's fill, or the body's without a title.
+func TestCalloutColors(t *testing.T) {
+	doc := build(t, "::: {.callout-note title=T color=red background-color=gold}\nA\n:::\n\n::: {.callout background-color=#ffd}\nB\n:::\n", Options{})["word/document.xml"]
+	has(t, doc, border("left", "single", 24, "FF0000"), `w:fill="FFD700"`, `w:fill="FFFFDD"`)
+	lacks(t, doc, `w:color="0D6EFD"`)
+}

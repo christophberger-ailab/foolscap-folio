@@ -535,3 +535,23 @@ func TestSidebarDrawerScrolls(t *testing.T) {
 	drawer, _, _ = strings.Cut(drawer, "}")
 	has(t, "drawer", drawer, "position: fixed;", "overflow-y: auto;")
 }
+
+// Issue #239: the website draws a callout's frame in --callout and its
+// title's background, or its body's without a title, in --callout-bg, which
+// a callout's color and background-color set; a callout inside another
+// does not take the outer one's background.
+func TestCalloutColorCSS(t *testing.T) {
+	css, err := assetFS.ReadFile("assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"--callout-bg: initial;",
+		"background: var(--callout-bg, color-mix(in srgb, var(--callout) 12%, var(--bg)));",
+		".callout:not(:has(> .callout-title)) > .callout-body {\n  padding-top: 0.9em;\n  background: var(--callout-bg);",
+	} {
+		if !strings.Contains(string(css), want) {
+			t.Errorf("style.css lacks %q", want)
+		}
+	}
+}

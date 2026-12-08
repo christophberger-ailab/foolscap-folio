@@ -71,7 +71,7 @@ A class that no format or audience lists under `show:` in `folio.yml` is a plain
 :::
 ```
 
-The types are `note`, `tip`, `warning`, `important` and `caution`. `collapse="true"` folds the callout under its title, `appearance="simple"` drops the shading, `icon=false` the icon.
+The types are `note`, `tip`, `warning`, `important` and `caution`. `collapse="true"` folds the callout under its title, `appearance="simple"` drops the shading, `icon=false` the icon. `color` (or `foreground-color`) colors the callout's frame, `background-color` its title's background, or its text's for a callout without a title: `::: {.callout background-color=gold}`.
 
 ### Cross-references
 
