@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"fmt"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -381,21 +382,24 @@ func (w *writer) finishParts(p *pkg) {
 }
 
 // defaultFooter finds the relationship id of a section's default footer;
-// defaultHeader that of its default header, and evenHeader tells whether it
-// has one for even pages.
+// defaultHeader that of its default header, and evenHeader and evenFooter
+// tell whether it has one for even pages. pageField finds a page number
+// field, simple or complex.
 var (
 	defaultFooter = regexp.MustCompile(`<w:footerReference\b[^>]*w:type="default"[^>]*r:id="([^"]+)"|<w:footerReference\b[^>]*r:id="([^"]+)"[^>]*w:type="default"`)
 	defaultHeader = regexp.MustCompile(`<w:headerReference\b[^>]*w:type="default"[^>]*r:id="([^"]+)"|<w:headerReference\b[^>]*r:id="([^"]+)"[^>]*w:type="default"`)
 	evenHeader    = regexp.MustCompile(`<w:headerReference\b[^>]*w:type="even"`)
+	evenFooter    = regexp.MustCompile(`<w:footerReference\b[^>]*w:type="even"`)
+	pageField     = regexp.MustCompile(`(?:w:instr="|<w:instrText\b[^>]*>)\s*PAGE\b`)
 )
 
 // footer returns the section properties sect with the page footer f, which
-// may be nil, and the page number. A default footer of the template's
-// keeps its content and gets f below it, and the page number is the
-// template's to show. Otherwise folio writes footers of its own: f
-// centered, the page number at the outer edge, on the right of odd pages
-// and on the left of even ones. Links are text, as in footnotes: the parts
-// have no relationships of their own.
+// may be nil, and the page number at the outer edge: on the right of odd
+// pages and on the left of even ones. f is centered. A default footer of
+// the template's keeps its content and gets f below it; if it shows no
+// page number, it gets folio's, and even pages a copy of it with theirs,
+// unless the template has an even footer of its own (issue #241). Links
+// are text, as in footnotes: the parts have no relationships of their own.
 func (w *writer) footer(p *pkg, f *markdown.Document, sect string) string {
 	// A style of folio's own: a template's or the base document's Footer
 	// style need not center (issue #224), but a template may define this
@@ -404,6 +408,10 @@ func (w *writer) footer(p *pkg, f *markdown.Document, sect string) string {
 	style := w.styles.need("paragraph", "FolioFooter", `<w:basedOn w:val="`+base+`"/>`+
 		`<w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>`,
 		"Folio Footer")
+	number := func(jc string) string {
+		return `<w:p><w:pPr><w:pStyle w:val="` + style + `"/><w:jc w:val="` + jc + `"/></w:pPr>` +
+			`<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>`
+	}
 	body := ""
 	if f != nil {
 		src := w.src
@@ -411,24 +419,35 @@ func (w *writer) footer(p *pkg, f *markdown.Document, sect string) string {
 		body = w.capture(func() { w.blocks(f.Root, ctx{style: style, note: true}) })
 		w.src = src
 	}
-	if m := defaultFooter.FindStringSubmatch(sect); m != nil {
-		if part := relByID(p, m[1]+m[2]); body != "" && part != "" && bytes.Contains(p.get(part), []byte("</w:ftr>")) {
-			p.set(part, []byte(insertBefore(string(p.get(part)), "</w:ftr>", body)))
-		}
-		return sect
-	}
+	ftr := xmlDecl + `<w:ftr xmlns:w="` + nsW + `" xmlns:r="` + nsR + `"></w:ftr>`
 	refs := ""
-	for _, pg := range []struct{ typ, id, name, jc string }{
-		{"default", "rIdQmFooter", "folio-footer.xml", "right"},
-		{"even", "rIdQmFooterEven", "folio-footer-even.xml", "left"},
-	} {
-		number := `<w:p><w:pPr><w:pStyle w:val="` + style + `"/><w:jc w:val="` + pg.jc + `"/></w:pPr>` +
-			`<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>`
-		p.set("word/"+pg.name, []byte(xmlDecl+`<w:ftr xmlns:w="`+nsW+`" xmlns:r="`+nsR+`">`+body+number+`</w:ftr>`))
-		ensureContentType(p, "/word/"+pg.name, "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", true)
-		w.rels = append(w.rels, relationship{pg.id, relBase + "footer", pg.name})
-		refs += `<w:footerReference w:type="` + pg.typ + `" r:id="` + pg.id + `"/>`
+	add := func(typ, id, name, x string) {
+		p.set("word/"+name, []byte(x))
+		ensureContentType(p, "/word/"+name, "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml", true)
+		w.rels = append(w.rels, relationship{id, relBase + "footer", name})
+		refs += `<w:footerReference w:type="` + typ + `" r:id="` + id + `"/>`
 	}
+	if m := defaultFooter.FindStringSubmatch(sect); m != nil {
+		part := relByID(p, m[1]+m[2])
+		if part == "" || !bytes.Contains(p.get(part), []byte("</w:ftr>")) {
+			return sect
+		}
+		ftr = insertBefore(string(p.get(part)), "</w:ftr>", body)
+		if pageField.MatchString(ftr) || evenFooter.MatchString(sect) {
+			p.set(part, []byte(ftr))
+			return sect
+		}
+		p.set(part, []byte(insertBefore(ftr, "</w:ftr>", number("right"))))
+		// The copy for even pages refers to what the template's footer does.
+		dir, file := path.Split(part)
+		if rels := p.get(dir + "_rels/" + file + ".rels"); rels != nil {
+			p.set("word/_rels/folio-footer-even.xml.rels", rels)
+		}
+	} else {
+		ftr = insertBefore(ftr, "</w:ftr>", body)
+		add("default", "rIdQmFooter", "folio-footer.xml", insertBefore(ftr, "</w:ftr>", number("right")))
+	}
+	add("even", "rIdQmFooterEven", "folio-footer-even.xml", insertBefore(ftr, "</w:ftr>", number("left")))
 	// Even pages have headers of their own now: the template's default
 	// header serves them too.
 	if m := defaultHeader.FindStringSubmatch(sect); m != nil && !evenHeader.MatchString(sect) {

@@ -842,6 +842,42 @@ func TestFooterPageNumbers(t *testing.T) {
 	has(t, p["word/styles.xml"], `w:styleId="FolioFooter"`, `<w:jc w:val="center"/>`)
 }
 
+// A template's own footer without a page number gets folio's at the outer
+// edge; even pages get a copy of the template's footer for it (issue #241).
+func TestTemplateFooterGetsPageNumbers(t *testing.T) {
+	footer := markdown.Parse([]byte("Version dev"))
+	footer.Prepare(markdown.Options{})
+	p := build(t, "Text.\n", Options{Template: makeTemplateWithFooter(t, "TEMPLATE-FOOTER"), Footer: footer})
+	m := defaultFooter.FindStringSubmatch(p["word/document.xml"])
+	if m == nil {
+		t.Fatalf("no default footer:\n%s", p["word/document.xml"])
+	}
+	var def string
+	for name, part := range p {
+		if strings.HasPrefix(name, "word/footer") && strings.Contains(part, "TEMPLATE-FOOTER") {
+			def = part
+		}
+	}
+	has(t, p["word/document.xml"], `<w:footerReference w:type="even" r:id="rIdQmFooterEven"/>`)
+	has(t, p["word/settings.xml"], `<w:evenAndOddHeaders/>`)
+	has(t, p["[Content_Types].xml"], `PartName="/word/folio-footer-even.xml"`)
+	for part, jc := range map[string]string{def: "right", p["word/folio-footer-even.xml"]: "left"} {
+		has(t, part, "TEMPLATE-FOOTER", `>Version dev</w:t>`, `<w:jc w:val="`+jc+`"/></w:pPr><w:fldSimple w:instr=" PAGE ">`)
+		if n := strings.Count(part, ` PAGE `); n != 1 {
+			t.Errorf("%d page numbers, want 1:\n%s", n, part)
+		}
+	}
+
+	// A template's footer with a page number of its own gets none from folio.
+	p = build(t, "Text.\n", Options{Template: makeTemplateWithFooter(t, "TEMPLATE-FOOTER"), Margins: func(b []byte) []byte {
+		return bytes.Replace(b, []byte("</w:p>"), []byte(`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \* Arabic </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`), 1)
+	}})
+	lacks(t, p["word/document.xml"], `w:type="even"`)
+	if _, ok := p["word/folio-footer-even.xml"]; ok {
+		t.Error("folio added a page number to a footer that has one")
+	}
+}
+
 // A template's header stays on even pages once they have a footer of their
 // own (issue #224).
 func TestFooterPageNumbersKeepTheHeader(t *testing.T) {
