@@ -403,6 +403,8 @@ const (
 // left bar like Quarto's, so that it is clear where the callout ends. The
 // title sits on the shaded header and stays on the page of the body's
 // first lines. A body that runs over pages keeps its sides open there.
+// Without a title, a fill shades the body: drawn after it, as only then is
+// its height known, multiplied over it so that its text stays on top.
 func (w *pdfWriter) callout(b Block) error {
 	c := b.Callout
 	left, right := w.left+float64(b.Indent)*15, w.right
@@ -455,6 +457,16 @@ func (w *pdfWriter) callout(b Block) error {
 		}
 		if page == last {
 			y1 = end
+		}
+		if c.HasFill && headerH == 0 {
+			w.p.SetFillColor(c.Fill[0], c.Fill[1], c.Fill[2])
+			if err := w.p.RectFromUpperLeftWithOpts(gopdf.DrawableRectOptions{
+				X: left, Y: y0, Rect: gopdf.Rect{W: right - left, H: y1 - y0}, PaintStyle: gopdf.FillPaintStyle,
+				// gopdf drops a transparency of alpha 1, blend mode and all.
+				Transparency: &gopdf.Transparency{Alpha: .999, BlendModeType: gopdf.Multiply},
+			}); err != nil {
+				return err
+			}
 		}
 		w.p.SetStrokeColor(c.Border[0], c.Border[1], c.Border[2])
 		w.p.SetLineWidth(.5)

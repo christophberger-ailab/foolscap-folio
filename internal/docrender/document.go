@@ -95,8 +95,9 @@ type Block struct {
 }
 
 // Callout is a Quarto callout: a box in Border with a left bar, and Title
-// on a Fill background above Body. Quarto's own per-type colors are read
-// from its DOCX markup; a simple or minimal callout has no fill or title.
+// on a Fill background above Body, or Body on it without a title (issue
+// #239). Quarto's own per-type colors are read from its DOCX markup; a
+// simple or minimal callout has no fill or title.
 type Callout struct {
 	Border, Fill [3]uint8
 	HasFill      bool

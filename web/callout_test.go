@@ -80,3 +80,34 @@ func TestThePreviewGetsTheCalloutTitlesOfTheProjectsLanguage(t *testing.T) {
 		t.Errorf("the render does not get the user's callout titles: %+v", sels)
 	}
 }
+
+// Issue #239: a callout's color and foreground-color are its frame's color
+// in the preview, its background-color the header's background, or the
+// body's without a header; a plain div keeps them as its text's colors.
+func TestPreviewCalloutColors(t *testing.T) {
+	script := `
+const fs = require("fs");
+const vm = require("vm");
+const ctx = vm.createContext({console});
+vm.runInContext(fs.readFileSync("assets/static/preview.js", "utf8"), ctx);
+for (const a of ["callout background-color=gold", '{.callout-note foreground-color=red title="T"}', "{.pol color=red background-color=url(x)}"]) {
+  console.log(vm.runInContext("divAttrs(" + JSON.stringify(a) + ")", ctx));
+}
+`
+	want := ` class="folio callout" style="--callout-bg:gold"
+ class="folio callout-note" style="--callout-color:red" data-callout-title="T"
+ class="folio pol" style="color:red"
+`
+	if got := runNode(t, script); got != want {
+		t.Errorf("divAttrs:\n%s\nwant:\n%s", got, want)
+	}
+	css, err := assets.ReadFile("assets/static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"background: var(--callout-bg, var(--callout-header));", "background: var(--callout-bg);"} {
+		if !assetContains("app.css", string(css), want) {
+			t.Errorf("app.css does not carry %q", want)
+		}
+	}
+}
