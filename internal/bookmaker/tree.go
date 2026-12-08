@@ -181,12 +181,34 @@ func prune(node *Node, err error) (*Node, error) {
 			kept = append(kept, c)
 		}
 	}
-	node.Children = kept
+	node.Children = adopt(kept)
 
 	if node.IsDir() && node.Page == nil && len(node.Children) == 0 {
 		return nil, nil
 	}
 	return node, nil
+}
+
+// adopt hands the children of each folder without an index page to the
+// sibling page of its name, which is the folder's page, as in the tree of
+// folio web: name.md and name/index.md are the same level (issue #242).
+// The page keeps its place and its output path; the folder goes.
+func adopt(nodes []*Node) []*Node {
+	pages := map[string]*Node{}
+	for _, n := range nodes {
+		if !n.IsDir() {
+			pages[n.Name] = n
+		}
+	}
+	kept := nodes[:0]
+	for _, n := range nodes {
+		if p := pages[n.Name]; n.IsDir() && n.Page == nil && p != nil {
+			p.Children = append(p.Children, n.Children...)
+			continue
+		}
+		kept = append(kept, n)
+	}
+	return kept
 }
 
 func loadDir(dir, projectRoot string, depth int, ig config.Ignore) (*Node, error) {

@@ -100,6 +100,7 @@ constraints:
       7: 'Depth 2 are the chapters: the `index.md` of the sections'' subfolders, and the other files in the topic''s subfolders. Their headings are kept as written, h1 to h6'
       8: 'At depth 3 and deeper the headings are demoted by depth minus 2 levels'
       8-1: 'A heading that would end up beyond h6 is logged as a warning and set as emphasized text: h7 bold, h8 bold italics, h9 and deeper italics'
+      9: 'A page `name.md` beside a folder `name/` without an `index.md` is that folder''s page, as in the folio web tree: the pages in the folder are one level below it, and the folder is not a node of its own. A folder with an `index.md` keeps it, and `name.md` stays a page beside it (issue #242)'
 
   MARKDOWN:
     description: Markdown is parsed in Go, not by Pandoc.

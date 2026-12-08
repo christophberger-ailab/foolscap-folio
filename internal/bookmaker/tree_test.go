@@ -225,3 +225,36 @@ func TestLoadTreeIgnore(t *testing.T) {
 		}
 	}
 }
+
+// A page beside a folder of its name and without an index page is that
+// folder's page, as in the tree of folio web: name.md and name/index.md are
+// the same level (issue #242).
+func TestLoadTreePageBesideItsFolder(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "book", "sec", "index.md"), "# Sec\n")
+	writeFile(t, filepath.Join(dir, "book", "sec", "chap.md"), "---\norder: 2\n---\n\n# Chapter\n")
+	writeFile(t, filepath.Join(dir, "book", "sec", "chap", "sub.md"), "# Sub\n")
+	writeFile(t, filepath.Join(dir, "book", "sec", "chap", "images", "x.png"), "")
+	writeFile(t, filepath.Join(dir, "book", "sec", "first.md"), "---\norder: 1\n---\n\n# First\n")
+	// A folder with an index page keeps it; the page beside it stays a page.
+	writeFile(t, filepath.Join(dir, "book", "sec", "own.md"), "---\norder: 3\n---\n\n# Own\n")
+	writeFile(t, filepath.Join(dir, "book", "sec", "own", "index.md"), "---\norder: 4\n---\n\n# Own folder\n")
+
+	root, err := LoadTree(filepath.Join(dir, "book"), dir, quarto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	root.Walk(func(n *Node) {
+		file := ""
+		if n.Page != nil {
+			file = n.Page.Rel
+		}
+		got = append(got, n.Rel+"="+file+"@"+string(rune('0'+n.Depth)))
+	})
+	want := "book=@0 book/sec=book/sec/index.md@1 book/sec/first=book/sec/first.md@2 book/sec/chap=book/sec/chap.md@2 " +
+		"book/sec/chap/sub=book/sec/chap/sub.md@3 book/sec/own=book/sec/own.md@2 book/sec/own=book/sec/own/index.md@2"
+	if s := strings.Join(got, " "); s != want {
+		t.Errorf("tree:\n got %s\nwant %s", s, want)
+	}
+}
