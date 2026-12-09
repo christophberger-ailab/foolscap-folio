@@ -96,19 +96,19 @@ func TestBuildPageSource(t *testing.T) {
 	hasNot(t, "page.html", read(t, out, "guide/page.html"), "page.md")
 }
 
-// A folder's Markdown under the folder's name does not replace that of a
-// page of the same name (issue #229).
+// A page beside a folder of its name with an index page of its own is an
+// error: name.qmd and name/index.qmd are the same page (issue #242). So a
+// folder's Markdown under the folder's name never meets a page of that
+// name (issue #229).
 func TestBuildPageSourceNameClash(t *testing.T) {
 	root, out := t.TempDir(), filepath.Join(t.TempDir(), "out")
 	write(t, root, "docs/index.qmd", "# Docs\n")
 	write(t, root, "docs/a.qmd", "---\norder: 1\n---\n# Page A\n")
 	write(t, root, "docs/a/index.qmd", "---\norder: 2\n---\n# Folder A\n")
 	o := Options{Root: root, OutDir: out, Title: "T", Topics: []Topic{{Name: "d", Folder: "docs"}}}
-	if err := Build(o); err != nil {
-		t.Fatal(err)
+	if err := Build(o); err == nil || !strings.Contains(err.Error(), "docs/a.qmd and docs/a/index.qmd are the same page") {
+		t.Errorf("err = %v, want the clash", err)
 	}
-	has(t, "docs/a.md", read(t, out, "docs/a.md"), "Page A")
-	has(t, "docs/a/index.md", read(t, out, "docs/a/index.md"), "Folder A")
 }
 
 // An image's max-width reaches the page's HTML as a style, in a figure,

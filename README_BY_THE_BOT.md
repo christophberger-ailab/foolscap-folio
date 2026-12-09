@@ -447,6 +447,8 @@ A website keeps the headings of every page as written. A DOCX or PDF gives each 
 - **Chapters** (depth 2): the `index.md` of the sections' subfolders, and the other files in the topic's subfolders. Headings are kept as written, h1 to h6.
 - **Depth 3 and deeper**: headings are demoted by the depth minus two levels. A heading that would end up beyond h6 is logged as a warning and set as emphasized text: h7 bold, h8 bold italics, h9 and deeper italics.
 
+A page `name.md` beside a folder `name/` that has no `index.md` is that folder's page, in the documents as in the tree of `folio web`: the folder's pages are one level below it. `name.md` and `name/index.md` are the same page, so having both is an error that stops the render.
+
 In the DOCX the headings of a section's intro and of the preliminaries use their own styles, "Unlisted Heading 2" to "Unlisted Heading 6", based on Heading 2 to 6 but with the outline level of body text, so that Word leaves them out when it refreshes the contents.
 
 With `section_prefix: true` in a format, each section title gets "Part 1: " in front of it, and with `chapter_prefix: true` each chapter title gets "Chapter 1: ". Sections and chapters are each numbered continuously through the book. A website with the setting puts the same prefixes before the titles of each topic's section and chapter pages, as the topic's book does. The words come from the `strings` map in the settings file (`config.cue`), per language (the `lang` of folio.yml), under the keys `section_prefix` and `chapter_prefix`. It ships with `en` (Part, Chapter) and `de` (Teil, Kapitel). A language that is missing falls back to its primary language, then to folio's built-in strings, then to English, as for callout titles.

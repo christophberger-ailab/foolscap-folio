@@ -181,12 +181,41 @@ func prune(node *Node, err error) (*Node, error) {
 			kept = append(kept, c)
 		}
 	}
-	node.Children = kept
+	if node.Children, err = adopt(kept); err != nil {
+		return nil, err
+	}
 
 	if node.IsDir() && node.Page == nil && len(node.Children) == 0 {
 		return nil, nil
 	}
 	return node, nil
+}
+
+// adopt hands the children of each folder without an index page to the
+// sibling page of its name, which is the folder's page, as in the tree of
+// folio web: name.md and name/index.md are the same page (issue #242).
+// The page keeps its place and its output path; the folder goes. A folder
+// with an index page beside a page of its name is an error.
+func adopt(nodes []*Node) ([]*Node, error) {
+	pages := map[string]*Node{}
+	for _, n := range nodes {
+		if !n.IsDir() {
+			pages[n.Name] = n
+		}
+	}
+	kept := nodes[:0]
+	for _, n := range nodes {
+		p := pages[n.Name]
+		switch {
+		case !n.IsDir() || p == nil:
+			kept = append(kept, n)
+		case n.Page != nil:
+			return nil, fmt.Errorf("%s and %s are the same page; keep one of them", p.Page.Rel, n.Page.Rel)
+		default:
+			p.Children = append(p.Children, n.Children...)
+		}
+	}
+	return kept, nil
 }
 
 func loadDir(dir, projectRoot string, depth int, ig config.Ignore) (*Node, error) {
