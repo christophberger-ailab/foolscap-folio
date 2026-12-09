@@ -6,16 +6,16 @@
 // format is a website. Everything in the file only
 // states what differs from those defaults:
 //
-//	title: Handbuch Leitstelle
+//	title: IT-Handbuch
 //	lang: de
 //	formats:
 //	  web:     {type: html}
 //	  handout: {type: [docx, pdf], toc: true, template: assets/templates/Template.docx, show: [explanation]}
 //	audiences:
 //	  std: {}
-//	  pol: {show: [pol], vars: {suffix: _POL}}
+//	  admin: {show: [admin], vars: {suffix: _ADMIN}}
 //	topics:
-//	  calltaker: {cover: "assets/covers/calltaker{suffix}.png"}
+//	  onboarding: {cover: "assets/covers/onboarding{suffix}.png"}
 //	  sysadmin:  {folder: systemadministration, audiences: [std]}
 //	web:
 //	  baseurl: localhost
@@ -153,8 +153,8 @@ type Config struct {
 	// folio web leave out (issue #181); none by default, but a folio.yml
 	// that folio writes names DefaultIgnore. Skip is what they make of
 	// it, with the output directory added.
-	Ignore []string `yaml:"ignore"`
-	Skip   Ignore   `yaml:"-"`
+	Ignore List   `yaml:"ignore"`
+	Skip   Ignore `yaml:"-"`
 	// Assets are the folders of the project's media, stylesheets, fonts,
 	// logos and templates (issue #209); below "assets" by default.
 	Assets Assets `yaml:"assets"`
@@ -211,7 +211,7 @@ type Format struct {
 	// (docx and pdf from the same document).
 	Type StringList `yaml:"type"`
 	// Show lists the conditional classes this format keeps.
-	Show []string `yaml:"show"`
+	Show List `yaml:"show"`
 	// TOC adds a table of contents to a document.
 	TOC bool `yaml:"toc"`
 	// SectionPrefix and ChapterPrefix put "Part n" and "Chapter n", in
@@ -242,12 +242,12 @@ type Format struct {
 	// CSS lists project-relative stylesheets a website links after its
 	// own. They are copied verbatim, so an .scss file must be plain CSS.
 	// May contain placeholders.
-	CSS []string `yaml:"css"`
+	CSS List `yaml:"css"`
 	// Footer replaces the project's page footer for this format.
 	Footer string `yaml:"footer"`
 	// Topics and Audiences restrict the matrix from the format's side.
-	Topics    []string          `yaml:"topics"`
-	Audiences []string          `yaml:"audiences"`
+	Topics    List              `yaml:"topics"`
+	Audiences List              `yaml:"audiences"`
 	Vars      map[string]string `yaml:"vars"`
 }
 
@@ -258,7 +258,7 @@ type Audience struct {
 	Title string `yaml:"title"`
 	// Show lists the conditional classes this audience keeps. The
 	// audience's own name is always one of them.
-	Show []string          `yaml:"show"`
+	Show List              `yaml:"show"`
 	Vars map[string]string `yaml:"vars"`
 }
 
@@ -272,8 +272,8 @@ type Topic struct {
 	// Cover is a PNG put in front of a document. May contain placeholders.
 	Cover string `yaml:"cover"`
 	// Formats and Audiences restrict the matrix from the topic's side.
-	Formats   []string          `yaml:"formats"`
-	Audiences []string          `yaml:"audiences"`
+	Formats   List              `yaml:"formats"`
+	Audiences List              `yaml:"audiences"`
 	Vars      map[string]string `yaml:"vars"`
 }
 
@@ -706,7 +706,7 @@ func (s Selection) Excludes(name string) bool {
 //
 // A class is conditional when a format's show list names it (a format
 // class, such as explanation), or when an audience's show list names it
-// or it is an audience's name (an audience class, such as pol). Content
+// or it is an audience's name (an audience class, such as admin). Content
 // with format classes is kept when the selected format shows one of them;
 // content with audience classes is kept when the selected audience shows
 // one of them. Both conditions apply to content that carries both kinds.

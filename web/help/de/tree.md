@@ -10,7 +10,7 @@ Der Titel einer Seite stammt in dieser Reihenfolge aus:
 - dem Text ihrer ersten Markdown-Überschrift,
 - einem aus dem Dateinamen gebildeten Titel.
 
-Der Attributblock einer Überschrift, etwa `{.unnumbered}`, wird aus dem Titel weggelassen. Ein Quarto-Span wie `[Polizei-]{.pol}` wird als das Symbol angezeigt, das seine Klasse im aktiven [eigenen Vorschau-Stylesheet](preview.md) trägt, gefolgt vom Text des Spans. Spans, deren Klasse kein Symbol hat, werden so angezeigt, wie sie geschrieben sind.
+Der Attributblock einer Überschrift, etwa `{.unnumbered}`, wird aus dem Titel weggelassen. Ein Quarto-Span wie `[Admin-]{.admin}` wird als das Symbol angezeigt, das seine Klasse im aktiven [eigenen Vorschau-Stylesheet](preview.md) trägt, gefolgt vom Text des Spans. Spans, deren Klasse kein Symbol hat, werden so angezeigt, wie sie geschrieben sind.
 
 ## Nummerierung
 
@@ -28,6 +28,7 @@ Eine Seite kann nach ihrem Titel Statusmarken tragen:
 
 - 🆕 neu: `status: new` im Frontmatter. Neue Seiten beginnen damit.
 - 🗑️ veraltet: `status: deprecated`, `obsolete` oder `old`.
+- ✒️ in Arbeit: `status: wip`.
 - 🚧 zu erledigen: der Text `==TODO==` irgendwo in der Seite, auch in einem HTML-Kommentar.
 - 👀 zu prüfen: `review:` im Frontmatter, mit dem, was geprüft werden soll. Der Tooltip der Markierung lautet „Review: “ und dann dieser Text. `review: true` markiert die Seite, ohne zu sagen, was zu prüfen ist.
 - 💬 kommentiert: die Seite enthält mindestens einen Kommentar (siehe die Hilfe zum Editor). Eine Kommentarmarke in Code zählt nicht.

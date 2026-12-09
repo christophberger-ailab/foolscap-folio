@@ -24,6 +24,7 @@ type runProps struct {
 	link                 bool // inside a hyperlink
 	sup                  bool
 	highlight            string // a highlight color's name
+	color, shade         string // a span's text and background colors as RRGGBB
 	// font is a heading's font from _brand.yml, set over its style.
 	font Font
 	em   float64 // the text's font size in pt, 0 for the body text's
@@ -52,11 +53,17 @@ func (rp runProps) String(s *styleSet) string {
 	if rp.strike {
 		b.WriteString(`<w:strike/>`)
 	}
+	if rp.color != "" && !rp.link {
+		fmt.Fprintf(&b, `<w:color w:val="%s"/>`, rp.color)
+	}
 	if sz := int(math.Round(rp.font.Size * 2)); sz > 0 {
 		fmt.Fprintf(&b, `<w:sz w:val="%d"/><w:szCs w:val="%d"/>`, sz, sz)
 	}
 	if rp.highlight != "" {
 		fmt.Fprintf(&b, `<w:highlight w:val="%s"/>`, rp.highlight)
+	}
+	if rp.shade != "" {
+		fmt.Fprintf(&b, `<w:shd w:val="clear" w:color="auto" w:fill="%s"/>`, rp.shade)
 	}
 	if rp.sup {
 		b.WriteString(`<w:vertAlign w:val="superscript"/>`)
@@ -144,6 +151,12 @@ func (w *writer) inline(buf *bytes.Buffer, n ast.Node, rp runProps, c ctx) {
 			buf.WriteString(`<w:r><w:br/></w:r>`)
 		}
 	case *markdown.Span:
+		if col, ok := n.Attrs.Color(); ok {
+			rp.color = strings.ToUpper(col)
+		}
+		if bg, ok := n.Attrs.Background(); ok {
+			rp.shade = strings.ToUpper(bg)
+		}
 		if id := n.Attrs.ID; id != "" {
 			buf.WriteString(w.bookmarkStart(id))
 			bm := w.bmID

@@ -6,7 +6,7 @@
 //
 //	folio preview                    -> the first website on localhost:8198
 //	folio preview ../handbook        -> that project instead
-//	folio preview --audience pol     -> the pol variant of the site
+//	folio preview --audience admin   -> the admin variant of the site
 //	folio preview --addr :9000       -> listen elsewhere (wins over preview: in folio.yml)
 //
 // The whole site is rendered up front and again after every change: every
@@ -386,6 +386,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if fi, err := fs.Stat(site, name); err == nil && fi.IsDir() {
 			http.Redirect(w, r, r.URL.Path+"/", http.StatusFound)
 			return
+		}
+		if path.Ext(name) == ".md" {
+			// A page's Markdown, shown by the browser rather than saved.
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		}
 		http.ServeFileFS(w, r, site, name)
 		return

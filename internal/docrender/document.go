@@ -65,6 +65,9 @@ type Run struct {
 	Role string
 	// Mark highlights the text: a draft's commented passage or todo.
 	Mark bool
+	// Color and Background, if set, are a span's text and background
+	// colors as rrggbb.
+	Color, Background string
 	// Note, if set, is a draft's comment, a run of its own, set in the
 	// margin level with the line it ends on.
 	Note string
@@ -92,8 +95,9 @@ type Block struct {
 }
 
 // Callout is a Quarto callout: a box in Border with a left bar, and Title
-// on a Fill background above Body. Quarto's own per-type colors are read
-// from its DOCX markup; a simple or minimal callout has no fill or title.
+// on a Fill background above Body, or Body on it without a title (issue
+// #239). Quarto's own per-type colors are read from its DOCX markup; a
+// simple or minimal callout has no fill or title.
 type Callout struct {
 	Border, Fill [3]uint8
 	HasFill      bool

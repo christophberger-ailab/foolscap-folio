@@ -50,14 +50,14 @@ order: 2
 Ein umzäunter Block oder ein Span in eckigen Klammern mit einer Klasse bleibt nur in den Formaten und Zielgruppen erhalten, die die Klasse zeigen:
 
 ```markdown
-::: pol
-Nur für die Zielgruppe `pol`.
+::: admin
+Nur für die Zielgruppe `admin`.
 :::
 
-Die Feuerwehr [(nur Feuerwehr)]{.fw} trifft zuerst ein.
+Probiere es in der API-Konsole aus [(nur Entwickler)]{.dev}.
 
 - Punkt 1
-[- Punkt 2 nur für POL]{.pol}
+[- Punkt 2 nur für Admins]{.admin}
 - Punkt 3
 ```
 
@@ -71,7 +71,7 @@ Eine Klasse, die kein Format und keine Zielgruppe in `folio.yml` unter `show:` a
 :::
 ```
 
-Die Typen sind `note`, `tip`, `warning`, `important` und `caution`. `collapse="true"` klappt den Callout unter seinen Titel zusammen, `appearance="simple"` lässt die Schattierung weg, `icon=false` das Symbol.
+Die Typen sind `note`, `tip`, `warning`, `important` und `caution`. `collapse="true"` klappt den Callout unter seinen Titel zusammen, `appearance="simple"` lässt die Schattierung weg, `icon=false` das Symbol. `color` (oder `foreground-color`) färbt den Rahmen des Callouts, `background-color` den Grund seines Titels, bei einem Callout ohne Titel den seines Texts: `::: {.callout background-color=gold}`.
 
 ### Querverweise
 
@@ -84,6 +84,15 @@ Siehe [](#install), [](#install){.name}, [](#install){.number} oder [diesen Absc
 ```
 
 Eine Überschrift ohne eigenen Bezeichner hat ihren Text als Schlüssel, kleingeschrieben, Leerzeichen als Bindestriche, Sonderzeichen weggelassen: `## Die (nicht so ferne) Zukunft` ist `#die-nicht-so-ferne-zukunft`. Umlaute bleiben, `## Einführung` ist `#einführung`, aber auch `#einfuehrung` und `#einfuhrung` finden sie. Für eine andere Seite steht deren `id:` (oder ihr Pfad) davor: `[](#install:overview)`.
+
+### Textfarbe
+
+```markdown
+Eine [Warnung]{color=#d81a1a} und ein [Hinweis]{color=seagreen}.
+Eine [markierte Stelle]{background-color=yellow}, [Weiß auf Marineblau]{foreground-color=white background-color=navy}.
+```
+
+`color` (oder gleichbedeutend `foreground-color`) und `background-color` eines Spans sind `#rgb`, `#rrggbb` oder ein Web-Farbname wie `crimson`. Sie färben den Text und den Grund dahinter auf der Website, im DOCX und im PDF und in der Vorschau; ein Link im Span behält die Linkfarbe.
 
 ### Bildgröße
 

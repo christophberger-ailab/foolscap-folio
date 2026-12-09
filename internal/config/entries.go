@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -98,4 +99,20 @@ func (s StringList) MarshalYAML() (any, error) {
 		return s[0], nil
 	}
 	return []string(s), nil
+}
+
+// List is a YAML list of strings. A single string is an error that says
+// what a list looks like, and that a list item needs a space after its
+// dash: `-explanation` is the string "-explanation", not a list (#237).
+type List []string
+
+// UnmarshalYAML accepts `[x, y]` and a block list.
+func (l *List) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind != yaml.ScalarNode || n.Tag == "!!null" {
+		return n.Decode((*[]string)(l))
+	}
+	if rest, ok := strings.CutPrefix(n.Value, "-"); ok {
+		return fmt.Errorf("line %d: want a list, not the string %q; a list item needs a space after the dash: \"- %s\"", n.Line, n.Value, rest)
+	}
+	return fmt.Errorf("line %d: want a list, not the string %q; write [%s]", n.Line, n.Value, n.Value)
 }

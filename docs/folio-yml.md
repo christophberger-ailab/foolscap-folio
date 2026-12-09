@@ -8,7 +8,7 @@
 - **Syntax.** The file is YAML. Block style and flow style (`{key: value}`, `[a, b]`) can be mixed freely.
 - **Checking.** An unknown key, a value of the wrong kind, an output type folio cannot write and a name that refers to an undefined format, audience or topic are errors, reported with the file and line. folio refuses to render on a file with errors rather than guess.
 - **Order.** Formats, audiences, topics and publish destinations are maps whose order counts: it is the order `folio web` lists them in and the order a render runs them in.
-- **Empty entries.** A map entry may be empty (`std:` or `std: {}`). A plain list of names (`audiences: [std, pol]`) is the same as a map of empty entries.
+- **Empty entries.** A map entry may be empty (`std:` or `std: {}`). A plain list of names (`audiences: [std, admin]`) is the same as a map of empty entries.
 
 ### Without folio.yml
 
@@ -32,12 +32,12 @@ web:
 ## Example
 
 ```yaml
-title: Handbuch Leitstelle
+title: IT-Handbuch
 lang: de
 footer: "{title} · {date}"
 ignore: ["_*", ".*"]
 vars:
-  product: Leitstelle 3
+  product: Platform 3
 
 formats:
   web:     {type: html, show: [explanation], numbered_figures: true}
@@ -45,10 +45,10 @@ formats:
 
 audiences:
   std: {}
-  pol: {title: Polizei, show: [pol], vars: {suffix: _POL}}
+  admin: {title: Admins, show: [admin], vars: {suffix: _ADMIN}}
 
 topics:
-  calltaker: {cover: "assets/covers/calltaker{suffix}.png"}
+  onboarding: {cover: "assets/covers/onboarding{suffix}.png"}
   sysadmin:  {folder: systemadministration, audiences: [std]}
 
 web:
@@ -114,7 +114,7 @@ Each entry of `audiences` is a target group, keyed by a name you choose.
 | `show` | list of classes | none | The conditional classes this audience keeps, besides its own name. |
 | `vars` | map of strings | none | Variables of this audience. |
 
-The variable `audience-template` has a special meaning: a folder or page whose name (without extension) ends in another audience's `audience-template`, ignoring case, is left out of a render for this audience. With `pol: {vars: {audience-template: _POL}}`, the page `chapter1_POL.md` appears only in renders for `pol`.
+The variable `audience-template` has a special meaning: a folder or page whose name (without extension) ends in another audience's `audience-template`, ignoring case, is left out of a render for this audience. With `admin: {vars: {audience-template: _ADMIN}}`, the page `chapter1_ADMIN.md` appears only in renders for `admin`.
 
 ## topics
 

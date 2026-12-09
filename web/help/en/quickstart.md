@@ -50,14 +50,14 @@ order: 2
 A fenced block or a bracketed span with a class is kept only by the formats and audiences that show the class:
 
 ```markdown
-::: pol
-Only for the `pol` audience.
+::: admin
+Only for the `admin` audience.
 :::
 
-Fire engines [(Feuerwehr only)]{.fw} arrive first.
+Try it in the API console [(developers only)]{.dev}.
 
 - Item 1
-[- Item 2 is only for POL]{.pol}
+[- Item 2 is only for admins]{.admin}
 - Item 3
 ```
 
@@ -71,7 +71,7 @@ A class that no format or audience lists under `show:` in `folio.yml` is a plain
 :::
 ```
 
-The types are `note`, `tip`, `warning`, `important` and `caution`. `collapse="true"` folds the callout under its title, `appearance="simple"` drops the shading, `icon=false` the icon.
+The types are `note`, `tip`, `warning`, `important` and `caution`. `collapse="true"` folds the callout under its title, `appearance="simple"` drops the shading, `icon=false` the icon. `color` (or `foreground-color`) colors the callout's frame, `background-color` its title's background, or its text's for a callout without a title: `::: {.callout background-color=gold}`.
 
 ### Cross-references
 
@@ -84,6 +84,15 @@ See [](#install), [](#install){.name}, [](#install){.number} or [this section](#
 ```
 
 A heading without an identifier of its own has its text as the key, in lower case, with hyphens for spaces and the symbols dropped: `## The (not so far) future` is `#the-not-so-far-future`. Umlauts stay, `## Einführung` is `#einführung`, but `#einfuehrung` and `#einfuhrung` find it too. To point to another page, put its `id:` (or its path) first: `[](#install:overview)`.
+
+### Text color
+
+```markdown
+A [warning]{color=#d81a1a} and a [hint]{color=seagreen}.
+A [marked passage]{background-color=yellow}, [white on navy]{foreground-color=white background-color=navy}.
+```
+
+A span's `color` (or `foreground-color`, the same) and `background-color` are `#rgb`, `#rrggbb` or a web color name such as `crimson`. They color the text and the area behind it on the website, in the DOCX and the PDF, and in the preview; a link in the span keeps the link color.
 
 ### Image size
 

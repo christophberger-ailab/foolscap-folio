@@ -22,7 +22,7 @@ type Destination struct {
 	// relative to the project root.
 	Path string `yaml:"path"`
 	// Formats are the formats whose output is published; none for all.
-	Formats []string `yaml:"formats"`
+	Formats List `yaml:"formats"`
 }
 
 // check validates the destination.

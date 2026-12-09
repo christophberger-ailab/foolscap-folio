@@ -771,8 +771,11 @@ table.subpages tbody tr:hover {
   display: none;
 }
 
+/* A callout's color and background-color set --callout and --callout-bg
+   on it (issue #239); a callout inside one does not take its background. */
 .callout {
   --callout: var(--accent);
+  --callout-bg: initial;
   margin: 1.4em 0;
   border: 1px solid var(--border);
   border-left: 0.35em solid var(--callout);
@@ -798,7 +801,7 @@ table.subpages tbody tr:hover {
 .callout-title {
   padding: 0.5em 1em;
   font-weight: 650;
-  background: color-mix(in srgb, var(--callout) 12%, var(--bg));
+  background: var(--callout-bg, color-mix(in srgb, var(--callout) 12%, var(--bg)));
 }
 .callout-body {
   padding: 0.7em 1em 0.1em;
@@ -806,8 +809,9 @@ table.subpages tbody tr:hover {
 .callout-body > :last-child {
   margin-bottom: 0.7em;
 }
-.callout:not(:has(.callout-title)) .callout-body {
+.callout:not(:has(> .callout-title)) > .callout-body {
   padding-top: 0.9em;
+  background: var(--callout-bg);
 }
 
 .topic-list {

@@ -15,6 +15,7 @@
 package markdown
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -47,20 +48,21 @@ func (a Attrs) Get(k string) (string, bool) {
 	return "", false
 }
 
-// Style returns the value of CSS property prop (lower case): its own
-// attribute or a declaration of the style attribute, whichever comes later,
-// as in the website's CSS; "" if it is not given.
-func (a Attrs) Style(prop string) string {
+// Style returns the value of CSS property prop (lower case), or of any of
+// its aliases: its own attribute or a declaration of the style attribute,
+// whichever comes later, as in the website's CSS; "" if it is not given.
+func (a Attrs) Style(prop string, aliases ...string) string {
+	names := append([]string{prop}, aliases...)
 	var v string
 	for _, kv := range a.KV {
 		if kv[0] != "style" {
-			if kv[0] == prop {
+			if slices.Contains(names, kv[0]) {
 				v = kv[1]
 			}
 			continue
 		}
 		for _, decl := range strings.Split(kv[1], ";") {
-			if k, val, ok := strings.Cut(decl, ":"); ok && strings.ToLower(strings.TrimSpace(k)) == prop {
+			if k, val, ok := strings.Cut(decl, ":"); ok && slices.Contains(names, strings.ToLower(strings.TrimSpace(k))) {
 				v = strings.TrimSpace(val)
 			}
 		}

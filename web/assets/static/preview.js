@@ -151,23 +151,57 @@ function parseAttrs(attrs) {
   return { classes: classes, id: id, keys: keys };
 }
 
+// colorProps are the CSS properties a span's or div's color attributes
+// set, and calloutColorProps those a callout's set: the variables
+// app.css draws its frame and its header's or body's background with
+// (issue #239).
+var colorProps = {
+  color: "color",
+  "foreground-color": "color",
+  "background-color": "background-color",
+};
+var calloutColorProps = {
+  color: "--callout-color",
+  "foreground-color": "--callout-color",
+  "background-color": "--callout-bg",
+};
+
 // attrsToHTML renders the attribute text of a fenced div or bracketed span
-// as the class (and, if present, id) attributes of an HTML tag.
-function attrsToHTML(attrs) {
+// as the class (and, if present, id) attributes of an HTML tag, and its
+// color (or foreground-color) and background-color attributes -- #rgb,
+// #rrggbb or a color name, nothing else -- as its style (issue #234), in
+// the properties props names, colorProps if it is not given.
+function attrsToHTML(attrs, props) {
   var parsed = parseAttrs(attrs);
+  props = props || colorProps;
   var out = ' class="' + escapeHTML(parsed.classes.join(" ")) + '"';
   if (parsed.id !== "") {
     out += ' id="' + escapeHTML(parsed.id) + '"';
+  }
+  var style = [];
+  Object.keys(props).forEach(function (key) {
+    var v = parsed.keys[key];
+    if (v !== undefined && /^(#[0-9a-f]{3}|#[0-9a-f]{6}|[a-z]+)$/i.test(v)) {
+      style.push(props[key] + ":" + v);
+    }
+  });
+  if (style.length > 0) {
+    out += ' style="' + style.join(";") + '"';
   }
   return out;
 }
 
 // divAttrs turns the attribute text of an opening div fence into HTML
 // attributes. A callout also carries the keys that shape it, as data
-// attributes for buildCallouts to read once the page is rendered.
+// attributes for buildCallouts to read once the page is rendered, and its
+// colors as those of its frame and background.
 function divAttrs(attrs) {
-  var out = attrsToHTML(attrs);
-  var keys = parseAttrs(attrs).keys;
+  var parsed = parseAttrs(attrs);
+  var callout = parsed.classes.some(function (c) {
+    return c === "callout" || /^callout-/.test(c);
+  });
+  var out = attrsToHTML(attrs, callout ? calloutColorProps : colorProps);
+  var keys = parsed.keys;
   calloutKeys.forEach(function (key) {
     if (keys[key] !== undefined) {
       out += " data-callout-" + key + '="' + escapeHTML(keys[key]) + '"';

@@ -842,6 +842,42 @@ func TestFooterPageNumbers(t *testing.T) {
 	has(t, p["word/styles.xml"], `w:styleId="FolioFooter"`, `<w:jc w:val="center"/>`)
 }
 
+// A template's own footer without a page number gets folio's at the outer
+// edge; even pages get a copy of the template's footer for it (issue #241).
+func TestTemplateFooterGetsPageNumbers(t *testing.T) {
+	footer := markdown.Parse([]byte("Version dev"))
+	footer.Prepare(markdown.Options{})
+	p := build(t, "Text.\n", Options{Template: makeTemplateWithFooter(t, "TEMPLATE-FOOTER"), Footer: footer})
+	m := defaultFooter.FindStringSubmatch(p["word/document.xml"])
+	if m == nil {
+		t.Fatalf("no default footer:\n%s", p["word/document.xml"])
+	}
+	var def string
+	for name, part := range p {
+		if strings.HasPrefix(name, "word/footer") && strings.Contains(part, "TEMPLATE-FOOTER") {
+			def = part
+		}
+	}
+	has(t, p["word/document.xml"], `<w:footerReference w:type="even" r:id="rIdQmFooterEven"/>`)
+	has(t, p["word/settings.xml"], `<w:evenAndOddHeaders/>`)
+	has(t, p["[Content_Types].xml"], `PartName="/word/folio-footer-even.xml"`)
+	for part, jc := range map[string]string{def: "right", p["word/folio-footer-even.xml"]: "left"} {
+		has(t, part, "TEMPLATE-FOOTER", `>Version dev</w:t>`, `<w:jc w:val="`+jc+`"/></w:pPr><w:fldSimple w:instr=" PAGE ">`)
+		if n := strings.Count(part, ` PAGE `); n != 1 {
+			t.Errorf("%d page numbers, want 1:\n%s", n, part)
+		}
+	}
+
+	// A template's footer with a page number of its own gets none from folio.
+	p = build(t, "Text.\n", Options{Template: makeTemplateWithFooter(t, "TEMPLATE-FOOTER"), Margins: func(b []byte) []byte {
+		return bytes.Replace(b, []byte("</w:p>"), []byte(`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \* Arabic </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`), 1)
+	}})
+	lacks(t, p["word/document.xml"], `w:type="even"`)
+	if _, ok := p["word/folio-footer-even.xml"]; ok {
+		t.Error("folio added a page number to a footer that has one")
+	}
+}
+
 // A template's header stays on even pages once they have a footer of their
 // own (issue #224).
 func TestFooterPageNumbersKeepTheHeader(t *testing.T) {
@@ -926,4 +962,33 @@ func TestBookmarkFrame(t *testing.T) {
 	if strings.Count(doc, "🔖") != 1 {
 		t.Errorf("🔖 written more than once:\n%s", doc)
 	}
+}
+
+// Issue #234: a span's color attribute colors its text; a link in it keeps
+// the link's color.
+func TestSpanColor(t *testing.T) {
+	doc := build(t, "A [red **bold** [link](https://x.org)]{color=#d81a1a} [crimson]{color=crimson} [none]{color=nocolor}\n", Options{})["word/document.xml"]
+	has(t, doc, `<w:rPr><w:color w:val="D81A1A"/></w:rPr><w:t xml:space="preserve">red </w:t>`,
+		`<w:b/><w:color w:val="D81A1A"/>`, `<w:color w:val="DC143C"/>`)
+	has(t, doc, `<w:rPr><w:rStyle w:val="Hyperlink"/></w:rPr><w:t xml:space="preserve">link`)
+	if n := strings.Count(doc, "<w:color "); n != 4 {
+		t.Errorf("%d colored runs, want 4: red, bold, the space and crimson", n)
+	}
+}
+
+// A span's background-color shades its text; foreground-color is color.
+func TestSpanBackgroundColor(t *testing.T) {
+	doc := build(t, "[a]{foreground-color=red background-color=#ffd} [b]{background-color=nocolor}\n", Options{})["word/document.xml"]
+	has(t, doc, `<w:rPr><w:color w:val="FF0000"/><w:shd w:val="clear" w:color="auto" w:fill="FFFFDD"/></w:rPr><w:t xml:space="preserve">a</w:t>`)
+	if n := strings.Count(doc, "<w:shd "); n != 1 {
+		t.Errorf("%d shaded runs, want 1", n)
+	}
+}
+
+// Issue #239: a callout's color is its left bar's, its background-color the
+// title row's fill, or the body's without a title.
+func TestCalloutColors(t *testing.T) {
+	doc := build(t, "::: {.callout-note title=T color=red background-color=gold}\nA\n:::\n\n::: {.callout background-color=#ffd}\nB\n:::\n", Options{})["word/document.xml"]
+	has(t, doc, border("left", "single", 24, "FF0000"), `w:fill="FFD700"`, `w:fill="FFFFDD"`)
+	lacks(t, doc, `w:color="0D6EFD"`)
 }

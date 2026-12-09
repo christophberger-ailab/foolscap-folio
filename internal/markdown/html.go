@@ -34,15 +34,28 @@ func writeAttrs(w util.BufWriter, a Attrs, extraClasses ...string) {
 	if len(classes) > 0 {
 		w.WriteString(` class="` + html.EscapeString(strings.Join(classes, " ")) + `"`)
 	}
+	var style []string
 	for _, kv := range a.KV {
 		k := kv[0]
-		if k == "title" || k == "collapse" || k == "appearance" || k == "icon" {
+		switch k {
+		case "title", "collapse", "appearance", "icon":
 			continue
+		case "style":
+			style = append(style, kv[1])
+			continue
+		case "color", "foreground-color", "background-color":
+			if c, ok := hexColor(kv[1]); ok {
+				style = append(style, strings.TrimPrefix(k, "foreground-")+":#"+c)
+				continue
+			}
 		}
-		if !strings.HasPrefix(k, "data-") && k != "style" && k != "lang" && k != "dir" {
+		if !strings.HasPrefix(k, "data-") && k != "lang" && k != "dir" {
 			k = "data-" + k
 		}
 		w.WriteString(" " + html.EscapeString(k) + `="` + html.EscapeString(kv[1]) + `"`)
+	}
+	if len(style) > 0 {
+		w.WriteString(` style="` + html.EscapeString(strings.Join(style, ";")) + `"`)
 	}
 }
 
@@ -57,7 +70,11 @@ func renderDiv(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.Wal
 	if c, ok := CalloutOf(d); ok {
 		if entering {
 			w.WriteString(`<div`)
-			writeAttrs(w, Attrs{ID: d.Attrs.ID}, "callout", "callout-"+c.Type)
+			classes := []string{"callout"}
+			if c.Type != "" {
+				classes = append(classes, "callout-"+c.Type)
+			}
+			writeAttrs(w, calloutAttrs(d.Attrs), classes...)
 			w.WriteString(">\n")
 			if c.Title != "" {
 				w.WriteString(`<div class="callout-title">` + html.EscapeString(c.Title) + "</div>\n")
@@ -76,6 +93,24 @@ func renderDiv(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.Wal
 		w.WriteString("</div>\n")
 	}
 	return ast.WalkContinue, nil
+}
+
+// calloutAttrs are the attributes a callout's div is written with: its id,
+// and its color and background color as the CSS variables the website draws
+// its frame and its title's or body's background with (issue #239).
+func calloutAttrs(a Attrs) Attrs {
+	var style []string
+	if c, ok := a.Color(); ok {
+		style = append(style, "--callout:#"+c)
+	}
+	if c, ok := a.Background(); ok {
+		style = append(style, "--callout-bg:#"+c)
+	}
+	out := Attrs{ID: a.ID}
+	if len(style) > 0 {
+		out.KV = [][2]string{{"style", strings.Join(style, ";")}}
+	}
+	return out
 }
 
 // KindRaw is the node kind of a Raw block.

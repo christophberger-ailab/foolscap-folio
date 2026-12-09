@@ -116,6 +116,12 @@ func (c *mdConverter) block(n ast.Node, indent int) ([]Block, error) {
 			if col, ok := calloutColors[co.Type]; ok {
 				cl.Border, cl.Fill, cl.HasFill = col[0], col[1], true
 			}
+			if col, ok := x.Attrs.Color(); ok {
+				cl.Border = hexColor(col)
+			}
+			if bg, ok := x.Attrs.Background(); ok {
+				cl.Fill, cl.HasFill = hexColor(bg), true
+			}
 			if co.Title != "" {
 				cl.Title = []Block{{Runs: []Run{{Text: co.Title, Bold: true}}}}
 			}
@@ -308,6 +314,14 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 				out = append(out, Run{Note: noteText(x.Thread)})
 			}
 			continue
+		case *markdown.Span:
+			if col, ok := x.Attrs.Color(); ok {
+				r.Color = col
+			}
+			if bg, ok := x.Attrs.Background(); ok {
+				r.Background = bg
+			}
+			descend = true
 		case *east.FootnoteLink:
 			r.Text = fmt.Sprintf("[%d]", x.Index)
 		case *east.FootnoteBacklink:

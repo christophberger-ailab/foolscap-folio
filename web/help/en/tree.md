@@ -10,7 +10,7 @@ A page's title is taken from, in this order:
 - the text of its first Markdown heading,
 - a title made from its file name.
 
-A heading's own attribute block, such as `{.unnumbered}`, is dropped from the title. A Quarto span such as `[Polizei-]{.pol}` is shown as the symbol its class carries in the active [custom preview stylesheet](preview.md), followed by the span's text. Spans whose class has no symbol are shown as written.
+A heading's own attribute block, such as `{.unnumbered}`, is dropped from the title. A Quarto span such as `[Admin-]{.admin}` is shown as the symbol its class carries in the active [custom preview stylesheet](preview.md), followed by the span's text. Spans whose class has no symbol are shown as written.
 
 ## Numbering
 
@@ -28,6 +28,7 @@ A page can carry status marks after its title:
 
 - 🆕 new: `status: new` in the frontmatter. New pages start with it.
 - 🗑️ deprecated: `status: deprecated`, `obsolete`, or `old`.
+- ✒️ work in progress: `status: wip`.
 - 🚧 to do: the text `==TODO==` anywhere in the page, even inside an HTML comment.
 - 👀 to review: `review:` in the frontmatter, set to what should be reviewed. The mark's tooltip reads "Review: " followed by that text. `review: true` marks the page without saying what to review.
 - 💬 commented: the page holds at least one comment (see the editor's help). A comment marker inside code does not count.

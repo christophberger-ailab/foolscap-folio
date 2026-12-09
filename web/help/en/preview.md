@@ -12,7 +12,7 @@ The preview is an approximation. It is drawn in the browser from your Markdown a
 - A cross-reference such as `[](#install)` shows the target's number and name, as a render does (see the [Quickstart](quickstart.md)). Click it to go to the target: the preview scrolls to it, or opens the page it is on.
 - When a format in `folio.yml` sets `numbered_headings` or `numbered_figures`, headings and figure captions show their numbers, as the website does. With `section_prefix` or `chapter_prefix`, section and chapter titles show their prefix, such as "Part 2: " or "Chapter 3: "; with `chapters_per_part`, chapters are numbered within each part, "Chapter 2.1: ". A heading or figure you have not saved yet gets its number once the page is saved.
 - A heading's attribute block, such as `{.unnumbered}`, is dropped, because it directs the render and is not part of what the heading says. Headings inside code blocks are left alone.
-- A page written for one target group is previewed inside that group's div. This applies when the file name, or a folder above it, ends in `_FW` or `_POL` (the deepest name wins). The stylesheet then tints and marks the whole page, as it does a `::: fw` or `::: pol` block. The frontmatter stays outside the div.
+- A page written for one target group is previewed inside that group's div. This applies when the file name, or a folder above it, ends in one of the target-group suffixes folio knows (the deepest name wins). The stylesheet then tints and marks the whole page, as it does a block of that group's class. The frontmatter stays outside the div.
 
 ## TODO markers
 
@@ -30,6 +30,12 @@ Images are loaded from your project.
 - Click an image to view it at full size over the app. Click again or press Escape to close it.
 - Double-click an image to open it in your [image editor](external-editor.md). When you save in that program, the preview picks up the new version within a couple of seconds.
 - `↻ Reload` shows images as they are on disk, even if you replaced one under the same name.
+
+## Tables
+
+Edit a table right in the preview. Right-click a cell for a menu that inserts, moves and deletes rows and columns; what cannot be done at that cell, like moving the header row, is greyed out. Double-click a cell, or choose `Edit cell…`, to edit its Markdown in a field over it: `Enter` or clicking elsewhere writes it, `Escape` cancels. A `|` you type is escaped for you.
+
+Each edit rewrites the table in the editor with its columns lined up and their alignment kept. The editor's undo takes it back.
 
 ## Comments
 

@@ -48,3 +48,4 @@ constraints:
       3: A failed render is shown in the page as a banner with the error, without a reload
       4: Responses are not cached, so a reload shows the new render, its stylesheets included
       5: Files are served from the rendered site only; a path that leaves it is refused
+      6: A page's Markdown (spec-render.yaml SITE 10) is served as `text/plain; charset=utf-8`, so the browser shows it

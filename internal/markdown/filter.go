@@ -23,10 +23,28 @@ var alwaysDropped = map[string]bool{"slide": true, "notes": true}
 // AssignIDs, so that only identifiers of surviving headings are counted.
 func Filter(d *Document, keep Keep) { filter(d, keep, nil) }
 
-func filter(d *Document, keep Keep, formats map[string]bool) {
-	remove(d, func(a Attrs) bool {
+func filter(d *Document, keep Keep, formats map[string]bool) { remove(d, dropper(keep, formats)) }
+
+// dropper reports whether a div or span with attributes a is conditional
+// content that an output of the given format types does not show.
+func dropper(keep Keep, formats map[string]bool) func(Attrs) bool {
+	return func(a Attrs) bool {
 		return isSlide(a) || !quartoVisible(a, formats) || (keep != nil && !keep(a.Classes))
-	})
+	}
+}
+
+// formatSet is the set of format names Quarto's conditions compare
+// against, lower case; html includes html:js.
+func formatSet(types []string) map[string]bool {
+	formats := map[string]bool{}
+	for _, t := range types {
+		t = strings.ToLower(t)
+		formats[t] = true
+		if t == "html" {
+			formats["html:js"] = true
+		}
+	}
+	return formats
 }
 
 // DropSlides removes the slides and speaker notes, content no document
@@ -149,15 +167,7 @@ type Options struct {
 // removed, Mermaid diagrams drawn, headings demoted, callout titles
 // settled and every heading given an identifier.
 func (d *Document) Prepare(o Options) {
-	formats := map[string]bool{}
-	for _, t := range o.Formats {
-		t = strings.ToLower(t)
-		formats[t] = true
-		if t == "html" {
-			formats["html:js"] = true
-		}
-	}
-	filter(d, o.Keep, formats)
+	filter(d, o.Keep, formatSet(o.Formats))
 	if o.Draft {
 		drafts(d)
 	}

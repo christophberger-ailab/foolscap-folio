@@ -2046,6 +2046,54 @@ li.CodeMirror-hint-active {
   max-width: none;
 }
 
+/* A right-click on a table cell of the preview opens the menu of table
+   edits, a double-click edits the cell in a field over it (see table.js). */
+.table-menu {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.25rem 0;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  font-size: 0.85rem;
+}
+.table-menu button {
+  display: block;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.table-menu button:hover:not(:disabled) {
+  background: var(--border);
+}
+.table-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.table-menu hr {
+  margin: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.table-cell-edit {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
 /* Help pane: the help's own navigation above a page rendered like the
    preview. */
 
@@ -2572,9 +2620,13 @@ mark.folio-todo-hidden {
    title on the type's shaded color, and the body below it. The colors are
    Quarto's own, the ones the native PDF draws with; the icons are the
    Bootstrap Icons Quarto shows (MIT licensed). */
+/* A callout's color and background-color set --callout-color and
+   --callout-bg on it (issue #239); a callout inside one does not take its
+   background. */
 .markdown-preview .callout {
   --callout-color: #909090;
   --callout-header: #f0f0f0;
+  --callout-bg: initial;
   margin: 1.25em 0;
   padding: 0;
   border: 1px solid var(--callout-color);
@@ -2628,11 +2680,16 @@ mark.folio-todo-hidden {
   padding: 0.35rem 0.7rem;
   font-weight: 600;
   font-size: 0.95em;
+  background: var(--callout-bg);
 }
 
 .markdown-preview .callout-style-default > .callout-header,
 .markdown-preview .callout-style-default > .callout-fold > .callout-header {
-  background: var(--callout-header);
+  background: var(--callout-bg, var(--callout-header));
+}
+
+.markdown-preview .callout:not(.callout-titled) > .callout-body {
+  background: var(--callout-bg);
 }
 
 .markdown-preview .callout-style-default > .callout-header + .callout-body,

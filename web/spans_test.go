@@ -183,3 +183,28 @@ func TestPreviewStripsHeadingAttributes(t *testing.T) {
 		}
 	}
 }
+
+// Issue #234: the preview colors a span by its color attribute, a hex color
+// or a color name, as the render does; any other value is left out, so it
+// cannot carry more CSS.
+func TestPreviewSpanColor(t *testing.T) {
+	script := `
+const fs = require("fs");
+const vm = require("vm");
+const ctx = vm.createContext({console});
+vm.runInContext(fs.readFileSync("assets/static/preview.js", "utf8"), ctx);
+for (const a of ["{color=#d81a1a}", "{.x color=Crimson}", "{color=#f00}", "{color=\"red;background:red\"}", "{color=#12345}", "{foreground-color=red background-color=#ffd}", "{background-color=url(x)}"]) {
+  console.log(vm.runInContext("attrsToHTML(" + JSON.stringify(a) + ")", ctx));
+}`
+	want := ` class="folio" style="color:#d81a1a"
+ class="folio x" style="color:Crimson"
+ class="folio" style="color:#f00"
+ class="folio"
+ class="folio"
+ class="folio" style="color:red;background-color:#ffd"
+ class="folio"
+`
+	if got := runNode(t, script); got != want {
+		t.Errorf("attrsToHTML:\n%s\nwant:\n%s", got, want)
+	}
+}

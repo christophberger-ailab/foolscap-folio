@@ -12,7 +12,7 @@ Die Vorschau ist eine Näherung. Sie wird im Browser aus deinem Markdown gezeich
 - Ein Querverweis wie `[](#install)` zeigt Nummer und Namen seines Ziels, wie ein Rendering (siehe den [Schnellstart](quickstart.md)). Ein Klick darauf führt zum Ziel: Die Vorschau scrollt dorthin oder öffnet die Seite, auf der es steht.
 - Wenn ein Format in der `folio.yml` `numbered_headings` oder `numbered_figures` setzt, zeigen Überschriften und Bildunterschriften ihre Nummern, wie die Website. Mit `section_prefix` oder `chapter_prefix` zeigen Teil- und Kapiteltitel ihr Präfix, etwa „Teil 2: “ oder „Kapitel 3: “; mit `chapters_per_part` werden die Kapitel in jedem Teil neu gezählt, „Kapitel 2.1: “. Eine Überschrift oder Abbildung, die noch nicht gespeichert ist, bekommt ihre Nummer, sobald die Seite gespeichert ist.
 - Der Attributblock einer Überschrift, etwa `{.unnumbered}`, wird weggelassen, weil er das Rendering steuert und nicht zum Inhalt der Überschrift gehört. Überschriften in Codeblöcken bleiben unberührt.
-- Eine Seite, die für eine Zielgruppe geschrieben ist, wird innerhalb des Divs dieser Gruppe angezeigt. Das gilt, wenn der Dateiname oder ein Ordner darüber auf `_FW` oder `_POL` endet (der tiefste Name gewinnt). Das Stylesheet färbt und markiert dann die ganze Seite, wie es bei einem `::: fw`- oder `::: pol`-Block geschieht. Das Frontmatter bleibt außerhalb des Divs.
+- Eine Seite, die für eine Zielgruppe geschrieben ist, wird innerhalb des Divs dieser Gruppe angezeigt. Das gilt, wenn der Dateiname oder ein Ordner darüber auf eines der Zielgruppen-Suffixe endet, die folio kennt (der tiefste Name gewinnt). Das Stylesheet färbt und markiert dann die ganze Seite, wie es bei einem Block mit der Klasse dieser Gruppe geschieht. Das Frontmatter bleibt außerhalb des Divs.
 
 ## TODO-Markierungen
 
@@ -30,6 +30,12 @@ Bilder werden aus deinem Projekt geladen.
 - Klicke auf ein Bild, um es in voller Größe über der App zu sehen. Ein weiterer Klick oder Escape schließt es.
 - Doppelklicke auf ein Bild, um es in deinem [Bildeditor](external-editor.md) zu öffnen. Wenn du in diesem Programm speicherst, übernimmt die Vorschau die neue Version innerhalb weniger Sekunden.
 - `↻ Reload` zeigt Bilder so, wie sie auf der Platte liegen, auch wenn du eines unter demselben Namen ersetzt hast.
+
+## Tabellen
+
+Bearbeite eine Tabelle direkt in der Vorschau. Ein Rechtsklick auf eine Zelle öffnet ein Menü, das Zeilen und Spalten einfügt, verschiebt und löscht; was an dieser Zelle nicht geht, etwa die Kopfzeile verschieben, ist ausgegraut. Ein Doppelklick auf eine Zelle, oder `Edit cell…`, bearbeitet ihr Markdown in einem Feld darüber: `Enter` oder ein Klick daneben schreibt es, `Escape` verwirft es. Ein getipptes `|` wird für dich maskiert.
+
+Jede Änderung schreibt die Tabelle im Editor neu, mit ausgerichteten Spalten und erhaltener Ausrichtung. Das Rückgängig des Editors nimmt sie zurück.
 
 ## Kommentare
 

@@ -12,7 +12,7 @@ Foolscap Folio turns a tree of pages in extended Markdown into a website, Word d
 - **One tree, many outputs.** The folder structure and the `order:` front matter of the pages decide the order and the nesting of every output. A website, a DOCX and a PDF all come from the same pages, with the headings kept as you wrote them.
 
 - **A three-axis render matrix.** A render is addressed by *topic* (what), *format* (how) and *audience* (for whom). One file, `folio.yml`, declares them; `folio render` builds any part of the matrix, and `folio web` does the same from a panel.
-- **Conditional content.** A block or span can be marked for a format (`explanation`) or an audience (`pol`); a render keeps only what the selection shows.
+- **Conditional content.** A block or span can be marked for a format (`explanation`) or an audience (`admin`); a render keeps only what the selection shows.
 - **Editing helpers.** A linter for unclosed block fences, and a local web UI for reordering pages by drag and drop, editing them, copyediting them with an LLM, and rendering.
 - **Migration.** `folio migrate` writes `folio.yml` from an older Quarto setup (`_quarto.yml` and its profiles).
 
@@ -95,9 +95,9 @@ Every command takes `--help`.
 
 ```sh
 folio render                              # every combination the project declares
-folio render calltaker dispatcher         # those two topics, all their formats
+folio render onboarding operations         # those two topics, all their formats
 folio render --format handout             # handouts only
-folio render --audience pol --clean       # the pol variants, from scratch
+folio render --audience admin --clean     # the admin variants, from scratch
 folio render --dry-run                    # print what would be written, write nothing
 folio render --draft                      # a draft for review: todos, comments, reviews shown
 ```
@@ -129,7 +129,7 @@ The UI shows the project's page tree, reorders pages by drag and drop (which rew
 
 A ```` ```{mermaid} ```` block is drawn in the preview as it is in a render: the server draws it with the same renderer and the preview shows the diagram, so it looks as it does on the website. A plain ```` ```mermaid ```` block stays code, as in a render.
 
-A page marked `draft: true` in its front matter is greyed out in the tree: it is there, but it is not part of what a render publishes yet. A few front matter keys of folio's own mark a page in the tree: `status: new` shows 🆕, `status: deprecated` (or `obsolete`, or `old`) shows 🗑️, `review: "what to review"` shows 👀 with the text as its tooltip, and `hide: true` leaves the page out of the tree. A `==TODO==` anywhere in the page, `<!-- ==TODO== -->` included, shows 🚧. In a Git working tree, a page changed since the last commit shows an asterisk after its title. The 🔖 button above the editor bookmarks the open page (`bookmarked: true` in its front matter): the tree shows 🔖 beside it, and the Bookmarks pane, which joins the dock with the first bookmark, lists every bookmarked page for opening with a click. The Publish pane copies the output to the destinations of `folio.yml` (see [`folio publish`](#folio-publish)). The Scratchpad pane collects text pasted into it, one editable entry per paste, each removed with its 🗑️; the entries live in the browser tab alone, outlive a trip to the Config page, and go when the tab is closed. A new page is created as `name/index.md`, its folder name being the typed name in lower case with dashes for spaces, and starts with `status: new` and an `::: explanation` div headed by the name as typed, as a level-1 heading (`# Map view` in `map-view/index.md`). A page written for one audience — an `_FW` or `_POL` suffix on its name or on a folder above it — is previewed inside that audience's `::: fw` / `::: pol` div, the way the flattener wraps it, so the custom preview stylesheet tints and marks the whole page just as it marks such a block written into the page by hand. The preview shows `{{name}}` and `{{< var name >}}` with their values, from folio.yml (for the page's topic) and `_variables.yml`, as a render resolves them.
+A page marked `draft: true` in its front matter is greyed out in the tree: it is there, but it is not part of what a render publishes yet. A few front matter keys of folio's own mark a page in the tree: `status: new` shows 🆕, `status: deprecated` (or `obsolete`, or `old`) shows 🗑️, `status: wip` shows ✒️ (work in progress), `review: "what to review"` shows 👀 with the text as its tooltip, and `hide: true` leaves the page out of the tree. A `==TODO==` anywhere in the page, `<!-- ==TODO== -->` included, shows 🚧. In a Git working tree, a page changed since the last commit shows an asterisk after its title. The 🔖 button above the editor bookmarks the open page (`bookmarked: true` in its front matter): the tree shows 🔖 beside it, and the Bookmarks pane, which joins the dock with the first bookmark, lists every bookmarked page for opening with a click. The Publish pane copies the output to the destinations of `folio.yml` (see [`folio publish`](#folio-publish)). The Scratchpad pane collects text pasted into it, one editable entry per paste, each removed with its 🗑️; the entries live in the browser tab alone, outlive a trip to the Config page, and go when the tab is closed. A new page is created as `name/index.md`, its folder name being the typed name in lower case with dashes for spaces, and starts with `status: new` and an `::: explanation` div headed by the name as typed, as a level-1 heading (`# Map view` in `map-view/index.md`). A page written for one audience — a built-in target-group suffix on its name or on a folder above it — is previewed inside that audience's div, the way the flattener wraps it, so the custom preview stylesheet tints and marks the whole page just as it marks such a block written into the page by hand. The preview shows `{{name}}` and `{{< var name >}}` with their values, from folio.yml (for the page's topic) and `_variables.yml`, as a render resolves them.
 
 Beside the editor sit the Markdown preview and a copyedit pane. The *Preview* and *Copyedit* buttons show and hide each on its own; with both shown they stand side by side, a pane's head dragged onto the other swaps them, and every divider can be dragged to resize. The copyedit pane lists the editing tasks configured under *Config → Copyedit: Editing tasks* — each one a prompt with a title, "Passive voice", "Shorten sentences". Clicking one sends the text the editor holds, unsaved edits and all, to the model selected in the pane's dropdown, and answers with a list of suggestions: what to change, what to put there instead, and why. Each suggestion's passage is highlighted in the editor, and clicking the suggestion scrolls to it; a Back button returns to the task list and takes the highlights off the text.
 
@@ -150,6 +150,8 @@ The top bar names the open project by the `title` in its folio.yml, or by its fo
 The Editor button opens the project, and the page open in the app, in an external editor — for `folio.yml`, stylesheets, and whatever else the app does not edit. *Config → External editor* sets the command line it runs, with `{root}` for the project directory and `{file}` for the page; the default is VS Code's `code {root} --goto {file}`, and the page offers ready-made lines for VSCodium and a few others. With no page open, the `{file}` argument and an option right before it are left out.
 
 Double-clicking an image in the preview opens the image's file in an image editor, which the same config page sets: by default the program the system opens the file with, or GIMP, Krita, Inkscape, or any other command with `{file}` for the image. When the editor saves, the preview shows the new version within a couple of seconds, without a reload.
+
+A table in the preview is edited where it is seen: a right-click on a cell opens a menu that inserts, moves and deletes rows and columns, and a double-click edits the cell's Markdown in a field over it. Each edit rewrites the table's source in the editor, columns lined up and alignments kept, as one change the editor's undo takes back.
 
 #### `folio publish`
 
@@ -177,7 +179,7 @@ folio web's Publish pane lists the same destinations with a checkbox each and pu
 folio preview                       # serve the website on localhost:8198,
                                     # or the next free port up if that one is taken
 folio preview ../handbook           # preview that project instead
-folio preview --audience pol        # the pol variant of the site
+folio preview --audience admin      # the admin variant of the site
 folio preview --addr :9000          # listen elsewhere
 folio preview --draft               # the site as `folio render --draft` renders it
 ```
@@ -336,11 +338,11 @@ format both restrict an axis, both have to agree.
 A complete example:
 
 ```yaml
-title: Handbuch Leitstelle
+title: IT-Handbuch
 lang: de
 output: _output
 vars:
-  org: Leitstelle Nord
+  org: Acme IT
   suffix: ""
 formats:
   web:
@@ -350,7 +352,7 @@ formats:
     toc: true
     template: assets/templates/Template.docx
     show: [explanation]
-    topics: [calltaker, dispatcher]
+    topics: [onboarding, operations]
   handbook:
     type: docx
     toc: true
@@ -361,19 +363,19 @@ formats:
 audiences:
   std:
     title: Standard
-  pol:
-    title: Polizei
-    show: [pol]
-    vars: {suffix: _POL}
-  fw:
-    title: Feuerwehr
-    show: [fw]
-    vars: {suffix: _FW}
+  admin:
+    title: Admins
+    show: [admin]
+    vars: {suffix: _ADMIN}
+  dev:
+    title: Developers
+    show: [dev]
+    vars: {suffix: _DEV}
 topics:
-  calltaker:
-    cover: "assets/covers/calltaker{suffix}.png"
-  dispatcher:
-    cover: "assets/covers/dispatcher{suffix}.png"
+  onboarding:
+    cover: "assets/covers/onboarding{suffix}.png"
+  operations:
+    cover: "assets/covers/operations{suffix}.png"
   sysadmin:
     folder: systemadministration
     title: Systemadministration
@@ -407,11 +409,11 @@ A div or span carrying a class that a format or an audience lists under `show:` 
 Shown in the handbook, which lists `explanation` under `show:`.
 :::
 
-::: pol
-Only for the `pol` audience.
+::: admin
+Only for the `admin` audience.
 :::
 
-Fire engines [(Feuerwehr only)]{.fw} arrive first.
+Try it in the API console [(developers only)]{.dev}.
 ```
 
 A div fence may leave out the braces and the dot of its first class: `::: callout-note title="Side note"` is `::: {.callout-note title="Side note"}`, with any number of colons.
@@ -422,7 +424,7 @@ A list item for one audience is a span around the whole line, marker included; f
 
 ```markdown
 - Item 1
-[- Item 2 is only for POL]{.pol}
+[- Item 2 is only for admins]{.admin}
 - Item 3
 ```
 
@@ -506,7 +508,7 @@ An HTML format builds a site with a layout like Quarto's:
 - all links are relative, so the site works from `file://` (except the search,
   which needs the site served over HTTP) and below any URL prefix.
 
-Callouts, tables, footnotes, definition lists and images are drawn by the site's own stylesheet. Links between pages of a topic (`/dispatcher/a/`, `/dispatcher/a/index.qmd`, …) are rewritten to the generated pages. With several audiences, a site goes to `<dir>-<audience>` (by default `_output/<format>-<audience>`) unless the format's `dir` contains a placeholder. A site that should show every audience's content at once, each marked by its class, is a format restricted to one audience whose `show:` lists the others:
+Callouts, tables, footnotes, definition lists and images are drawn by the site's own stylesheet. Links between pages of a topic (`/operations/a/`, `/operations/a/index.qmd`, …) are rewritten to the generated pages. With several audiences, a site goes to `<dir>-<audience>` (by default `_output/<format>-<audience>`) unless the format's `dir` contains a placeholder. A site that should show every audience's content at once, each marked by its class, is a format restricted to one audience whose `show:` lists the others:
 
 ```yaml
 formats:
@@ -515,7 +517,7 @@ formats:
     audiences: [all]
     css: [assets/styles/profile-highlighting.scss]
 audiences:
-  all: {show: [fw, pol]}
+  all: {show: [admin, dev]}
 ```
 
 A page lists its subpages where it holds a `subpages` block:
@@ -527,7 +529,9 @@ A page lists its subpages where it holds a `subpages` block:
 
 The block becomes a table with one row per subpage, each the page's title linking to it, as a Quarto `listing` of `type: table` with the `title` field does; `title` is the text of the table's header, and without it the table has none. The subpages of a folder's index page are the pages beside it and the folders that have an index page of their own -- `./<name>.md` and `./<name>/index.md` are the same level -- in the order of the sidebar. On the site's home page, the block lists the topics. A page without subpages shows no table, and documents (DOCX, PDF) show none either, since there the subpages follow as chapters anyway.
 
-The kept divs and spans keep their classes (`<div class="pol">`), but the site's own stylesheet does not style them; a format's `css:` adds the stylesheets that do. They are copied verbatim to `_site/css/` and linked after the site's own: a `.scss` file is not compiled, so it has to be plain CSS, and `url()` references in it are not rewritten.
+Every page also has its Markdown beside its HTML: replace `.html` with `.md` in the address (`guide/page.md`), or add `.md` to a folder's address (`guide/` becomes `guide.md`). It is the page as the HTML shows it -- shortcodes and includes expanded, content the selection drops taken out, front matter, HTML comments and `==TODO==` marks removed -- and nothing on the page links to it. `folio preview` serves it as plain text.
+
+The kept divs and spans keep their classes (`<div class="admin">`), but the site's own stylesheet does not style them; a format's `css:` adds the stylesheets that do. They are copied verbatim to `_site/css/` and linked after the site's own: a `.scss` file is not compiled, so it has to be plain CSS, and `url()` references in it are not rewritten.
 
 ### Documents: DOCX and PDF
 
@@ -541,7 +545,7 @@ Any other shortcode is reported and left as written.
 
 Documents are written to `<dir>/<file>.docx` and `.pdf`, which by default is `_output/<format>/<topic>[-<audience>]`.
 
-**DOCX** is written in Go. A `template:` names a reference DOCX; its styles, page setup, headers, footers and numbering are used, and its body is discarded. Without one, a blank document with Word's default styles is used. The `footer` of folio.yml is the document's page footer, centered, in the paragraph style "Folio Footer", which a template may define; below it, the page number sits at the outer edge: on the right of odd pages and on the left of even ones, as in the PDF. A template's own default footer keeps its content, such as a page number, and gets the `footer` below it; folio then adds no page number of its own. `{{name}}` placeholders in the template's headers and footers resolve against the variables, as in the footer; a placeholder Word has split into several runs (after editing parts of it) is not found, so type it in one go. `toc: true` adds a Word contents field. Only a word processor knows on which page a heading ends up, so the contents list the headings without page numbers, and Word fills them in when it updates the fields, which it offers to do on opening. `folio render --update-toc` fills them in right away: it has [LibreOffice](https://www.libreoffice.org) (`soffice` on the `PATH`, or in its usual place on macOS and Windows) lay the finished DOCX out in the background and writes the page of every heading into the contents, which then show their numbers in any viewer and no longer ask to be updated. Without LibreOffice the DOCX is still written, and the render reports the failure. The numbers are LibreOffice's; if Word breaks a page elsewhere, for instance because a font is missing on one side, updating the field in Word (F9) corrects them. They are physical page numbers, so a template that restarts its page numbering needs that update too.
+**DOCX** is written in Go. A `template:` names a reference DOCX; its styles, page setup, headers, footers and numbering are used, and its body is discarded. Without one, a blank document with Word's default styles is used. The `footer` of folio.yml is the document's page footer, centered, in the paragraph style "Folio Footer", which a template may define; below it, the page number sits at the outer edge: on the right of odd pages and on the left of even ones, as in the PDF. A template's own default footer keeps its content and gets the `footer` below it. If it shows a page number of its own, folio adds none; otherwise folio's page number goes below it, at the outer edge, with a copy of the template's footer for the even pages (unless the template has an even footer of its own). `{{name}}` placeholders in the template's headers and footers resolve against the variables, as in the footer; a placeholder Word has split into several runs (after editing parts of it) is not found, so type it in one go. `toc: true` adds a Word contents field. Only a word processor knows on which page a heading ends up, so the contents list the headings without page numbers, and Word fills them in when it updates the fields, which it offers to do on opening. `folio render --update-toc` fills them in right away: it has [LibreOffice](https://www.libreoffice.org) (`soffice` on the `PATH`, or in its usual place on macOS and Windows) lay the finished DOCX out in the background and writes the page of every heading into the contents, which then show their numbers in any viewer and no longer ask to be updated. Without LibreOffice the DOCX is still written, and the render reports the failure. The numbers are LibreOffice's; if Word breaks a page elsewhere, for instance because a font is missing on one side, updating the field in Word (F9) corrects them. They are physical page numbers, so a template that restarts its page numbering needs that update too.
 
 **PDF** is laid out in Go (A4, embedded fonts, headings, lists, tables, images, links, bookmarks, page numbers at the outer edge of each page, a linked contents list). The `footer` is centered at the foot of the page. It is fed from the same parsed document as the DOCX. The PDF sets its text in the Go fonts, unless the brand file (see below) names fonts with local files in its `typography`. Then body text uses `base` (regular, bold, italic and bold italic, each the closest weight and style the family offers), headings use `headings` (default weight bold), and code uses `monospace`. Only TrueType files (`.ttf`) can be embedded; `.otf`, WOFF files and fonts from Google, Bunny or the system are skipped with a note in the render log, and their text keeps the Go fonts.
 
@@ -678,11 +682,11 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
   project, such as `../elsewhere` or `/../elsewhere`, is an error. The Images
   pane of `folio web` lists the `images` folder, and folio's own stylesheets
   live in `folio/` inside the `styles` folder.
-- A `_FW` or `_POL` suffix on a file or folder name marks it for one audience.
+- A built-in target-group suffix on a file or folder name marks it for one audience.
   A variant file supersedes its plain counterpart for the matching audience,
-  and the flattener wraps variant content in a `::: fw` / `::: pol` div. That
-  div is conditional like any other: it is kept for an audience named `fw`
-  (or `pol`) or one that lists the class under `show:`.
+  and the flattener wraps variant content in a div of that audience's class. That
+  div is conditional like any other: it is kept for the audience of that name
+  or one that lists the class under `show:`.
 - A file or folder whose name ends in an audience's `audience-template`
   variable (say `chapter1_DEV` for `dev: {vars: {audience-template: _DEV}}`)
   belongs to that audience: a render for any other audience leaves it out,
