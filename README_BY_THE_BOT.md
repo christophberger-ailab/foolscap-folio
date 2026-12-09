@@ -149,6 +149,8 @@ The top bar names the open project by the `title` in its folio.yml, or by its fo
 
 The Editor button opens the project, and the page open in the app, in an external editor — for `folio.yml`, stylesheets, and whatever else the app does not edit. *Config → External editor* sets the command line it runs, with `{root}` for the project directory and `{file}` for the page; the default is VS Code's `code {root} --goto {file}`, and the page offers ready-made lines for VSCodium and a few others. With no page open, the `{file}` argument and an option right before it are left out.
 
+Clicking an image in the preview shows it at full size, as on the website. An SVG image or a Mermaid diagram opens at the size it has on the page and can be zoomed and panned, on the website and in the preview: with the buttons in the top right corner, with a pinch on the trackpad (or Ctrl/⌘ and the mouse wheel), with two fingers on the trackpad or the wheel to pan, by dragging, or with `+`, `-`, `0` and the arrow keys. A click beside it or Escape closes it.
+
 Double-clicking an image in the preview opens the image's file in an image editor, which the same config page sets: by default the program the system opens the file with, or GIMP, Krita, Inkscape, or any other command with `{file}` for the image. When the editor saves, the preview shows the new version within a couple of seconds, without a reload.
 
 A table in the preview is edited where it is seen: a right-click on a cell opens a menu that inserts, moves and deletes rows and columns, and a double-click edits the cell's Markdown in a field over it. Each edit rewrites the table's source in the editor, columns lined up and alignments kept, as one change the editor's undo takes back.

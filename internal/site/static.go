@@ -5,6 +5,12 @@ import (
 	"path/filepath"
 )
 
+// LightboxJS is the script of the lightbox, which folio web shares.
+func LightboxJS() []byte {
+	b, _ := assetFS.ReadFile("assets/lightbox.js")
+	return b
+}
+
 // writeStatic writes the stylesheet, the scripts and the search index to
 // OutDir/_site, and copies the extra stylesheets.
 func (b *builder) writeStatic() error {
@@ -12,7 +18,7 @@ func (b *builder) writeStatic() error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	for _, name := range []string{"style.css", "site.js", "fuse-worker.mjs", "fuse.worker.mjs"} {
+	for _, name := range []string{"style.css", "lightbox.js", "site.js", "fuse-worker.mjs", "fuse.worker.mjs"} {
 		data, err := assetFS.ReadFile("assets/" + name)
 		if err != nil {
 			return err

@@ -20,6 +20,7 @@ import (
 	"github.com/christophberger-ailab/foolscap-folio/internal/build"
 	"github.com/christophberger-ailab/foolscap-folio/internal/config"
 	"github.com/christophberger-ailab/foolscap-folio/internal/project"
+	"github.com/christophberger-ailab/foolscap-folio/internal/site"
 	"github.com/christophberger-ailab/foolscap-folio/internal/svgimage"
 )
 
@@ -136,6 +137,10 @@ func newServer(configFile string) (*server, error) {
 		return nil, err
 	}
 	s.mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
+	s.mux.HandleFunc("GET /static/lightbox.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write(site.LightboxJS())
+	})
 	s.mux.HandleFunc("GET /{$}", s.page)
 	s.mux.HandleFunc("GET /config", s.config)
 	s.mux.HandleFunc("GET /config/files", s.configFilesPage)

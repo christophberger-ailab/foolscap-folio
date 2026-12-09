@@ -89,3 +89,62 @@ func TestDraftBookmarkInTheCorner(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+// SITE.9-1, issue #248: a click on an SVG image or a diagram shows it over
+// the page at the size it has there; buttons, Ctrl or a pinch with the
+// wheel zoom it, the wheel and dragging pan it; a click beside it or
+// Escape closes it.
+func TestSVGLightbox(t *testing.T) {
+	root, out := project(t)
+	write(t, root, "assets/d.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect width="200" height="100" fill="teal"/></svg>`)
+	write(t, root, "x/page.qmd", "---\ntitle: X Page\n---\n\n![Diagram](/assets/d.svg)\n\n```{mermaid}\nflowchart LR\n  A --> B\n```\n")
+	if err := Build(opts(root, out)); err != nil {
+		t.Fatal(err)
+	}
+	got := browse(t, "file://"+filepath.Join(out, "x", "page.html"), `
+  await page.setViewportSize({width: 1000, height: 800});
+  const box = () => page.evaluate(() => {
+    const d = document.querySelector('dialog.lightbox');
+    if (!d || !d.open) return 'closed';
+    const r = d.querySelector('.lightbox-stage').getBoundingClientRect();
+    return [r.width, r.height, r.left, r.top].map(Math.round).join(' ');
+  });
+  await page.click('article img[alt="Diagram"]');
+  console.log('open: ' + await box());
+  await page.click('.lightbox button[name="zoom-in"]');
+  const [w] = (await box()).split(' ').map(Number);
+  console.log('zoom in: ' + (w > 200));
+  await page.click('.lightbox button[name="reset"]');
+  console.log('reset: ' + await box());
+  await page.mouse.move(500, 400);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up('Control');
+  const [w2, , l2, t2] = (await box()).split(' ').map(Number);
+  console.log('pinch: ' + (w2 > 200) + ' ' + (Math.abs(l2 + w2 / 2 - 500) <= 1) + ' ' + (Math.abs(t2 + w2 / 4 - 400) <= 1));
+  await page.click('.lightbox button[name="reset"]');
+  await page.mouse.wheel(30, 50);
+  await page.waitForTimeout(100);
+  console.log('pan: ' + await box());
+  await page.mouse.move(420, 330);
+  await page.mouse.down();
+  await page.mouse.move(450, 350, {steps: 3});
+  await page.mouse.up();
+  console.log('drag: ' + await box());
+  await page.mouse.click(5, 790);
+  console.log('beside: ' + await box());
+  await page.click('article .mermaid > svg');
+  const m = await page.evaluate(() => {
+    const r = document.querySelector('article .mermaid > svg').getBoundingClientRect();
+    const s = document.querySelector('dialog.lightbox .lightbox-stage');
+    return s.querySelector('svg') !== null && Math.round(s.getBoundingClientRect().width) === Math.round(r.width);
+  });
+  console.log('diagram: ' + m);
+  await page.keyboard.press('Escape');
+  console.log('escape: ' + await box());`)
+	want := "open: 200 100 400 350\nzoom in: true\nreset: 200 100 400 350\npinch: true true true\n" +
+		"pan: 200 100 370 300\ndrag: 200 100 400 320\nbeside: closed\ndiagram: true\nescape: closed\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
