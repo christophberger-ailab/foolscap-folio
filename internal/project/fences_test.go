@@ -3,6 +3,7 @@ package project
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -40,11 +41,12 @@ func TestBalancedFences(t *testing.T) {
 	}
 }
 
-func TestLoadMarksBadFences(t *testing.T) {
+func TestLoadMarksProblems(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"good.qmd": "::: {.callout-note}\ntext\n:::\n",
-		"bad.qmd":  "::: {.callout-note}\ntext\n",
+		"good.qmd":  "::: {.callout-note}\ntext\n:::\n",
+		"bad.qmd":   "::: {.callout-note}\ntext\n",
+		"stray.qmd": "# One\n\n# Two\n",
 	}
 	for name, content := range files {
 		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o644); err != nil {
@@ -55,10 +57,13 @@ func TestLoadMarksBadFences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tree.Find("bad.qmd").BadFences != true {
-		t.Error("bad.qmd not marked BadFences")
-	}
-	if tree.Find("good.qmd").BadFences != false {
-		t.Error("good.qmd wrongly marked BadFences")
+	for name, want := range map[string]string{
+		"good.qmd":  "",
+		"bad.qmd":   "Unclosed Quarto block fence",
+		"stray.qmd": "Stray h1 heading in line 3",
+	} {
+		if got := tree.Find(name).Problem; !strings.HasPrefix(got, want) || want == "" && got != "" {
+			t.Errorf("%s: Problem = %q, want %q…", name, got, want)
+		}
 	}
 }

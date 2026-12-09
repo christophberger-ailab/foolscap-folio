@@ -19,18 +19,20 @@ import (
 // that holds (or would hold) the page's children; it is empty when the
 // page cannot have children (the root index page).
 type Page struct {
-	Path      string // slash-separated path relative to the project root
-	Dir       string
-	Title     string
-	Order     *int
-	BadFences bool   // the file has unmatched Quarto block fences
-	Draft     bool   // the page's frontmatter says `draft: true`
-	Marker    string // emoji marker from a _FW/_POL suffix (own or inherited)
-	Flags     []Flag // status flags from the frontmatter and the body, see PageFlags
-	Hidden    bool   // the page's frontmatter says `hide: true`
-	Home      bool   // the root index page, the website's home page
-	Modified  bool   // the page's file changed since the last Git commit; set by the web UI
-	Number    string // the number the tree shows, "Part 2" or "1.2."; set by the web UI
+	Path  string // slash-separated path relative to the project root
+	Dir   string
+	Title string
+	Order *int
+	// Problem, if set, says what is wrong with the page's source: an
+	// unclosed Quarto block fence, a stray h1 (see SourceProblem).
+	Problem  string
+	Draft    bool   // the page's frontmatter says `draft: true`
+	Marker   string // emoji marker from a _FW/_POL suffix (own or inherited)
+	Flags    []Flag // status flags from the frontmatter and the body, see PageFlags
+	Hidden   bool   // the page's frontmatter says `hide: true`
+	Home     bool   // the root index page, the website's home page
+	Modified bool   // the page's file changed since the last Git commit; set by the web UI
+	Number   string // the number the tree shows, "Part 2" or "1.2."; set by the web UI
 	// TooDeep, if set, says why the page is marked: its headings, or
 	// those of a page below it, would go beyond h6 in print at their
 	// level of the tree (see markTooDeep).
@@ -268,7 +270,7 @@ func Load(root string) (*Tree, error) {
 			Draft:      fm.Draft,
 			Flags:      pageFlagsOf(src, fm),
 			Hidden:     isHidden(fm),
-			BadFences:  !BalancedFences(src),
+			Problem:    SourceProblem(src),
 			maxHeading: maxHeadingLevel(src),
 		}
 		if p.Title == "" {

@@ -280,10 +280,12 @@ func renderPage(n *Node, targets linkTargets, opts Options, res *Result) (page, 
 			target = max(target, level+1)
 		}
 		lines = shiftHeadings(lines, headings, n, target, base, titleEdit{}, chapter, res)
+		markStrayH1s(lines, headings, n, opts, res)
 		return head + "\n\n" + strings.Join(lines, "\n"), slides
 	}
 
 	lines = shiftHeadings(lines, headings, n, base+delta, base, edit, chapter, res)
+	markStrayH1s(lines, headings, n, opts, res)
 	if banner != "" {
 		lines = bannerBelowTitles(lines, headings, base, banner)
 	}

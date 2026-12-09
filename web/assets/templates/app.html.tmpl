@@ -653,15 +653,16 @@
      count a book's sections (1.) and the pages below them (1.1.); the
      home page and the topics carry none (see numberTree). A page whose
      headings go beyond h6 in print is greyed, with the reason as its
-     tooltip. */}}
-{{define "node"}}<li class="page {{if .Order}}ordered{{else}}unordered{{end}}{{if .Home}} home{{end}}{{if .BadFences}} bad-fences{{end}}{{if .Draft}} draft{{end}}{{if .TooDeep}} too-deep{{end}}{{if .HasVisibleChildren}} has-children{{end}}" data-path="{{.Path}}" data-key="{{if .Path}}{{.Path}}{{else}}{{.Dir}}{{end}}">
+     tooltip; a page whose source is faulty has its title coloured, with
+     the problem as the title's tooltip. */}}
+{{define "node"}}<li class="page {{if .Order}}ordered{{else}}unordered{{end}}{{if .Home}} home{{end}}{{if .Problem}} faulty{{end}}{{if .Draft}} draft{{end}}{{if .TooDeep}} too-deep{{end}}{{if .HasVisibleChildren}} has-children{{end}}" data-path="{{.Path}}" data-key="{{if .Path}}{{.Path}}{{else}}{{.Dir}}{{end}}">
   <div class="row"{{if .TooDeep}} title="{{.TooDeep}}"{{end}}>
     <span class="toggle" title="Collapse or expand"></span>
     {{if .Path}}<span class="drag-handle" title="Drag to move">⠿</span>{{end}}
     <span class="num"{{if and (not .Order) (not .Home)}} title="Not numbered: the page has no order in its frontmatter"{{end}}>{{.Number}}</span>
     {{if .Marker}}<span class="marker">{{.Marker}}</span>{{end}}
     {{range .Flags}}<span class="marker flag" title="{{.Title}}">{{.Emoji}}</span>{{end}}
-    {{if .Path}}<a class="title" href="#" hx-get="/content?path={{.Path}}" hx-target="#content">{{.Title}}{{if .Modified}}<span class="modified" title="Changed since the last commit">*</span>{{end}}</a>
+    {{if .Path}}<a class="title"{{with .Problem}} title="{{.}}"{{end}} href="#" hx-get="/content?path={{.Path}}" hx-target="#content">{{.Title}}{{if .Modified}}<span class="modified" title="Changed since the last commit">*</span>{{end}}</a>
     <button class="add" title="Add child page" hx-post="/create" hx-prompt="Name of the new page (without extension)" hx-vals='{"parent":"{{.Path}}"}' hx-target="#tree" hx-swap="innerHTML">＋</button>
     <button class="delete" title="Move to trash" hx-post="/delete" hx-vals='{"path":"{{.Path}}"}' hx-target="#tree" hx-swap="innerHTML" hx-confirm="Move {{.Path}} to the trash?">🗑</button>
     {{else}}<span class="title">{{.Title}}</span>{{end}}

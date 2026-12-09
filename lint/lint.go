@@ -1,10 +1,11 @@
-// Package lint implements the `qm lint [<topic>]` subcommand.
+// Package lint implements the `folio lint [<topic>]` subcommand.
 //
 // It runs lint checks over the .qmd source files that belong to the
 // given topic. The first check verifies that every opening Quarto div
 // fence (three-or-more colons followed by a block descriptor) has a
 // matching closing fence (three-or-more colons on an otherwise empty
-// line).
+// line). The second reports the h1 headings that are not the page's
+// first heading.
 package lint
 
 import (
@@ -16,6 +17,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/christophberger-ailab/foolscap-folio/internal/bookmaker"
 	"github.com/christophberger-ailab/foolscap-folio/internal/build"
 	"github.com/christophberger-ailab/foolscap-folio/internal/config"
 	"github.com/christophberger-ailab/foolscap-folio/internal/foliocore"
@@ -90,12 +92,14 @@ func Run(docPath, topicArg, audience string) error {
 	var findings []string
 	for _, rel := range files {
 		abs := filepath.Join(docPath, filepath.FromSlash(rel))
-		fs, err := CheckFences(abs)
-		if err != nil {
-			return fmt.Errorf("lint %s: %w", rel, err)
-		}
-		for _, f := range fs {
-			findings = append(findings, fmt.Sprintf("%s:%d: %s", rel, f.Line, f.Message))
+		for _, check := range []func(string) ([]Finding, error){CheckFences, CheckH1s} {
+			fs, err := check(abs)
+			if err != nil {
+				return fmt.Errorf("lint %s: %w", rel, err)
+			}
+			for _, f := range fs {
+				findings = append(findings, fmt.Sprintf("%s:%d: %s", rel, f.Line, f.Message))
+			}
 		}
 	}
 
@@ -297,6 +301,23 @@ func CheckFences(path string) ([]Finding, error) {
 		findings = append(findings, Finding{
 			Line:    ln,
 			Message: "unclosed Quarto block fence (no matching `:::` close)",
+		})
+	}
+	return findings, nil
+}
+
+// CheckH1s scans path and returns a finding for every h1 heading that is
+// not the page's title (see bookmaker.StrayH1s).
+func CheckH1s(path string) ([]Finding, error) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var findings []Finding
+	for _, ln := range bookmaker.StrayH1s(string(src)) {
+		findings = append(findings, Finding{
+			Line:    ln,
+			Message: "stray h1 heading (a page has one h1, its first heading; make this one h2 or lower)",
 		})
 	}
 	return findings, nil

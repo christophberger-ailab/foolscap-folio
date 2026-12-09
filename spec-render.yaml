@@ -145,6 +145,16 @@ constraints:
       6: Comment markers that start a line followed by their passage are read as a paragraph, in every render, so the passage is Markdown and reaches DOCX and PDF instead of being taken for raw HTML
       7: 'A page whose front matter sets `bookmarked: true` (spec-web.yaml 3-9) shows 🔖 in the top right corner of the page its title is on, outside the text, which it does not move: at the top right of the page on the website, and in the top margin at the right margin in the PDF and, as a frame, in DOCX'
 
+  HEADINGS:
+    description: >
+      A page has one h1, its first heading (issue #250). A second h1 is
+      read as a heading beside the page's title, which throws the
+      numbering of everything after it off.
+    requirements:
+      1: 'An h1 is stray when a heading the render shows with it comes before it, or when it says something else than the page''s first h1; a content div (`::: explanation`, `::: tutorial`) may repeat the page''s h1, since a render keeps one of them. Headings in fenced code, in HTML comments and in asides (slides, notes, callouts, content for some formats) do not count'
+      2: Every render, `folio preview` included, logs a warning for each stray h1, naming the page and the heading
+      3: 'A draft render (--draft) puts a warning box right above each stray h1: "Stray h1: a page has one h1, its first heading. Make this one h2 or lower."'
+
   BRAND:
     description: A Quarto brand file, `_brand.yml`, styles the rendered output.
     requirements:
