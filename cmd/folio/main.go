@@ -42,7 +42,7 @@ func main() {
 	lint.Register(projectFlag)
 
 	// `render` builds the project's topic × format × audience matrix.
-	render.Register(projectFlag, web.CalloutTitles, web.Strings, web.UserBrand)
+	render.Register(projectFlag, web.CalloutTitles, web.Strings, web.TodoMarks, web.UserBrand)
 
 	// `publish` copies the output to the destinations folio.yml names.
 	publish.Register(projectFlag)

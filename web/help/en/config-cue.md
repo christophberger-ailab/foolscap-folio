@@ -120,6 +120,16 @@ Texts folio puts into a document, per language, with the same fallbacks as `call
 | `chapter_prefix` | Chapter | Kapitel | `chapter_prefix: true` |
 | `figure_prefix` | Figure | Abbildung | `numbered_figures: true` |
 
+### todos
+
+What marks a todo: a draft render shows each one as a marker, and the editor and the preview paint it in a color of their own. Every mark is shown as it is written, `==TODO==` without its equal signs. A mark that starts or ends with a letter or digit counts only as a whole word, so `TODO` is a todo, `TODOs` is not. In a render and in the preview, marks in code do not count.
+
+```cue
+todos: ["==TODO==", "TODO", "TBD", "???"]
+```
+
+These four are what the file starts with. An empty list marks nothing.
+
 ### copyedit
 
 The setup of the Copyedit pane.

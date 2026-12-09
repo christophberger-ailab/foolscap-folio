@@ -41,8 +41,11 @@ type Options struct {
 	// CalloutTitles are the user's own callout titles by language and
 	// type (see markdown.CalloutTitles).
 	CalloutTitles map[string]map[string]string
-	Topics        []Topic
-	Keep          markdown.Keep
+	// TodoMarks are what marks a todo in a draft (see
+	// markdown.TodoPattern); nil for folio's own.
+	TodoMarks []string
+	Topics    []Topic
+	Keep      markdown.Keep
 	// Skip reports the folder and file names (without extension) that the
 	// site leaves out, with everything below them; may be nil.
 	Skip func(name string) bool
@@ -372,7 +375,7 @@ func (b *builder) preparePage(p *pageInfo) (err error) {
 	warn := func(format string, args ...any) {
 		b.logf("warning: %s: "+format, append([]any{p.node.Page.Rel}, args...)...)
 	}
-	o := markdown.Options{Keep: b.o.Keep, Formats: b.o.Formats, Lang: b.o.Lang, CalloutTitles: b.o.CalloutTitles, Draft: b.o.Draft, Warn: warn}
+	o := markdown.Options{Keep: b.o.Keep, Formats: b.o.Formats, Lang: b.o.Lang, CalloutTitles: b.o.CalloutTitles, Draft: b.o.Draft, TodoMarks: b.o.TodoMarks, Warn: warn}
 	p.source = markdown.Source(md, o)
 	p.doc = markdown.Parse([]byte(md))
 	p.doc.Prepare(o)

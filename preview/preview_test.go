@@ -397,3 +397,28 @@ func TestBrandComesFromTheSettings(t *testing.T) {
 		t.Errorf("brand.css: %v\n%s", err, css)
 	}
 }
+
+// A draft preview marks the user's todo marks (issue #245).
+func TestTodoMarksComeFromTheSettings(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "guide/index.qmd", "---\ntitle: Guide\n---\n# Guide\n\nFix FIXME.\n")
+	defer func(f func() ([]string, error)) { todoMarks = f }(todoMarks)
+	todoMarks = func() ([]string, error) { return []string{"FIXME"}, nil }
+	s := newServer(t, root, config.Request{Draft: true})
+	dir, _, err := s.render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	var found bool
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err == nil && strings.HasSuffix(p, ".html") {
+			b, _ := os.ReadFile(p)
+			found = found || strings.Contains(string(b), `<mark class="folio-todo">FIXME</mark>`)
+		}
+		return nil
+	})
+	if !found {
+		t.Error("no page marks FIXME")
+	}
+}

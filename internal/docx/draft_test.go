@@ -56,3 +56,16 @@ func TestDraftCommentAcrossParagraphs(t *testing.T) {
 		t.Errorf("range ended more than once:\n%s", doc)
 	}
 }
+
+// A todo shows its mark, and a hidden one's comment is by it (issue #245).
+func TestDraftTodoLabel(t *testing.T) {
+	d := markdown.Parse([]byte("Say TBD <!-- ??? who -->.\n"))
+	d.Prepare(markdown.Options{Draft: true})
+	path := filepath.Join(t.TempDir(), "out.docx")
+	if err := Write(path, d, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	parts := readParts(t, path)
+	has(t, parts["word/document.xml"], `<w:t xml:space="preserve">TBD</w:t>`, `<w:t xml:space="preserve">???</w:t>`)
+	has(t, parts["word/comments.xml"], `w:author="???"`, `??? who`)
+}

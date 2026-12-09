@@ -110,3 +110,14 @@ func TestDraftBookmarkInTheCorner(t *testing.T) {
 		t.Errorf("the bookmark moved the text: %v, %v", a, b)
 	}
 }
+
+// A todo shows its mark: TBD as TBD (issue #245).
+func TestDraftTodoLabel(t *testing.T) {
+	bb, err := FromMarkdown(draftDoc("Say TBD.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := bb[0].Runs[1], (Run{Text: "TBD", Bold: true, Mark: true}); got != want {
+		t.Errorf("run = %+v, want %+v", got, want)
+	}
+}

@@ -293,7 +293,7 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 		return nil, Book{}, err
 	}
 	doc := markdown.Parse([]byte(text))
-	doc.Prepare(markdown.Options{Keep: sel.Keep, Formats: sel.Types(), Lang: sel.Config.Lang, CalloutTitles: sel.Config.CalloutTitles, Draft: sel.Draft, Warn: warn(log)})
+	doc.Prepare(markdown.Options{Keep: sel.Keep, Formats: sel.Types(), Lang: sel.Config.Lang, CalloutTitles: sel.Config.CalloutTitles, Draft: sel.Draft, TodoMarks: sel.Config.TodoMarks, Warn: warn(log)})
 	dropTitle(doc, book.Anchor)
 	if f := sel.Format; f.NumberedHeadings {
 		markdown.NumberHeadings(doc, markdown.Numbering{SectionPrefixed: f.SectionPrefix, ChapterPrefixed: f.ChapterPrefix, PerPart: f.ChaptersPerPart})
@@ -515,6 +515,7 @@ func renderSite(sel config.Selection, dir string, dryRun bool, log Logf) error {
 		CSS:           css,
 		Expand:        exp.Expand,
 		Draft:         sel.Draft,
+		TodoMarks:     sel.Config.TodoMarks,
 		Log:           log,
 
 		NumberedHeadings: sel.Format.NumberedHeadings,

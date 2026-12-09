@@ -1,7 +1,7 @@
 package web
 
-// callouts.go — the titles callouts get in the user's languages, and the
-// other texts folio puts into a render.
+// callouts.go — the titles callouts get in the user's languages, the
+// other texts folio puts into a render, and the marks of a todo.
 //
 // A callout without a title of its own is titled with its type's name in
 // the project's language (folio.yml's lang). folio knows English and
@@ -48,6 +48,22 @@ func stringsIn(path string) (map[string]map[string]string, error) {
 	}
 	return cfg.Strings, nil
 }
+
+// TodoMarks are the user's marks of a todo, from the settings file; nil
+// when there is no settings file.
+func TodoMarks() ([]string, error) { return todoMarksIn(defaultConfigFile()) }
+
+func todoMarksIn(path string) ([]string, error) {
+	cfg, err := settingsIn(path)
+	if cfg == nil {
+		return nil, err
+	}
+	return cfg.Todos, nil
+}
+
+// todoPattern is what the editor and the preview find the user's marks
+// of a todo by. The caller must hold s.mu.
+func (s *server) todoPattern() string { return markdown.TodoPattern(s.cfg.Todos) }
 
 // settingsIn reads the settings file at path; nil when there is none.
 func settingsIn(path string) (*storedConfig, error) {

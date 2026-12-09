@@ -76,3 +76,49 @@ func TestDraftCommentUnclosed(t *testing.T) {
 		t.Errorf("got\n%s", got)
 	}
 }
+
+// TODO, TBD and ??? are todos too, shown as they are written; a word that
+// merely holds one is not (issue #245).
+func TestDraftMoreTodoMarks(t *testing.T) {
+	got := render(t, "TODO: one, TBD, why??? but TODOs and xTBD stay, `TBD` too.\n\nText <!-- TBD later -->.\n", Options{Draft: true})
+	for _, want := range []string{
+		`<mark class="folio-todo">TODO</mark>: one, <mark class="folio-todo">TBD</mark>, why<mark class="folio-todo">???</mark> but TODOs and xTBD stay, <code>TBD</code> too.`,
+		`Text <mark class="folio-todo folio-todo-hidden" title="TBD later">TBD</mark>.`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %s in\n%s", want, got)
+		}
+	}
+}
+
+// The marks are the user's to choose; none at all marks nothing.
+func TestDraftTodoMarksConfigured(t *testing.T) {
+	got := render(t, "FIXME and TBD and ==TODO==.\n", Options{Draft: true, TodoMarks: []string{"FIXME"}})
+	if want := `<mark class="folio-todo">FIXME</mark> and TBD and ==TODO==.`; !strings.Contains(got, want) {
+		t.Errorf("missing %s in\n%s", want, got)
+	}
+	got = render(t, "TODO and ==TODO==.\n", Options{Draft: true, TodoMarks: []string{}})
+	if strings.Contains(got, "folio-todo") {
+		t.Errorf("marked without marks:\n%s", got)
+	}
+}
+
+func TestTodoPattern(t *testing.T) {
+	for marks, want := range map[string]string{
+		"":                      "",
+		"TODO":                  `\bTODO\b`,
+		"???|==TODO==|TODO|TBD": `==TODO==|\bTODO\b|\?\?\?|\bTBD\b`,
+		"@todo":                 `@todo\b`,
+	} {
+		var m []string
+		if marks != "" {
+			m = strings.Split(marks, "|")
+		}
+		if got := TodoPattern(append([]string{}, m...)); got != want {
+			t.Errorf("TodoPattern(%q) = %q, want %q", marks, got, want)
+		}
+	}
+	if got := TodoPattern(nil); got != TodoPattern(DefaultTodoMarks) {
+		t.Errorf("TodoPattern(nil) = %q, want the default", got)
+	}
+}

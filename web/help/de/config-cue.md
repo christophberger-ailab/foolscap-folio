@@ -120,6 +120,16 @@ Texte, die folio in ein Dokument setzt, je Sprache, mit denselben Rückfallstufe
 | `chapter_prefix` | Chapter | Kapitel | `chapter_prefix: true` |
 | `figure_prefix` | Figure | Abbildung | `numbered_figures: true` |
 
+### todos
+
+Was ein TODO markiert: Ein Entwurfs-Rendering zeigt jede Markierung als Marker, Editor und Vorschau heben sie in einer eigenen Farbe hervor. Jede Markierung erscheint so, wie sie geschrieben ist, `==TODO==` ohne seine Gleichheitszeichen. Eine Markierung, die mit einem Buchstaben oder einer Ziffer beginnt oder endet, zählt nur als ganzes Wort: `TODO` ist ein TODO, `TODOs` nicht. In einem Rendering und in der Vorschau zählen Markierungen in Code nicht.
+
+```cue
+todos: ["==TODO==", "TODO", "TBD", "???"]
+```
+
+Mit diesen vier beginnt die Datei. Eine leere Liste markiert nichts.
+
 ### copyedit
 
 Das Setup des Bereichs Copyedit.
