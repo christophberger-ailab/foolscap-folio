@@ -17,6 +17,7 @@
 {{with .Logo.Light}}<link rel="icon" href="{{.}}">
 {{end -}}
 <script>document.documentElement.classList.add('js')</script>
+<script src="{{.Base}}_site/lightbox.js" defer></script>
 <script src="{{.Base}}_site/site.js" defer></script>
 </head>
 <body{{if .Draft}} class="draft"{{end}}>

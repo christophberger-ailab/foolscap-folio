@@ -21,8 +21,9 @@ type Numbering struct {
 // NumberHeadings puts numbers before the headings of a book, as "1.2 ":
 // its chapters are numbered through the book, as the chapter prefix counts
 // them, or within each section with n.PerPart, and their headings below
-// them. The preliminaries before the contents marker, the sections' pages
-// and the headings with the class `unnumbered` get no number. A book
+// them. The headings below a section's title count as its chapters, one
+// level up. The preliminaries before the contents marker, the sections'
+// titles and the headings with the class `unnumbered` get no number. A book
 // without chapters numbers its sections instead. A title whose prefix
 // numbers it already, as n says, keeps it alone.
 func NumberHeadings(d *Document, n Numbering) {
@@ -59,17 +60,21 @@ func NumberHeadings(d *Document, n Numbering) {
 	var count [6]int
 	part := 0
 	for _, x := range hs {
+		level := x.h.Level
 		if x.section && chapters {
-			if perPart && x.h.Level == 1 {
-				part++
-				clear(count[:])
+			if level <= 1 {
+				if perPart {
+					part++
+					clear(count[:])
+				}
+				continue
 			}
-			continue
+			level-- // the headings below a section's title are chapters (issue #246)
 		}
 		if AttrsOf(x.h).Has("unnumbered") {
 			continue
 		}
-		level := min(max(x.h.Level, 1), 6)
+		level = min(max(level, 1), 6)
 		count[level-1]++
 		clear(count[level:])
 		if level == 1 && prefixed {

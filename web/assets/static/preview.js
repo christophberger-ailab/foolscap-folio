@@ -535,7 +535,7 @@ function mediaPath(src, baseDir) {
 // keeps it, with the path on a line below. An image of the project carries
 // its project path in data-media-path, which is what a double-click opens
 // in the image editor (see app.js), and says so in its tooltip. The tooltip
-// also tells that a click shows the image at full size (see showFullSize).
+// also tells that a click shows the image at full size (see lightbox.js).
 function resolveMedia(root, pagePath) {
   var cut = (pagePath || "").lastIndexOf("/");
   var baseDir = cut < 0 ? "" : pagePath.slice(0, cut);

@@ -595,8 +595,8 @@ func TestPreviewShowsImagePathOnHover(t *testing.T) {
 // double-click reach the image editor -- and that the stylesheet has it.
 func TestPreviewShowsImageAtFullSize(t *testing.T) {
 	for file, wants := range map[string][]string{
-		"assets/static/app.js":  {"function showFullSize(", "showFullSize(img);", "clearTimeout(fullSizeTimer);", "if (evt.detail > 1)", "box.showModal();"},
-		"assets/static/app.css": {".lightbox", ".lightbox::backdrop", "#preview img"},
+		"assets/static/app.js":  {"window.folioLightbox(el);", "'#preview img, #preview .mermaid > svg'", "clearTimeout(fullSizeTimer);", "if (evt.detail > 1)"},
+		"assets/static/app.css": {".lightbox", ".lightbox::backdrop", "#preview img", ".lightbox-stage", ".lightbox-tools"},
 	} {
 		src, err := assets.ReadFile(file)
 		if err != nil {
@@ -607,6 +607,25 @@ func TestPreviewShowsImageAtFullSize(t *testing.T) {
 				t.Errorf("%s does not carry %q", file, want)
 			}
 		}
+	}
+}
+
+// UI.3-5-12-1, issue #248: the lightbox is the website's, which zooms and
+// pans an SVG image or a diagram; the app serves it and loads it before
+// app.js.
+func TestPreviewLoadsTheSitesLightbox(t *testing.T) {
+	srv, _ := testServer(t)
+	rec := get(t, srv, "/static/lightbox.js")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "window.folioLightbox = function") {
+		t.Errorf("/static/lightbox.js: status %d, not the lightbox", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/javascript") {
+		t.Errorf("/static/lightbox.js: content type %q", ct)
+	}
+	body := get(t, srv, "/").Body.String()
+	i, j := strings.Index(body, `<script src="/static/lightbox.js"`), strings.Index(body, `<script src="/static/app.js"`)
+	if i < 0 || i > j {
+		t.Error("the page does not load lightbox.js before app.js")
 	}
 }
 

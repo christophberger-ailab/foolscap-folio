@@ -708,3 +708,37 @@ func TestProjectTargetsSkipsSlides(t *testing.T) {
 		}
 	}
 }
+
+// Issue #246: the headings below a part's title are its chapters, numbered
+// before the chapter pages below the part.
+func TestProjectTargetsNumberChaptersInParts(t *testing.T) {
+	for _, tc := range []struct {
+		format string
+		want   map[string]string
+	}{
+		{"{type: docx, numbered_headings: true, chapters_per_part: true}",
+			map[string]string{"inline": "1.1", "detail": "1.1.1", "page": "1.2", "sub": "1.2.1"}},
+		{"{type: docx, numbered_headings: true, chapter_prefix: true, chapters_per_part: true}",
+			map[string]string{"inline": "Chapter 1.1", "detail": "1.1.1", "page": "Chapter 1.2", "sub": "1.2.1"}},
+	} {
+		root := writeProject(t, map[string]string{
+			"folio.yml":                    "formats:\n  handout: " + tc.format + "\n",
+			"book/index.md":                "# Book\n",
+			"book/part1/index.md":          "---\norder: 1\n---\n# Part 1\n\n## Inline\n\n### Detail\n",
+			"book/part1/chapter1/index.md": "---\norder: 1\n---\n# Page\n\n## Sub\n",
+		})
+		cfg, err := config.Load(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := map[string]string{}
+		for _, x := range ProjectTargets(cfg, cfg.Formats[0].Value) {
+			got[x.Key] = x.Number
+		}
+		for k, w := range tc.want {
+			if got[k] != w {
+				t.Errorf("%s: %s: number %q, want %q (all: %v)", tc.format, k, got[k], w, got)
+			}
+		}
+	}
+}

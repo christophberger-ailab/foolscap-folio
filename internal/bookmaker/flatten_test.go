@@ -315,8 +315,9 @@ func TestFlattenPrefixes(t *testing.T) {
 		`# Kapitel 1: Alpha-Seite {#bm-book-erster-alpha folio-prefix="Kapitel 1: "}`,
 		`## Kapitel 2: Beta-Seite {#bm-book-erster-beta folio-prefix="Kapitel 2: "}`,
 		"# Teil 2: Zweiter Abschnitt",
+		"## Kapitel 3: Ein Unterpunkt",
 		"# Teil 3: Nur Feuerwehr",
-		"## Kapitel 3: Feuerwehr-Detailseite",
+		"## Kapitel 4: Feuerwehr-Detailseite",
 	} {
 		if !strings.Contains(res.Content, want) {
 			t.Errorf("missing %q:\n%s", want, res.Content)
@@ -339,6 +340,7 @@ func TestFlattenPrefixesPerPart(t *testing.T) {
 	for _, want := range []string{
 		`# Kapitel 1.1: Alpha-Seite {#bm-book-erster-alpha folio-prefix="Kapitel 1.1: "}`,
 		`## Kapitel 1.2: Beta-Seite`,
+		"## Kapitel 2.1: Ein Unterpunkt",
 		"## Kapitel 3.1: Feuerwehr-Detailseite",
 	} {
 		if !strings.Contains(res.Content, want) {
@@ -347,6 +349,36 @@ func TestFlattenPrefixesPerPart(t *testing.T) {
 	}
 	if strings.Contains(res.Content, "Teil ") {
 		t.Errorf("a section got a prefix:\n%s", res.Content)
+	}
+}
+
+// The headings below a section's title are its chapters and get their
+// prefixes before those of the section's pages, the same one where sibling
+// content divs repeat a heading; an unnumbered heading gets none (issue #246).
+func TestFlattenPrefixesInSections(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir+"/book/index.md", "# B\n")
+	writeFile(t, dir+"/book/part1/index.md", "# Part 1\n\n::: explanation\n## Inline\n\n### Detail\n:::\n\n"+
+		"::: tutorial\n## Inline\n:::\n\n## Notes {-}\n\n::: slide\n## Slide\n:::\n\n::: {.callout-tip}\n## Tip\n:::\n\n"+
+		"::: {.content-visible when-format=\"html\"}\n## Web only\n:::\n")
+	writeFile(t, dir+"/book/part1/chapter1/index.md", "# Chapter\n")
+	root, err := LoadTree(dir+"/book", dir, quarto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := Flatten(root, Options{ProjectRoot: dir, ChapterPrefix: "Kapitel", ChaptersPerPart: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(res.Content, `## Kapitel 1.1: Inline {folio-prefix="Kapitel 1.1: "}`); n != 2 {
+		t.Errorf("the inline chapter has its prefix %d times, want 2:\n%s", n, res.Content)
+	}
+	// Headings the document leaves out or makes something else count for
+	// nothing, as for the numbers (issue #189).
+	for _, want := range []string{"\n### Detail\n", "\n## Notes {-}\n", "\n## Slide\n", "\n## Tip\n", "\n## Web only\n", "# Kapitel 1.2: Chapter"} {
+		if !strings.Contains(res.Content, want) {
+			t.Errorf("missing %q:\n%s", want, res.Content)
+		}
 	}
 }
 

@@ -38,13 +38,13 @@ const numberBook = "# Book {.unnumbered}\n\n## Foreword\n\n::: folio-toc\n:::\n\
 // the preliminaries, the sections and unnumbered headings are not
 // (issue #124).
 func TestNumberHeadings(t *testing.T) {
-	want := []string{"Book", "Foreword", "Part One", "Intro", "1 Pages", "1.1 Front matter", "1.1.1 Fields",
-		"Callouts", "1.2 Levels", "Part Two", "2 Images", "2.1 Paths"}
+	want := []string{"Book", "Foreword", "Part One", "1 Intro", "2 Pages", "2.1 Front matter", "2.1.1 Fields",
+		"Callouts", "2.2 Levels", "Part Two", "3 Images", "3.1 Paths"}
 	if got := numbered(numberBook, false, false); !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 	// A chapter prefix numbers the chapter's title already.
-	want[4], want[10] = "Pages", "Images"
+	want[3], want[4], want[10] = "Intro", "Pages", "Images"
 	if got := numbered(numberBook, true, true); !slices.Equal(got, want) {
 		t.Errorf("with prefixes:\ngot  %q\nwant %q", got, want)
 	}
@@ -53,12 +53,12 @@ func TestNumberHeadings(t *testing.T) {
 // With chapters per part, the chapters start at 1 in each section and
 // carry the section's number before theirs (issue #207).
 func TestNumberHeadingsPerPart(t *testing.T) {
-	want := []string{"Book", "Foreword", "Part One", "Intro", "1.1 Pages", "1.1.1 Front matter", "1.1.1.1 Fields",
-		"Callouts", "1.1.2 Levels", "Part Two", "2.1 Images", "2.1.1 Paths"}
+	want := []string{"Book", "Foreword", "Part One", "1.1 Intro", "1.2 Pages", "1.2.1 Front matter", "1.2.1.1 Fields",
+		"Callouts", "1.2.2 Levels", "Part Two", "2.1 Images", "2.1.1 Paths"}
 	if got := numberedAs(numberBook, Numbering{PerPart: true}); !slices.Equal(got, want) {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
-	want[4], want[10] = "Pages", "Images"
+	want[3], want[4], want[10] = "Intro", "Pages", "Images"
 	if got := numberedAs(numberBook, Numbering{ChapterPrefixed: true, PerPart: true}); !slices.Equal(got, want) {
 		t.Errorf("with a chapter prefix:\ngot  %q\nwant %q", got, want)
 	}
@@ -66,6 +66,16 @@ func TestNumberHeadingsPerPart(t *testing.T) {
 	md := ":::: folio-section\n# First\n\n## Setup\n::::\n"
 	if got, want := numberedAs(md, Numbering{PerPart: true}), []string{"1 First", "1.1 Setup"}; !slices.Equal(got, want) {
 		t.Errorf("sections: got %q, want %q", got, want)
+	}
+}
+
+// In a book with chapters, the headings below a section's title are its
+// chapters, numbered with the chapters of the section's pages (issue #246).
+func TestNumberHeadingsInSections(t *testing.T) {
+	md := ":::: folio-section\n# Part 1\n\n## Inline\n\n### Detail\n\n## Notes {-}\n::::\n\n# Page\n\n## Sub\n"
+	want := []string{"Part 1", "1.1 Inline", "1.1.1 Detail", "Notes", "1.2 Page", "1.2.1 Sub"}
+	if got := numberedAs(md, Numbering{PerPart: true}); !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
 	}
 }
 
