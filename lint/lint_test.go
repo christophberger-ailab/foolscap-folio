@@ -123,3 +123,20 @@ func TestRunReportsUnknownReferences(t *testing.T) {
 		t.Errorf("findings = %q", got)
 	}
 }
+
+// Issue #250: an h1 that is not the page's first heading is a finding.
+func TestCheckH1s(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, "index.md")
+	writeFile(t, p, "---\ntitle: T\n---\n# Title\n\n## Sub\n\n# Stray\n")
+	findings, err := CheckH1s(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings) != 1 || findings[0].Line != 8 || !strings.Contains(findings[0].Message, "h1") {
+		t.Errorf("findings = %+v", findings)
+	}
+	if err := Run(root, "", ""); err == nil {
+		t.Error("a stray h1 went unreported")
+	}
+}

@@ -546,7 +546,8 @@ group. `CreatePage`, `CreatePageAfter`, `DeletePage` round out the editing API;
 
 `frontmatter.go`, `heading.go`, `fences.go` are the byte-level helpers:
 `SetOrder`, `ShiftHeadings`, `FirstHeading`, `BalancedFences` — the last one
-feeding the tree's `BadFences` flag, which is the same check `folio lint` runs.
+feeding, with `bookmaker.StrayH1s`, the tree's `Problem` tooltip
+(`SourceProblem`); both are checks `folio lint` runs too.
 `FirstHeading` drops the heading's own Pandoc attribute block, so
 `# Schulungen {.unnumbered .unlisted}` titles a page "Schulungen"; a `{...}`
 right after a `]` is a bracketed span's and is left alone, the same rule

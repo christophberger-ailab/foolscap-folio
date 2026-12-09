@@ -95,11 +95,14 @@ func TestOpenRendersTree(t *testing.T) {
 	if !strings.Contains(body, `unordered" data-path="chapter2/loose.qmd"`) {
 		t.Errorf("loose.qmd not marked unordered:\n%s", body)
 	}
-	if !strings.Contains(body, `bad-fences" data-path="chapter2/broken.qmd"`) {
-		t.Errorf("broken.qmd not marked bad-fences:\n%s", body)
+	if !strings.Contains(body, `faulty" data-path="chapter2/broken.qmd"`) {
+		t.Errorf("broken.qmd not marked faulty:\n%s", body)
 	}
-	if strings.Contains(body, `bad-fences" data-path="chapter2/second.qmd"`) {
-		t.Errorf("second.qmd wrongly marked bad-fences:\n%s", body)
+	if !strings.Contains(body, `title="Unclosed Quarto block fence`) {
+		t.Errorf("broken.qmd has no tooltip saying why:\n%s", body)
+	}
+	if strings.Contains(body, `faulty" data-path="chapter2/second.qmd"`) {
+		t.Errorf("second.qmd wrongly marked faulty:\n%s", body)
 	}
 	// The ⚠ of an unordered page says why it is there (issue #77); a
 	// numbered page's number has no tooltip.
@@ -231,6 +234,31 @@ func TestSaveRefreshesTreeOnFlagChange(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "🚧") {
 		t.Errorf("refreshed tree missing 🚧:\n%s", rec.Body)
+	}
+}
+
+// Issue #250: a save that adds or removes a stray h1 or an unclosed fence
+// refreshes the tree at once, which marks the page and says why.
+func TestSaveRefreshesTreeOnProblemChange(t *testing.T) {
+	srv, _ := testServer(t)
+	for _, tc := range []struct {
+		body, why string
+	}{
+		{"---\ntitle: Second\norder: 1\n---\n# Second\n\n# Stray\n", "Stray h1 heading"},
+		{"---\ntitle: Second\norder: 1\n---\n# Second\n\n::: {.callout-note}\nopen\n", "Unclosed Quarto block fence"},
+		{"---\ntitle: Second\norder: 1\n---\n# Second\n", ""},
+	} {
+		rec := post(t, srv, "/save", url.Values{"path": {"chapter2/second.qmd"}, "body": {tc.body}})
+		_, tree, ok := strings.Cut(rec.Body.String(), `hx-swap-oob="innerHTML:#tree"`)
+		if !ok {
+			t.Fatalf("tree not refreshed after saving %q:\n%s", tc.body, rec.Body)
+		}
+		if got := strings.Contains(tree, `faulty" data-path="chapter2/second.qmd"`); got != (tc.why != "") {
+			t.Errorf("saving %q: marked faulty %v:\n%s", tc.body, got, tree)
+		}
+		if tc.why != "" && !strings.Contains(tree, `title="`+tc.why) {
+			t.Errorf("saving %q: no tooltip %q:\n%s", tc.body, tc.why, tree)
+		}
 	}
 }
 
