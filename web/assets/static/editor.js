@@ -109,7 +109,10 @@ function mountEditor(area) {
   });
   showBookmark();
 
-  cm.addOverlay(todoOverlay);
+  var todos = todoMarks();
+  if (todos) {
+    cm.addOverlay(todoOverlay(todos));
+  }
   applyVim();
   applySpell(area);
   // A page opened while a search is running arrives with its hits already
@@ -120,20 +123,28 @@ function mountEditor(area) {
 
 // TODO highlighting
 //
-// A `==TODO==` marks work left to do on a page, often inside an HTML
-// comment where a reader never sees it. The editor paints every one of
-// them, comment or not, in the TODO color the preview marks the same spot
-// with (see markTodos in preview.js), so none is overlooked.
-var todoOverlay = {
-  token: function (stream) {
-    if (stream.match('==TODO==')) {
-      return 'folio-todo';
+// A todo mark -- `==TODO==`, TODO, TBD, ??? or whatever the settings name
+// (see todoMarks in preview.js) -- marks work left to do on a page, often
+// inside an HTML comment where a reader never sees it. The editor paints
+// every one of them, comment or not, in the TODO color the preview marks
+// the same spot with (see markTodos in preview.js), so none is overlooked.
+// The pattern runs over the whole line, so that a mark is found as a
+// whole word only.
+function todoOverlay(todos) {
+  var re = new RegExp(todos.source, 'g');
+  return {
+    token: function (stream) {
+      re.lastIndex = stream.pos;
+      var m = re.exec(stream.string);
+      if (m && m.index === stream.pos && m[0] !== '') {
+        stream.pos += m[0].length;
+        return 'folio-todo';
+      }
+      stream.pos = m && m.index > stream.pos ? m.index : stream.string.length;
+      return null;
     }
-    var next = stream.string.indexOf('==TODO==', stream.pos + 1);
-    stream.pos = next < 0 ? stream.string.length : next;
-    return null;
-  }
-};
+  };
+}
 
 // Search highlighting
 //

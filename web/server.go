@@ -313,6 +313,9 @@ type contentView struct {
 	// CalloutTitles are every callout type's title in the project's
 	// language, as JSON, for the preview to title callouts by.
 	CalloutTitles string
+	// TodoPattern finds the marks of a todo, for the editor and the
+	// preview to paint them by (see markdown.TodoPattern).
+	TodoPattern string
 	// Variables are what the preview resolves the page's variables
 	// against, as JSON.
 	Variables string
@@ -449,6 +452,7 @@ func (s *server) lastPage() *contentView {
 		CSSFiles:      s.cssFiles(),
 		ActiveCSS:     s.activeCSS(),
 		CalloutTitles: s.calloutTitlesJSON(),
+		TodoPattern:   s.todoPattern(),
 		Variables:     s.variablesJSON(rel),
 		Lang:          s.projectLang(),
 		Copyedit:      s.copyeditPaneView(),
@@ -997,6 +1001,7 @@ func (s *server) content(w http.ResponseWriter, r *http.Request) {
 		CSSFiles:      s.cssFiles(),
 		ActiveCSS:     s.activeCSS(),
 		CalloutTitles: s.calloutTitlesJSON(),
+		TodoPattern:   s.todoPattern(),
 		Variables:     s.variablesJSON(rel),
 		Lang:          s.projectLang(),
 		Copyedit:      s.copyeditPaneView(),
@@ -1184,7 +1189,7 @@ func (s *server) selections(prefs projectPrefs) ([]config.Selection, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg.CalloutTitles, cfg.Strings = s.cfg.Callouts, s.cfg.Strings
+	cfg.CalloutTitles, cfg.Strings, cfg.TodoMarks = s.cfg.Callouts, s.cfg.Strings, s.cfg.Todos
 	cfg.UserBrand = userBrandIn(s.configFile)
 	var docs, webs []string
 	for _, f := range prefs.Formats {

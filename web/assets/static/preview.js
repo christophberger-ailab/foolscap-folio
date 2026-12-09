@@ -22,7 +22,8 @@
 //     Quarto div, the way the flattener wraps it (see targetGroupOf),
 //   - a ```{mermaid} block is drawn as a diagram by the server, with the
 //     renderer the documents and websites use (see drawDiagrams),
-//   - a `==TODO==` is shown as a marker in the editor's TODO color, also
+//   - a todo mark (`==TODO==`, TODO, TBD, ??? or the marks the settings
+//     name) is shown as a marker in the editor's TODO color, also
 //     where it sits inside an HTML comment, which renders as nothing
 //     (see markTodos),
 //   - `{{< var name >}}` and `{{name}}` show the page's variables (see
@@ -783,24 +784,29 @@ function threadReply(marker, before) {
 }
 
 // findCommentTodos lists the TODOs written inside HTML comments, one per
-// comment, in the order they stand: at, where the comment's first
-// `==TODO==` sits in text, and text, the comment's text without the TODO
+// comment, in the order they stand: at, where the first mark todos finds
+// (see todoMarks) sits in text, and text, the comment's text without the
 // marks, which the comments pane renders as Markdown. Comments in code
 // and in the frontmatter do not count, and neither does a comment marker,
-// whose text the pane shows as a comment already.
-function findCommentTodos(text) {
+// whose text the pane shows as a comment already. Without todos there
+// are none.
+function findCommentTodos(text, todos) {
+  if (!todos) {
+    return [];
+  }
   var masked = maskCode(text, splitFrontmatter(text).offset);
   var found = [];
   var re = /<!--([\s\S]*?)-->/g;
+  var marks = new RegExp("[ \\t]*(?:" + todos.source + "):?[ \\t]*", "g");
   var m;
   while ((m = re.exec(masked)) !== null) {
     var data = text.slice(m.index + 4, m.index + m[0].length - 3);
-    var i = data.indexOf("==TODO==");
+    var i = data.search(todos);
     if (i >= 0 && !parseCommentMarker(data)) {
       found.push({
         at: m.index + 4 + i,
         text: data
-          .replace(/[ \t]*==TODO==:?[ \t]*/g, " ")
+          .replace(marks, " ")
           .replace(/[ \t]+$/gm, "")
           .trim(),
       });
@@ -1569,56 +1575,71 @@ function markSourceLines(root) {
 
 // TODO markers
 //
-// A `==TODO==` on a page is work left to do, and the editor paints it in a
+// A todo mark on a page is work left to do, and the editor paints it in a
 // color of its own (see editor.js). The preview marks the same spot in the
 // same color, so a TODO is found in either pane. Most TODOs are written
 // where no reader is meant to see them -- inside an HTML comment -- and a
 // comment renders as nothing; the marker goes where the comment stands
 // then, with the comment's text as its tooltip. The DOM is searched rather
 // than the source, since marked passes the text through unchanged and the
-// comments survive in the rendered HTML as comment nodes.
-var todoText = "==TODO==";
+// comments survive in the rendered HTML as comment nodes. Text in code is
+// left alone, as a render leaves it.
 
-function todoMarker(hidden, tip) {
+// todoMarks finds the marks of a todo: the pattern the server puts on the
+// edit form (see todoPattern), from the settings; null when there is none.
+function todoMarks() {
+  var form = document.querySelector("#content .edit-form");
+  var src = form ? form.getAttribute("data-todo-pattern") : "";
+  return src ? new RegExp(src) : null;
+}
+
+// todoMarker is the marker of label: shown without the equal signs around
+// it, `==TODO==` as TODO.
+function todoMarker(label, hidden, tip) {
   var mark = document.createElement("mark");
   mark.className = hidden ? "folio-todo folio-todo-hidden" : "folio-todo";
-  mark.textContent = "TODO";
+  mark.textContent = label.replace(/^=+|=+$/g, "") || label;
   if (tip) {
     mark.title = tip;
   }
   return mark;
 }
 
-// markTodos replaces every `==TODO==` in the text of root with a marker,
-// and puts a marker in front of every comment holding one, a marker per
-// TODO. It must run once the line comments are gone (see markSourceLines),
-// which would otherwise be taken for the page's own.
-function markTodos(root) {
+// markTodos replaces every mark todos finds in the text of root with a
+// marker, and puts a marker in front of every comment holding one, a
+// marker per mark. It must run once the line comments are gone (see
+// markSourceLines), which would otherwise be taken for the page's own.
+function markTodos(root, todos) {
+  if (!todos) {
+    return;
+  }
   var walker = document.createTreeWalker(
     root,
     NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT,
   );
   var found = [];
   while (walker.nextNode()) {
-    if (walker.currentNode.data.indexOf(todoText) >= 0) {
-      found.push(walker.currentNode);
+    var node = walker.currentNode;
+    if (todos.test(node.data) && !(node.parentElement && node.parentElement.closest("code, pre"))) {
+      found.push(node);
     }
   }
+  // Split by a capturing pattern, the marks are the odd parts.
+  var split = new RegExp("(" + todos.source + ")");
   found.forEach(function (node) {
-    var parts = node.data.split(todoText);
+    var parts = node.data.split(split);
     if (node.nodeType === Node.COMMENT_NODE) {
       var tip = node.data.trim();
-      for (var i = 1; i < parts.length; i++) {
-        node.parentNode.insertBefore(todoMarker(true, tip), node);
+      for (var i = 1; i < parts.length; i += 2) {
+        node.parentNode.insertBefore(todoMarker(parts[i], true, tip), node);
       }
       return;
     }
     var frag = document.createDocumentFragment();
     parts.forEach(function (part, i) {
-      if (i > 0) {
-        frag.appendChild(todoMarker(false, ""));
-      }
-      if (part !== "") {
+      if (i % 2 === 1) {
+        frag.appendChild(todoMarker(part, false, ""));
+      } else if (part !== "") {
         frag.appendChild(document.createTextNode(part));
       }
     });
@@ -1859,7 +1880,7 @@ function renderPreview(el, text, pagePath, titles, vars) {
   captionFigures(el);
   markComments(el); // the line comments are no comment markers, so they may stay
   markSourceLines(el); // after the figures, so a figure carries its line
-  markTodos(el);
+  markTodos(el, todoMarks());
   // After the source lines, so that the line marks are attributes that
   // move along with the blocks into a callout's body.
   buildCallouts(el, titles || {});

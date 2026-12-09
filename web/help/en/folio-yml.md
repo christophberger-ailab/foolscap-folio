@@ -20,8 +20,6 @@ A project without the file renders as if it said:
 
 When the project has no such folders but has pages in its root, the whole tree is one topic, named after the project folder, rendered to a website, a DOCX and a PDF.
 
-A project that still has a Quarto configuration (`_quarto.yml`) and no `folio.yml` is not rendered on the defaults: run `folio migrate` to convert it.
-
 ### The local file
 
 `folio-local.yml` (or `_folio-local.yml`, `folio-local.yaml`, `_folio-local.yaml`) beside `folio.yml` holds settings for this machine alone, and is meant to stay out of version control. It is laid over `folio.yml` before the file is read: maps are merged key by key, and any other value in the local file (a string, a number, a list) replaces the one in `folio.yml`. A typical use is a port of your own:

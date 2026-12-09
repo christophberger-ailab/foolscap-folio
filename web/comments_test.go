@@ -78,7 +78,7 @@ function parseCommentMarker(d) { return /^\s*(<<\+|<<|>>)/.test(d) ? {} : null; 
 const page = "---\ntitle: <!-- ==TODO== front -->\n---\n# A\n<!-- ==TODO== See [docs](https://example.com). -->\n" +
   "<!-- a plain comment -->\n` + "`" + `<!-- ==TODO== code -->` + "`" + `\n` + "```" + `\n<!-- ==TODO== fenced -->\n` + "```" + `\n" +
   "<!-- << ==TODO== marker -->x<!-- >> -->\n<!--\nWhy ==TODO==\n  - item\n-->\n<!-- ==TODO== -->\n";
-for (const todo of findCommentTodos(page)) {
+for (const todo of findCommentTodos(page, /==TODO==/)) {
   console.log(JSON.stringify([page.slice(todo.at, todo.at + 8), todo.text]));
 }`
 	want := `["==TODO==","See [docs](https://example.com)."]
@@ -97,7 +97,7 @@ for (const todo of findCommentTodos(page)) {
 // whether the pane is in view or not.
 func TestCommentTodosInPane(t *testing.T) {
 	for file, wants := range map[string][]string{
-		"assets/static/app.js":    {"findCommentTodos(text)", "function todoEntry(", "marked.parse(", "sanitize(", "focusTodo(", "flagPane('comments',", "function flagComments("},
+		"assets/static/app.js":    {"findCommentTodos(text, todoMarks())", "function todoEntry(", "marked.parse(", "sanitize(", "focusTodo(", "flagPane('comments',", "function flagComments("},
 		"assets/static/editor.js": {"function focusTodo("},
 		"assets/static/dock.js":   {"function flagPane(", "paneFlags[name]"},
 		"assets/static/app.css":   {".comments-todo", ".dock-tab.flagged"},

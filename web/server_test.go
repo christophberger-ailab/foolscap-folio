@@ -1493,8 +1493,8 @@ func TestRenameSectionRepointsOpenEditor(t *testing.T) {
 // stylesheet still do it.
 func TestTodoHighlightedInEditorAndPreview(t *testing.T) {
 	for file, wants := range map[string][]string{
-		"assets/static/editor.js":  {"var todoOverlay", "cm.addOverlay(todoOverlay);", "return 'folio-todo';"},
-		"assets/static/preview.js": {"function markTodos(root)", "markTodos(el);", "Node.COMMENT_NODE"},
+		"assets/static/editor.js":  {"function todoOverlay(todos)", "cm.addOverlay(todoOverlay(todos));", "return 'folio-todo';"},
+		"assets/static/preview.js": {"function markTodos(root, todos)", "markTodos(el, todoMarks());", "Node.COMMENT_NODE", `closest("code, pre")`, "function todoMarks()", `getAttribute("data-todo-pattern")`},
 		"assets/static/app.css":    {"--todo:", ".cm-folio-todo", "mark.folio-todo", "mark.folio-todo-hidden"},
 	} {
 		src, err := assets.ReadFile(file)

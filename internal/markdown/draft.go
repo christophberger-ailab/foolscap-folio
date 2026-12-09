@@ -2,8 +2,10 @@ package markdown
 
 import (
 	"bytes"
+	"cmp"
 	"html"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/yuin/goldmark/ast"
@@ -20,15 +22,65 @@ var (
 	KindComment = ast.NewNodeKind("Comment")
 )
 
-// TodoMark is what marks a todo in a page.
+// TodoMark is the mark of a todo folio has always known.
 const TodoMark = "==TODO=="
 
-// Todo is a `==TODO==` made visible. Hidden is one inside an ordinary
-// HTML comment, whose text is Note.
+// DefaultTodoMarks are the marks of a todo when the user names none
+// (issue #245).
+var DefaultTodoMarks = []string{TodoMark, "TODO", "TBD", "???"}
+
+// TodoPattern returns the regular expression, valid in Go and JavaScript
+// alike, that finds marks (nil: DefaultTodoMarks); "" for no marks. A
+// longer mark wins over one it holds, and a mark that starts or ends with
+// a letter, digit or underscore does not match within a longer word.
+func TodoPattern(marks []string) string {
+	if marks == nil {
+		marks = DefaultTodoMarks
+	}
+	marks = slices.Clone(marks)
+	slices.SortStableFunc(marks, func(a, b string) int { return cmp.Compare(len(b), len(a)) })
+	word := regexp.MustCompile(`^\w`)
+	alts := make([]string, 0, len(marks))
+	for _, m := range marks {
+		if m == "" {
+			continue
+		}
+		p := regexp.QuoteMeta(m)
+		if word.MatchString(m) {
+			p = `\b` + p
+		}
+		if word.MatchString(m[len(m)-1:]) {
+			p += `\b`
+		}
+		alts = append(alts, p)
+	}
+	return strings.Join(alts, "|")
+}
+
+// todoRegexp compiles TodoPattern(marks); nil for no marks.
+func todoRegexp(marks []string) *regexp.Regexp {
+	if p := TodoPattern(marks); p != "" {
+		return regexp.MustCompile(p)
+	}
+	return nil
+}
+
+// Todo is a todo mark made visible, showing Label. Hidden is one inside an
+// ordinary HTML comment, whose text is Note.
 type Todo struct {
 	ast.BaseInline
+	Label  string
 	Hidden bool
 	Note   string
+}
+
+// newTodo is the Todo for mark: it shows the mark without the equal
+// signs around it, `==TODO==` as TODO.
+func newTodo(mark string) *Todo {
+	if t := strings.Trim(mark, "="); t != "" {
+		mark = t
+	}
+	return &Todo{Label: mark}
 }
 
 // Kind implements ast.Node.
@@ -191,8 +243,9 @@ func codeFence(line string) string {
 	return ""
 }
 
-// drafts makes the document's todos and comments visible.
-func drafts(d *Document) {
+// drafts makes the document's todos, found by todos (nil: none), and
+// comments visible.
+func drafts(d *Document, todos *regexp.Regexp) {
 	var texts []*ast.Text
 	var raws []ast.Node // inline RawHTML and HTMLBlocks, in document order
 	var blocks []ast.Node
@@ -204,7 +257,7 @@ func drafts(d *Document) {
 		case *ast.CodeSpan, *ast.FencedCodeBlock, *ast.CodeBlock:
 			return ast.WalkSkipChildren, nil
 		case *ast.Text:
-			if bytes.Contains(n.Segment.Value(d.Source), []byte(TodoMark)) {
+			if todos != nil && todos.Match(n.Segment.Value(d.Source)) {
 				texts = append(texts, n)
 			}
 		case *ast.RawHTML, *ast.HTMLBlock:
@@ -216,27 +269,25 @@ func drafts(d *Document) {
 		return ast.WalkContinue, nil
 	})
 	for _, t := range texts {
-		splitTodos(t, d.Source)
+		splitTodos(t, d.Source, todos)
 	}
-	comments(d, raws, blocks)
+	comments(d, raws, blocks, todos)
 }
 
 // splitTodos replaces every todo in t by a Todo.
-func splitTodos(t *ast.Text, src []byte) {
+func splitTodos(t *ast.Text, src []byte, todos *regexp.Regexp) {
 	parent := t.Parent()
 	seg := t.Segment
-	for {
-		v := seg.Value(src)
-		i := bytes.Index(v, []byte(TodoMark))
-		if i < 0 {
-			break
+	start := seg.Start
+	for _, m := range todos.FindAllIndex(seg.Value(src), -1) {
+		from, to := seg.Start+m[0], seg.Start+m[1]
+		if from > start {
+			parent.InsertBefore(parent, t, ast.NewTextSegment(text.NewSegment(start, from)))
 		}
-		if i > 0 {
-			parent.InsertBefore(parent, t, ast.NewTextSegment(text.NewSegment(seg.Start, seg.Start+i)))
-		}
-		parent.InsertBefore(parent, t, &Todo{})
-		seg = text.NewSegment(seg.Start+i+len(TodoMark), seg.Stop)
+		parent.InsertBefore(parent, t, newTodo(string(src[from:to])))
+		start = to
 	}
+	seg = text.NewSegment(start, seg.Stop)
 	if seg.Len() > 0 || t.SoftLineBreak() || t.HardLineBreak() {
 		t.Segment = seg
 	} else {
@@ -274,9 +325,9 @@ type opening struct {
 }
 
 // comments turns the comment markers among raws into Comments, and the
-// ordinary HTML comments holding a todo into hidden Todos. blocks are the
-// document's inline containers in document order.
-func comments(d *Document, raws, blocks []ast.Node) {
+// ordinary HTML comments holding a todo, found by todos, into hidden
+// Todos. blocks are the document's inline containers in document order.
+func comments(d *Document, raws, blocks []ast.Node, todos *regexp.Regexp) {
 	type pair struct {
 		o *opening
 		c ast.Node // nil: unclosed
@@ -288,7 +339,7 @@ func comments(d *Document, raws, blocks []ast.Node) {
 	for _, r := range raws {
 		if b, ok := r.(*ast.HTMLBlock); ok {
 			last = nil
-			blockComments(d, b)
+			blockComments(d, b, todos)
 			continue
 		}
 		data, ok := commentText(rawText(r, d.Source))
@@ -302,8 +353,8 @@ func comments(d *Document, raws, blocks []ast.Node) {
 		}
 		switch {
 		case !ok:
-			if strings.Contains(data, TodoMark) {
-				r.Parent().ReplaceChild(r.Parent(), r, &Todo{Hidden: true, Note: strings.TrimSpace(data)})
+			if t := hiddenTodo(data, todos); t != nil {
+				r.Parent().ReplaceChild(r.Parent(), r, t)
 			}
 			last = nil
 		case mk.kind == "<<":
@@ -413,7 +464,7 @@ func spaceBetween(o *opening, r ast.Node, src []byte) ([]ast.Node, bool) {
 // of what a draft shows of them: a comment's note (its passage is the
 // blocks below, which the markers do not span) and the todos of ordinary
 // comments.
-func blockComments(d *Document, b *ast.HTMLBlock) {
+func blockComments(d *Document, b *ast.HTMLBlock, todos *regexp.Regexp) {
 	src := rawText(b, d.Source)
 	if strings.TrimSpace(allComments.ReplaceAllString(src, "")) != "" {
 		return
@@ -429,8 +480,10 @@ func blockComments(d *Document, b *ast.HTMLBlock) {
 			if last, ok := para.LastChild().(*Comment); ok {
 				last.Thread = append(last.Thread, mk.note)
 			}
-		case !ok && strings.Contains(data, TodoMark):
-			para.AppendChild(para, &Todo{Hidden: true, Note: strings.TrimSpace(data)})
+		case !ok:
+			if t := hiddenTodo(data, todos); t != nil {
+				para.AppendChild(para, t)
+			}
 		}
 	}
 	if para.FirstChild() != nil {
@@ -438,12 +491,28 @@ func blockComments(d *Document, b *ast.HTMLBlock) {
 	}
 }
 
+// hiddenTodo is the Todo of an ordinary HTML comment of text data, nil
+// when todos finds no mark in it.
+func hiddenTodo(data string, todos *regexp.Regexp) *Todo {
+	if todos == nil {
+		return nil
+	}
+	m := todos.FindString(data)
+	if m == "" {
+		return nil
+	}
+	t := newTodo(m)
+	t.Hidden, t.Note = true, strings.TrimSpace(data)
+	return t
+}
+
 func renderTodo(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 	if t := n.(*Todo); entering {
+		label := html.EscapeString(t.Label)
 		if t.Hidden {
-			w.WriteString(`<mark class="folio-todo folio-todo-hidden" title="` + html.EscapeString(t.Note) + `">TODO</mark>`)
+			w.WriteString(`<mark class="folio-todo folio-todo-hidden" title="` + html.EscapeString(t.Note) + `">` + label + `</mark>`)
 		} else {
-			w.WriteString(`<mark class="folio-todo">TODO</mark>`)
+			w.WriteString(`<mark class="folio-todo">` + label + `</mark>`)
 		}
 	}
 	return ast.WalkContinue, nil

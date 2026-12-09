@@ -155,6 +155,8 @@ type Options struct {
 	Demote int
 	// Draft makes todos and comments visible (see Todo and Comment).
 	Draft bool
+	// TodoMarks are what marks a todo; nil: DefaultTodoMarks.
+	TodoMarks []string
 	// NoDiagrams leaves Mermaid diagrams as code blocks, for a document
 	// read only for its headings and figures.
 	NoDiagrams bool
@@ -169,7 +171,7 @@ type Options struct {
 func (d *Document) Prepare(o Options) {
 	filter(d, o.Keep, formatSet(o.Formats))
 	if o.Draft {
-		drafts(d)
+		drafts(d, todoRegexp(o.TodoMarks))
 	}
 	if !o.NoDiagrams {
 		drawDiagrams(d, o.Warn)

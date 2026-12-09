@@ -20,8 +20,6 @@ Ein Projekt ohne die Datei wird gerendert, als stünde darin:
 
 Hat das Projekt keine solchen Ordner, aber Seiten in seinem Stammordner, ist der ganze Baum ein Thema, benannt nach dem Projektordner, gerendert zu einer Website, einem DOCX und einem PDF.
 
-Ein Projekt, das noch eine Quarto-Konfiguration (`_quarto.yml`) und keine `folio.yml` hat, wird nicht mit den Standardwerten gerendert: Führe `folio migrate` aus, um es umzuwandeln.
-
 ### Die lokale Datei
 
 `folio-local.yml` (oder `_folio-local.yml`, `folio-local.yaml`, `_folio-local.yaml`) neben `folio.yml` enthält Einstellungen nur für diesen Rechner und soll aus der Versionskontrolle herausbleiben. Sie wird über `folio.yml` gelegt, bevor die Datei gelesen wird: Maps werden Schlüssel für Schlüssel zusammengeführt, und jeder andere Wert in der lokalen Datei (ein Text, eine Zahl, eine Liste) ersetzt den in `folio.yml`. Ein typischer Fall ist ein eigener Port:

@@ -38,16 +38,16 @@ func (w *writer) comment(buf *bytes.Buffer, n *markdown.Comment, rp runProps, c 
 	}
 }
 
-// todo writes a todo as a highlighted TODO, with its HTML comment as a
-// Word comment for a hidden one.
+// todo writes a todo as its highlighted label, with its HTML comment as
+// a Word comment for a hidden one.
 func (w *writer) todo(buf *bytes.Buffer, n *markdown.Todo, rp runProps, c ctx) {
 	rp.bold, rp.highlight = true, "yellow"
 	if !n.Hidden || c.note {
-		buf.WriteString(w.run(rp, "TODO"))
+		buf.WriteString(w.run(rp, n.Label))
 		return
 	}
-	id := w.newComment([]markdown.Note{{Author: "TODO", Text: n.Note}})
-	fmt.Fprintf(buf, `<w:commentRangeStart w:id="%d"/>%s`, id, w.run(rp, "TODO"))
+	id := w.newComment([]markdown.Note{{Author: n.Label, Text: n.Note}})
+	fmt.Fprintf(buf, `<w:commentRangeStart w:id="%d"/>%s`, id, w.run(rp, n.Label))
 	w.commentEnd(buf, id)
 }
 

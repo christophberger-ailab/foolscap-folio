@@ -289,3 +289,24 @@ func TestBuildOptionsCarriesUpdateTOC(t *testing.T) {
 		}
 	}
 }
+
+// Every selection gets the user's todo marks, from the settings file the
+// command was registered with (issue #245).
+func TestBuildOptionsCarriesTheUsersTodoMarks(t *testing.T) {
+	root := fixture(t)
+	defer func(f func() ([]string, error)) { todoMarks = f }(todoMarks)
+	todoMarks = func() ([]string, error) { return []string{"FIXME"}, nil }
+	opts, err := BuildOptions(root, config.Request{}, false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sel := range opts.Selections {
+		if !slices.Equal(sel.Config.TodoMarks, []string{"FIXME"}) {
+			t.Errorf("%s: todo marks = %v", sel, sel.Config.TodoMarks)
+		}
+	}
+	todoMarks = func() ([]string, error) { return nil, errors.New("config.cue:3: bad") }
+	if _, err := BuildOptions(root, config.Request{}, false, false); err == nil || !strings.Contains(err.Error(), "config.cue:3") {
+		t.Errorf("a broken settings file was not reported: %v", err)
+	}
+}

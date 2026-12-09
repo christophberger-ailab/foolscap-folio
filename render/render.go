@@ -43,17 +43,21 @@ var calloutTitles = func() (map[string]map[string]string, error) { return nil, n
 // folio's settings file (config.cue) holds. Register sets it.
 var userStrings = func() (map[string]map[string]string, error) { return nil, nil }
 
+// todoMarks returns the user's marks of a todo, which folio's settings
+// file (config.cue) holds. Register sets it.
+var todoMarks = func() ([]string, error) { return nil, nil }
+
 // userBrand returns the path of the user's brand file, beside folio's
 // settings file. Register sets it.
 var userBrand = func() string { return "" }
 
 // Register wires the `render` command into start. `render` has no
 // sub-commands, so — as with `lint` — it is registered as a leaf. titles
-// returns the user's callout titles, strs their strings, brand the path of
-// their brand file.
-func Register(projectFlag *string, titles, strs func() (map[string]map[string]string, error), brand func() string) {
+// returns the user's callout titles, strs their strings, todos their todo
+// marks, brand the path of their brand file.
+func Register(projectFlag *string, titles, strs func() (map[string]map[string]string, error), todos func() ([]string, error), brand func() string) {
 	projectPath = projectFlag
-	calloutTitles, userStrings = titles, strs
+	calloutTitles, userStrings, todoMarks = titles, strs, todos
 	userBrand = brand
 	topicFlag = flag.String("topic", "",
 		"Comma-separated topics to render (default: all)")
@@ -132,6 +136,9 @@ func BuildOptions(docPath string, req config.Request, clean, dryRun bool) (build
 		return build.Options{}, fmt.Errorf("render: %w", err)
 	}
 	if cfg.Strings, err = userStrings(); err != nil {
+		return build.Options{}, fmt.Errorf("render: %w", err)
+	}
+	if cfg.TodoMarks, err = todoMarks(); err != nil {
 		return build.Options{}, fmt.Errorf("render: %w", err)
 	}
 	cfg.UserBrand = userBrand()

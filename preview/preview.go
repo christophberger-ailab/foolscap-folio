@@ -55,6 +55,10 @@ var projectPath *string
 // from folio's settings file.
 var calloutTitles = web.CalloutTitles
 
+// todoMarks returns the user's marks of a todo, from folio's settings
+// file.
+var todoMarks = web.TodoMarks
+
 // userBrand returns the path of the user's brand file, beside folio's
 // settings file.
 var userBrand = web.UserBrand
@@ -211,6 +215,9 @@ func (s *Server) render() (string, config.Selection, error) {
 		return "", config.Selection{}, err
 	}
 	if cfg.CalloutTitles, err = calloutTitles(); err != nil {
+		return "", config.Selection{}, err
+	}
+	if cfg.TodoMarks, err = todoMarks(); err != nil {
 		return "", config.Selection{}, err
 	}
 	cfg.UserBrand = userBrand()

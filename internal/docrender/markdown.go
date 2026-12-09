@@ -298,7 +298,7 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 			}
 			continue
 		case *markdown.Todo:
-			r.Text, r.Bold, r.Mark = "TODO", true, true
+			r.Text, r.Bold, r.Mark = x.Label, true, true
 			if x.Hidden {
 				out = append(out, r, Run{Note: x.Note})
 				continue

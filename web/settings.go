@@ -29,12 +29,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
 	cueerrors "cuelang.org/go/cue/errors"
 	"cuelang.org/go/cue/format"
 
+	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 	"github.com/christophberger-ailab/foolscap-folio/internal/selfupdate"
 )
 
@@ -58,6 +60,8 @@ type storedConfig struct {
 	// Strings are the texts folio puts into a render, by language and
 	// key (see callouts.go).
 	Strings map[string]map[string]string `json:"strings"`
+	// Todos are what marks a todo (see markdown.TodoPattern).
+	Todos []string `json:"todos"`
 }
 
 // previewConfig is the Markdown preview's own settings. The stylesheets
@@ -107,6 +111,12 @@ const configSchema = `// -------------------------------------------------------
 	// one with numbered_figures puts figure_prefix and the number before
 	// the captions of its figures: "Figure 3: Caption".
 	strings: {[string]: #Strings}
+
+	// What marks a todo: a draft render shows each as a marker, and the
+	// editor and the preview paint it in a color of its own. A mark that
+	// starts or ends with a letter or digit is found only as a whole
+	// word, so TODO is no todo in TODOs. An empty list marks nothing.
+	todos: [...string]
 
 	// Where folio web listens is the project's to say, in folio.yml.
 	// Older versions kept it here; what is left of that is ignored.
@@ -317,6 +327,7 @@ func defaultConfig() storedConfig {
 		Update:   updateConfig{Source: selfupdate.DefaultSource, Check: checkDaily},
 		Callouts: defaultCallouts(),
 		Strings:  defaultStrings(),
+		Todos:    slices.Clone(markdown.DefaultTodoMarks),
 	}
 }
 
@@ -358,6 +369,9 @@ func (c *storedConfig) normalize() {
 	}
 	if c.Strings == nil {
 		c.Strings = defaultStrings()
+	}
+	if c.Todos == nil {
+		c.Todos = slices.Clone(markdown.DefaultTodoMarks)
 	}
 	if c.Copyedit.Selected == nil {
 		c.Copyedit.Selected = []string{}

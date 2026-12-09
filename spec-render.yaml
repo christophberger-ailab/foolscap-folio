@@ -133,7 +133,8 @@ constraints:
       or bookmarked, and the pages marked as drafts. Without --draft none of it is shown.
     requirements:
       1: 'A page whose front matter says `draft: true` is left out of every render, with everything below it if it is a folder''s index page; a draft render keeps it'
-      2: 'Every `==TODO==` outside code is shown as a TODO marker in a color of its own, as in the editor''s preview (spec-web.yaml 3-6-7); a `==TODO==` inside an ordinary HTML comment is an outlined marker where the comment stands, with the comment''s text as its tooltip on the website and as a Word comment in DOCX'
+      2: 'Every todo mark outside code is shown as a marker in a color of its own, as in the editor''s preview (spec-web.yaml 3-6-7); a mark inside an ordinary HTML comment is an outlined marker where the comment stands, with the comment''s text as its tooltip on the website and as a Word comment in DOCX'
+      2-1: 'The todo marks are `==TODO==`, `TODO`, `TBD` and `???` unless the `todos` list of config.cue names others (an empty list: none); a marker shows its mark as written, `==TODO==` as TODO; a mark that starts or ends with a letter, digit or underscore counts only as a whole word -- `TODO` in `TODOs` is none -- and a longer mark wins over one it holds (issue #245)'
       3: 'A comment (spec-web.yaml 3-8) highlights its passage and shows the comment and its replies, each with its author and date, beside it: in the right margin of the website and the PDF, whose text column is narrower for it, and as a Word comment on the passage in DOCX'
       3-1: A passage across blocks is highlighted in each of them, with the comment beside its first; in DOCX the Word comment spans the whole passage
       3-2: A comment that is never closed highlights the rest of its block; a comment marker on a line of its own shows its comment without a passage

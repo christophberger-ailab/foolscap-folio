@@ -136,6 +136,10 @@ type Config struct {
 	// render, by language and key (see DefaultStrings), which folio's
 	// settings file (config.cue) holds too.
 	Strings map[string]map[string]string `yaml:"-"`
+	// TodoMarks are the user's marks of a todo, which a draft shows
+	// (see markdown.TodoPattern), from folio's settings file too; nil
+	// for folio's own.
+	TodoMarks []string `yaml:"-"`
 	// UserBrand is the path of the user's _brand.yml, beside folio's
 	// settings file, which styles a project that has no brand file of its
 	// own; "" for none. Whoever loads the project puts it here.

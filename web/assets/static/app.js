@@ -465,7 +465,7 @@ function updateComments() {
   var markers = findCommentMarkers(text);
   pairCommentMarkers(markers);
   var starts = markers.filter(function (m) { return m.kind === 'start'; });
-  var todos = findCommentTodos(text);
+  var todos = findCommentTodos(text, todoMarks());
   if (!starts.length) {
     list.appendChild(emptyNote('No comments on this page. Select text in the editor and press + or Ctrl-Alt-M to add one.'));
   } else {
@@ -570,7 +570,7 @@ function scheduleComments() {
 function flagComments() {
   var editor = document.querySelector('#content textarea.file-content');
   var text = editor ? editor.value : '';
-  flagPane('comments', findCommentMarkers(text).some(function (m) { return m.kind === 'start'; }) || findCommentTodos(text).length > 0);
+  flagPane('comments', findCommentMarkers(text).some(function (m) { return m.kind === 'start'; }) || findCommentTodos(text, todoMarks()).length > 0);
 }
 
 // startCommentEdit switches the nth comment of the pane into edit mode:
