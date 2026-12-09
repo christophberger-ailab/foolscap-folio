@@ -91,6 +91,9 @@ type Result struct {
 	// sections and chapters count the book's sections and chapters so
 	// far, for their prefixes.
 	sections, chapters int
+	// hasChapters says that the book has chapter pages; only then are the
+	// headings below a section's title chapters as well.
+	hasChapters bool
 }
 
 // bookTitleClasses are the classes put on the book's own title heading --
@@ -118,6 +121,7 @@ func Flatten(root *Node, opts Options) (*Result, error) {
 	assignAnchors(root)
 	root.bookRoot = true
 	root.titleOverride = opts.Title
+	res.hasChapters = slices.ContainsFunc(root.Children, func(s *Node) bool { return len(s.Children) > 0 })
 
 	var targets linkTargets
 	if opts.RewriteLinks {
@@ -241,9 +245,13 @@ func renderPage(n *Node, targets linkTargets, opts Options, res *Result) (page, 
 	// sections and chapters keep theirs too, and anything below a chapter
 	// goes down a level for each level of the tree.
 	delta := 0
+	var chapter func(string) string
 	if !opts.site {
 		delta = max(n.Depth-2, 0)
 		edit.Prefix = prefix(n, opts, res)
+		if n.Depth == 1 && opts.ChapterPrefix != "" && res.hasChapters {
+			chapter = sectionChapters(opts, res)
+		}
 	}
 	level := 1 + delta
 
@@ -271,11 +279,11 @@ func renderPage(n *Node, targets linkTargets, opts Options, res *Result) (page, 
 		if !opts.site {
 			target = max(target, level+1)
 		}
-		lines = shiftHeadings(lines, headings, n, target, base, titleEdit{}, res)
+		lines = shiftHeadings(lines, headings, n, target, base, titleEdit{}, chapter, res)
 		return head + "\n\n" + strings.Join(lines, "\n"), slides
 	}
 
-	lines = shiftHeadings(lines, headings, n, base+delta, base, edit, res)
+	lines = shiftHeadings(lines, headings, n, base+delta, base, edit, chapter, res)
 	if banner != "" {
 		lines = bannerBelowTitles(lines, headings, base, banner)
 	}
@@ -350,16 +358,37 @@ func prefix(n *Node, opts Options, res *Result) string {
 			return fmt.Sprintf("%s %d: ", opts.SectionPrefix, res.sections)
 		}
 	case 2:
-		res.chapters++
-		switch {
-		case opts.ChapterPrefix == "":
-		case opts.ChaptersPerPart:
-			return fmt.Sprintf("%s %d.%d: ", opts.ChapterPrefix, res.sections, res.chapters)
-		default:
-			return fmt.Sprintf("%s %d: ", opts.ChapterPrefix, res.chapters)
-		}
+		return nextChapter(opts, res)
 	}
 	return ""
+}
+
+// nextChapter counts a chapter and returns its prefix.
+func nextChapter(opts Options, res *Result) string {
+	res.chapters++
+	switch {
+	case opts.ChapterPrefix == "":
+		return ""
+	case opts.ChaptersPerPart:
+		return fmt.Sprintf("%s %d.%d: ", opts.ChapterPrefix, res.sections, res.chapters)
+	default:
+		return fmt.Sprintf("%s %d: ", opts.ChapterPrefix, res.chapters)
+	}
+}
+
+// sectionChapters returns the prefixes of the chapters within a section's
+// page, its h2 headings (issue #246), by their normalised text, so that
+// sibling content divs that repeat a heading give it the same one.
+func sectionChapters(opts Options, res *Result) func(string) string {
+	seen := map[string]string{}
+	return func(title string) string {
+		p, ok := seen[title]
+		if !ok {
+			p = nextChapter(opts, res)
+			seen[title] = p
+		}
+		return p
+	}
 }
 
 // preparePage turns a node's source body into the lines that will appear in
@@ -435,7 +464,8 @@ func normaliseTitle(s string) string {
 
 // shiftHeadings rewrites every heading so that the shallowest one lands on
 // target, preserving the relative depth of the rest, and applies edit to the
-// page's own title heading.
+// page's own title heading. chapter, if not nil, gives the prefix of a
+// heading that lands on level 2 and is numbered.
 //
 // The anchor id is attached to the page's own title heading. Sibling content
 // divs (`::: explanation`, `::: tutorial`, ...) typically repeat that heading
@@ -444,7 +474,7 @@ func normaliseTitle(s string) string {
 // duplicates that do survive, leaving the anchor on the first one. Headings
 // at the same level that say something else are ordinary sections and are
 // left alone.
-func shiftHeadings(lines []string, headings []heading, n *Node, target, base int, edit titleEdit, res *Result) []string {
+func shiftHeadings(lines []string, headings []heading, n *Node, target, base int, edit titleEdit, chapter func(string) string, res *Result) []string {
 	delta := target - base
 	out := append([]string(nil), lines...)
 
@@ -471,6 +501,8 @@ func shiftHeadings(lines []string, headings []heading, n *Node, target, base int
 		if !edit.empty() && level == target && !claimed[h.Block] && normaliseTitle(h.Text()) == titleText {
 			applied = edit
 			claimed[h.Block] = true
+		} else if chapter != nil && level == 2 && !h.Aside && !h.unnumbered() {
+			applied = titleEdit{Prefix: chapter(normaliseTitle(h.Text()))}
 		}
 		out[h.Index] = renderHeading(h, level, applied)
 	}

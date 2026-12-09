@@ -256,6 +256,10 @@ type heading struct {
 	// heading, and at most one of them survives the project's content
 	// filter, so anchors are assigned per block rather than per page.
 	Block int
+	// Aside says that the heading sits in a slide, speaker notes, a
+	// callout or content for some formats only, which the document leaves
+	// out or makes something other than a heading.
+	Aside bool
 }
 
 // Text returns the heading's title with its trailing attribute block and
@@ -265,6 +269,18 @@ func (h heading) Text() string {
 	return strings.TrimSpace(strings.TrimRight(rest, "# \t"))
 }
 
+// unnumbered reports whether the heading has the class `unnumbered`, or
+// its short form `-`.
+func (h heading) unnumbered() bool {
+	_, attrs, _ := splitHeadingRest(h.Rest)
+	for _, f := range strings.Fields(strings.Trim(attrs, "{}")) {
+		if f == ".unnumbered" || f == "-" {
+			return true
+		}
+	}
+	return false
+}
+
 // findHeadings returns every ATX heading outside fenced code blocks.
 func findHeadings(lines []string) []heading {
 	var (
@@ -272,6 +288,7 @@ func findHeadings(lines []string) []heading {
 		code  codeTracker
 		depth int
 		block int
+		aside []bool // per open div: it or one around it is aside
 	)
 	for i, line := range lines {
 		if code.step(line) {
@@ -284,8 +301,10 @@ func findHeadings(lines []string) []heading {
 					block++
 				}
 				depth++
+				aside = append(aside, isAside(m[2]) || len(aside) > 0 && aside[len(aside)-1])
 			} else if depth > 0 {
 				depth--
+				aside = aside[:depth]
 			}
 			continue
 		}
@@ -304,9 +323,22 @@ func findHeadings(lines []string) []heading {
 			Indent: m[1],
 			Rest:   m[3],
 			Block:  blockOf,
+			Aside:  depth > 0 && aside[depth-1],
 		})
 	}
 	return out
+}
+
+// isAside reports whether a div's attributes make its content an aside
+// (see heading.Aside).
+func isAside(attrs string) bool {
+	for _, t := range splitAttrTokens(strings.Trim(strings.TrimSpace(attrs), "{}")) {
+		switch c := strings.TrimPrefix(t, "."); {
+		case c == "slide", c == "notes", c == "content-visible", c == "content-hidden", strings.HasPrefix(c, "callout"):
+			return true
+		}
+	}
+	return false
 }
 
 // minHeadingLevel returns the shallowest heading level in the slice, or 0
