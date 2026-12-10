@@ -531,6 +531,7 @@
   {{template "git" .}}
   {{template "images" .}}
   {{template "bookmarks" .}}
+  {{template "lint" .}}
   {{template "scratchpad"}}
   {{template "publish" .}}
 </div>{{end}}
@@ -596,6 +597,20 @@
   <button type="button" class="bookmark-open" data-path="{{.Path}}" title="Open {{.Path}}">
     <span class="bookmark-title">{{.Title}}</span> <span class="path">{{.Path}}</span></button>
 </li>{{end}}</ul>{{else}}<p class="empty">No page is bookmarked. The 🔖 above the editor bookmarks the page open there.</p>{{end}}{{end}}
+
+{{/* The Lint pane lists what `folio lint` finds in the project. Its list
+     is fetched when the page loads, when the pane comes into view, and
+     every LintInterval seconds, whether the pane is in view or not, so the
+     tab's mark stays true; app.js sets the mark from data-findings. */}}
+{{define "lint"}}{{if .Root}}<section class="side-pane lint-pane" id="lint-pane" data-pane="lint" hidden>
+  <div class="lint-body" id="lint-body" hx-get="/lint" hx-swap="innerHTML"
+       hx-trigger="load, folio-shown from:#lint-pane{{if .LintInterval}}, every {{.LintInterval}}s{{end}}"></div>
+</section>{{end}}{{end}}
+
+{{define "lint-list"}}<div class="lint-result" data-findings="{{len .Findings}}">{{if .Findings}}<ul class="lint-list list">{{range .Findings}}<li>
+  <button type="button" class="lint-open" data-path="{{.File}}" data-line="{{.Line}}" title="Open {{.File}}{{if .Line}} at line {{.Line}}{{end}}">
+    <span class="path">{{.File}}{{if .Line}}:{{.Line}}{{end}}</span> <span class="lint-message">{{.Message}}</span></button>
+</li>{{end}}</ul>{{else}}<p class="empty">No findings in {{.Files}} file(s).</p>{{end}}</div>{{end}}
 
 {{/* The images pane lists the images under assets/images, which app.js
      fetches from /images and lays out in the view and order picked. It

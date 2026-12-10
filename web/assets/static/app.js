@@ -1918,6 +1918,21 @@ function openPage(path) {
   }
 }
 
+// pendingLine is the line openPageAt puts the cursor at once its page has
+// arrived in the editor.
+var pendingLine = null;
+
+// openPageAt opens the page at path, as openPage does, and puts the
+// cursor at line; the page open already only moves the cursor.
+function openPageAt(path, line) {
+  if (path === currentPath) {
+    focusLine(line);
+    return;
+  }
+  pendingLine = { path: path, line: line };
+  openPage(path);
+}
+
 // flipPage opens the neighbouring page through its own entry in the tree,
 // so that flipping is the same act as clicking the page there -- the
 // unsaved-edit confirmation and the tree's selection included. A page
@@ -2424,6 +2439,16 @@ document.body.addEventListener('htmx:beforeSwap', function (evt) {
   if (id === 'main') {
     forgetSuggestions();
   }
+  if (id === 'lint-body') {
+    // The Lint tab carries a mark while the project has findings, and
+    // the first finding brings the pane into the dock.
+    var result = document.querySelector('#lint-body .lint-result');
+    var found = result ? Number(result.dataset.findings) > 0 : false;
+    flagPane('lint', found);
+    if (found) {
+      offerPane('lint');
+    }
+  }
   if (id === 'render-log') {
     var out = renderLogOutput();
     renderLogTop = out ? out.scrollTop : 0;
@@ -2560,6 +2585,10 @@ document.body.addEventListener('htmx:afterSwap', function (evt) {
   if (id === 'content' || id === 'main') {
     arrivePage(id === 'main'); // before the preview renders: it shows the place
     initEditor(); // mount before the preview reads the editor's text
+    if (pendingLine && pendingLine.path === currentPath) {
+      focusLine(pendingLine.line);
+    }
+    pendingLine = null;
     restoreSuggestions(); // and before the kept marks are painted into it
     applyPreview();
   }
@@ -2568,6 +2597,16 @@ document.body.addEventListener('htmx:afterSwap', function (evt) {
     // back; both are answered by marking exactly what is listed now.
     readSuggestions();
     applyTaskSelection();
+  }
+  if (id === 'lint-body') {
+    // The Lint tab carries a mark while the project has findings, and
+    // the first finding brings the pane into the dock.
+    var result = document.querySelector('#lint-body .lint-result');
+    var found = result ? Number(result.dataset.findings) > 0 : false;
+    flagPane('lint', found);
+    if (found) {
+      offerPane('lint');
+    }
   }
   if (id === 'render-log') {
     var out = renderLogOutput();
@@ -2747,6 +2786,13 @@ document.body.addEventListener('click', function (evt) {
   var bookmark = evt.target.closest('.bookmark-open');
   if (bookmark) {
     openPage(bookmark.dataset.path);
+    return;
+  }
+
+  // A finding of the Lint pane opens its page at its line.
+  var finding = evt.target.closest('.lint-open');
+  if (finding) {
+    openPageAt(finding.dataset.path, Number(finding.dataset.line));
     return;
   }
 

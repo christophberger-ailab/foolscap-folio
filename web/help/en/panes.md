@@ -9,6 +9,7 @@ Beside the editor stands a dock of panes, each behind a tab:
 - `Git` shows [the changes since the last commit](git.md).
 - `Images` lists the project's images (see below).
 - `Bookmarks` lists the bookmarked pages (see below). It joins the dock with the first bookmark.
+- `Lint` lists what `folio lint` finds in the project (see below). It joins the dock with the first finding.
 - `Publish` copies the rendered output to the destinations `folio.yml` names under `publish:` (see below).
 - `Scratchpad` holds text you paste into it, one editable entry per paste, each with a 🗑️ to remove it. Click the pane and paste. The entries stay in the browser tab, through switching to *Config* and back, and are gone when the tab is closed.
 - `Help` shows this help.
@@ -63,6 +64,12 @@ The list follows the folder: an image you add, change, or delete shows up there.
 ## The bookmarks pane
 
 The bookmarks pane lists every page bookmarked with the editor's 🔖 button, with its title and path. Click one to open it.
+
+## The lint pane
+
+The lint pane lists what `folio lint` finds in the whole project: unclosed `:::` blocks, stray h1 headings, cross-references that link nowhere or to more than one place, and figures that cannot be referenced because a heading or figure of their page has their identifier already. Click a finding to open its page with the cursor at its line.
+
+The project is linted again every 10 seconds, whether the pane is in front or not; `lint: interval:` in the [settings](settings.md) sets another number of seconds, and `0` lints only when the pane comes into view. While there are findings, the `Lint` tab carries a red bullet.
 
 ## The help pane
 

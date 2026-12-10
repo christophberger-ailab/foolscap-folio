@@ -379,7 +379,7 @@ func (b *builder) preparePage(p *pageInfo) (err error) {
 	p.source = markdown.Source(md, o)
 	p.doc = markdown.Parse([]byte(md))
 	p.doc.Prepare(o)
-	p.targets = markdown.Targets(p.doc, p.key(), p.node.Page.PageID(), warn)
+	p.targets = markdown.Targets(p.doc, p.key(), p.node.Page.PageID(), nil) // clashes are the linter's (issue #252)
 	return nil
 }
 

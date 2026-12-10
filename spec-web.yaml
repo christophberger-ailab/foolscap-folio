@@ -418,6 +418,10 @@ constraints:
       14-11: The Bookmarks pane lists the bookmarked pages (3-9) in the order of the tree, each by its title with its path below; a click opens the page the way a click on it in the tree does, and a project without a bookmark says so
       14-11-1: The list is read when the pane comes into view and again whenever the tree is refreshed, which a page gaining or losing its bookmark does
       14-11-2: The pane is left out of the dock, and of the layout the Panes menu resets to, until the project shows its first bookmark; it then joins the group last used as a tab, without taking the place of the pane in view, and from then on is a pane like any other
+      14-15: The Lint pane, a pane of the project, lists what `folio lint` finds in the whole project (spec-lint.yaml), each finding by its file and line with its message below; a click opens the page the way a click on it in the tree does and puts the editor's cursor at the line; a project without findings says so, with the number of files checked
+      14-15-1: The list is read when the app loads, when the pane comes into view, and every `lint: interval:` seconds of config.cue (10 by default), whether the pane is in view or not; an interval of 0 reads it only when the pane comes into view
+      14-15-2: While the list has findings, the Lint tab shows a red bullet, as the Comments tab does (14-8-8)
+      14-15-3: The pane is left out of the dock until the project shows its first finding, as the Bookmarks pane is until the first bookmark (14-11-2)
       14-13: The Publish pane, a pane of the project, publishes to the destinations of folio.yml as spec-publish.yaml WEB says
       14-12: The Scratchpad pane, there with or without a project, holds a list of text entries, empty at first, below a note that pasted items are stored only as long as the app is open in the browser; a paste into the pane, but not into an entry, adds the pasted text as an entry at the bottom of the list
       14-12-1: Every entry is an editable field with a trashcan button at its top right corner, which removes it

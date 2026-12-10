@@ -44,6 +44,7 @@ config: #Config & {
 	editor: command: "code {root} --goto {file}"
 	user: name: "Jane Doe"
 	update: check: "weekly"
+	lint: interval: 30
 	callouts: fr: {note: "Remarque", tip: "Astuce"}
 	strings: fr: {chapter_prefix: "Chapitre"}
 	copyedit: {
@@ -99,6 +100,12 @@ What `folio web` remembers per project, keyed by the project's folder:
 | --- | --- | --- |
 | `source` | folio's GitHub releases | Where folio looks for new releases: the URL of the newest release's description as GitHub's REST API gives it (Gitea and Forgejo give the same). Only `https` is accepted. |
 | `check` | `"daily"` | How often `folio web` looks for a new release: `"hourly"`, `"daily"`, `"weekly"` or `"never"`. `folio upgrade` looks whenever it runs. |
+
+### lint
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `interval` | `10` | How many seconds the [Lint pane](panes.md) waits between two runs of the linter over the project. `0` lints only when the pane comes into view. |
 
 ### callouts
 

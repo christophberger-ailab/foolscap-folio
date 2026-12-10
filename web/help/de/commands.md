@@ -20,7 +20,7 @@ folio <object> <subcommand> [flags] [args]
 | `folio publish <destination>…` | kopiert die gerenderte Ausgabe zu den Zielen, die `folio.yml` unter `publish:` nennt |
 | `folio init` | schreibt eine `folio.yml` und `_brand.yml` für einen Markdown-Baum, oder beginnt ein neues Projekt (`--demo`: das Demoprojekt) in einem leeren Ordner |
 | `folio migrate`                            | schreibt `folio.yml` aus den alten `_quarto*.yml`-Dateien des Projekts (`--dry-run` gibt sie aus, `--force` überschreibt) |
-| `folio lint [<topic>]`                     | prüft die `.md`- und `.qmd`-Quellen: nicht geschlossene `:::`-Fences und Querverweise ohne Ziel |
+| `folio lint [<topic>]`                     | prüft die `.md`- und `.qmd`-Quellen: nicht geschlossene `:::`-Fences, überzählige h1-Überschriften, Querverweise ohne Ziel und Abbildungen, auf die nicht verwiesen werden kann |
 | `folio web [<path>]`                       | startet die lokale Oberfläche zum Sortieren, Bearbeiten und Rendern (`--browser` öffnet sie im Browser) |
 | `folio preview [<path>]` | stellt die Website bereit und aktualisiert sie, sobald sich Seiten ändern (`--draft` wie bei `folio render`) |
 | `folio upgrade` | installiert die neueste Version von folio (Alias `folio update`; `--check` meldet nur, `--yes` fragt nicht) |

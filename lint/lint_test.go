@@ -119,7 +119,7 @@ func TestRunReportsUnknownReferences(t *testing.T) {
 		t.Errorf("a good reference was reported: %v", err)
 	}
 	writeFile(t, filepath.Join(root, "book", "index.md"), "# Book\n\n[](#nowhere)\n")
-	if got := referenceFindings(root, []string{"book/index.md"}); len(got) != 1 || !strings.HasPrefix(got[0], "book/index.md:3: references: ") {
+	if got := referenceFindings(root, []string{"book/index.md"}); len(got) != 1 || !strings.HasPrefix(got[0].String(), "book/index.md:3: references: ") {
 		t.Errorf("findings = %q", got)
 	}
 }
@@ -138,5 +138,37 @@ func TestCheckH1s(t *testing.T) {
 	}
 	if err := Run(root, "", ""); err == nil {
 		t.Error("a stray h1 went unreported")
+	}
+}
+
+// Issue #252: a figure whose identifier a heading of its page has already
+// is a finding, at the figure's line; Check lists the findings for folio
+// web.
+func TestCheckReportsClashes(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "book"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(root, "folio.yml"), "topics:\n  book: {}\n")
+	writeFile(t, filepath.Join(root, "book", "index.md"), "# Book\n\n## Setup\n\n![Setup](a.png){#setup}\n\n# Stray\n")
+	r, err := Check(root, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Files != 1 {
+		t.Errorf("Files = %d, want 1", r.Files)
+	}
+	var got []string
+	for _, f := range r.Findings {
+		got = append(got, f.String())
+	}
+	want := []string{"book/index.md:7: stray h1", `book/index.md:5: references: figure "Setup"`}
+	if len(got) != len(want) {
+		t.Fatalf("findings = %q", got)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(got[i], w) {
+			t.Errorf("finding %d = %q, want %q…", i, got[i], w)
+		}
 	}
 }

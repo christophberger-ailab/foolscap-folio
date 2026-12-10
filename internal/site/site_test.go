@@ -555,3 +555,19 @@ func TestCalloutColorCSS(t *testing.T) {
 		}
 	}
 }
+
+// Issue #252: a figure whose identifier a heading has already is left to
+// the linter; the website does not warn about it.
+func TestClashIsNoWarning(t *testing.T) {
+	root, out := project(t)
+	write(t, root, "x/page.qmd", "---\ntitle: X Page\n---\n\n## Setup\n\n![Setup](a.png){#setup}\n")
+	o := opts(root, out)
+	var logs []string
+	o.Log = func(f string, a ...any) { logs = append(logs, fmt.Sprintf(f, a...)) }
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(logs, func(l string) bool { return strings.Contains(l, "cannot be referenced") }) {
+		t.Errorf("the site warns about the clash: %q", logs)
+	}
+}

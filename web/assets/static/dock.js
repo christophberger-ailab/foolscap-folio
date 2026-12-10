@@ -1,8 +1,8 @@
 // Foolscap Folio - the dock beside the editor (plain ES6, no build step)
 //
 // The panes beside the editor -- the preview, the copyedit tool, the
-// comments, the render, Git, Images, Bookmarks, Publish, and Scratchpad
-// panes, and the help -- stand in a dock of tabbed groups. A group shows
+// comments, the render, Git, Images, Bookmarks, Lint, Publish, and
+// Scratchpad panes, and the help -- stand in a dock of tabbed groups. A group shows
 // one of its panes at a time, the one whose tab is active. Dragging a tab
 // onto another group's tabs moves it there; dropping it on a group's edge
 // splits the group, putting the pane beside or below it. Tabs carry no close button: the Panes menu in the top bar
@@ -39,15 +39,17 @@ var PANES = {
   images: { label: 'Images', id: 'images-pane', scroll: '#images-list', empty: 'Open a project to see its images.' },
   help: { label: 'Help', id: 'help-pane', scroll: '#help', empty: '' },
   bookmarks: { label: 'Bookmarks', id: 'bookmarks-pane', scroll: '#bookmarks-body', empty: 'Open a project to see its bookmarks.' },
+  lint: { label: 'Lint', id: 'lint-pane', scroll: '#lint-body', empty: 'Open a project to lint it.' },
   publish: { label: 'Publish', id: 'publish-pane', scroll: '#publish-body', empty: 'Open a project to publish it.' },
   scratchpad: { label: 'Scratchpad', id: 'scratchpad-pane', scroll: '#scratchpad-list', empty: '' }
 };
 var PANE_NAMES = Object.keys(PANES);
 
 // LATE_PANES stay out of the dock until they have something to show: the
-// Bookmarks pane joins it with the first bookmark (see offerPane). Once it
-// has, it is a pane like any other, which the Panes menu closes and opens.
-var LATE_PANES = ['bookmarks'];
+// Bookmarks pane joins it with the first bookmark, the Lint pane with the
+// first finding (see offerPane). Once it has, it is a pane like any other,
+// which the Panes menu closes and opens.
+var LATE_PANES = ['bookmarks', 'lint'];
 
 // paneOffered tells whether a fresh dock holds the pane: every pane but a
 // late one that has not yet been offered.

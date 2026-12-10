@@ -302,7 +302,7 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 		markdown.NumberFigures(doc, l)
 	}
 	markdown.Resolver{
-		Local: markdown.NewIndex(markdown.Targets(doc, "", "", warn(log))),
+		Local: markdown.NewIndex(markdown.Targets(doc, "", "", nil)),
 		All:   func() markdown.Index { return markdown.NewIndex(ProjectTargets(sel.Config, config.Format{})) },
 		Href:  func(t markdown.Target) string { return "#" + t.ID },
 		Warn:  warn(log),
@@ -570,7 +570,10 @@ type RefProblem struct{ File, Message string }
 // CheckReferences resolves the cross-references of every page of the
 // project's topics against the headings and figures of the whole project,
 // all content kept, and reports those that name nothing, are ambiguous,
-// or name their page by its path rather than its `id:`.
+// or name their page by its path rather than its `id:`, and the figures
+// that cannot be referenced because a heading or figure of their page has
+// their identifier already. A render leaves the latter to the linter: they
+// are no problem as long as nothing refers to them (issue #252).
 func CheckReferences(cfg *config.Config) []RefProblem {
 	type page struct {
 		file string
@@ -579,6 +582,7 @@ func CheckReferences(cfg *config.Config) []RefProblem {
 	}
 	var pages []page
 	var all []markdown.Target
+	var out []RefProblem
 	for _, e := range cfg.Topics {
 		tree, err := loadTopic(cfg, e.Value)
 		if err != nil {
@@ -597,7 +601,10 @@ func CheckReferences(cfg *config.Config) []RefProblem {
 			doc := markdown.Parse([]byte(md))
 			markdown.DropSlides(doc)
 			markdown.AssignIDs(doc)
-			all = append(all, markdown.Targets(doc, n.Rel, n.Page.PageID(), nil)...)
+			clash := func(format string, args ...any) {
+				out = append(out, RefProblem{n.Page.Rel, fmt.Sprintf(format, args...)})
+			}
+			all = append(all, markdown.Targets(doc, n.Rel, n.Page.PageID(), clash)...)
 			pages = append(pages, page{n.Page.Rel, doc, n.Rel})
 		})
 	}
@@ -608,7 +615,6 @@ func CheckReferences(cfg *config.Config) []RefProblem {
 			ids[t.PageID] = true
 		}
 	}
-	var out []RefProblem
 	for _, p := range pages {
 		report := func(format string, args ...any) {
 			out = append(out, RefProblem{p.file, fmt.Sprintf(format, args...)})

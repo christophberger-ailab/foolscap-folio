@@ -54,6 +54,7 @@ type storedConfig struct {
 	Editor   editorConfig            `json:"editor"`
 	User     userConfig              `json:"user"`
 	Update   updateConfig            `json:"update"`
+	Lint     lintConfig              `json:"lint"`
 	// Callouts are the titles of callouts by language and type (see
 	// callouts.go).
 	Callouts map[string]map[string]string `json:"callouts"`
@@ -96,6 +97,7 @@ const configSchema = `// -------------------------------------------------------
 	editor:   #Editor
 	user:     #User
 	update:   #Update
+	lint:     #Lint
 
 	// The titles callouts without a title of their own get, per language
 	// as folio.yml's lang names it ("de", "fr", "pt-BR"). A language
@@ -186,6 +188,13 @@ const configSchema = `// -------------------------------------------------------
 	// shows an Update button in the top bar. "folio upgrade" looks
 	// whenever it is run.
 	check: *"daily" | "hourly" | "weekly" | "never"
+}
+
+#Lint: {
+	// How many seconds the Lint pane of folio web waits between two
+	// runs of the linter over the project. 0 runs it only when the pane
+	// comes into view.
+	interval: int & >=0 | *10
 }
 
 #Copyedit: {
@@ -325,6 +334,7 @@ func defaultConfig() storedConfig {
 		},
 		Editor:   editorConfig{Command: defaultEditorCommand, Image: defaultImageEditorCommand()},
 		Update:   updateConfig{Source: selfupdate.DefaultSource, Check: checkDaily},
+		Lint:     lintConfig{Interval: new(defaultLintInterval)},
 		Callouts: defaultCallouts(),
 		Strings:  defaultStrings(),
 		Todos:    slices.Clone(markdown.DefaultTodoMarks),
@@ -363,6 +373,9 @@ func (c *storedConfig) normalize() {
 	}
 	if c.Update.Check == "" {
 		c.Update.Check = checkDaily
+	}
+	if c.Lint.Interval == nil {
+		c.Lint.Interval = new(defaultLintInterval)
 	}
 	if c.Callouts == nil {
 		c.Callouts = defaultCallouts()
