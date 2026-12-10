@@ -194,6 +194,7 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("GET /media/{path...}", s.media)
 	s.mux.HandleFunc("GET /images", s.images)
 	s.mux.HandleFunc("GET /bookmarks", s.bookmarksHandler)
+	s.mux.HandleFunc("GET /lint", s.lintHandler)
 	s.mux.HandleFunc("POST /save", s.save)
 	s.mux.HandleFunc("POST /xrefs", s.xrefs)
 	s.mux.HandleFunc("POST /anchors", s.anchors)
@@ -253,6 +254,9 @@ type state struct {
 	User string
 	// Init offers to start a project in an open folder without folio.yml.
 	Init *initView
+	// LintInterval is how many seconds the Lint pane waits between two
+	// runs; 0 for none.
+	LintInterval int
 }
 
 // openView is the top bar's part about the open folio: its title, shown
@@ -412,7 +416,7 @@ type checkbox struct {
 
 // load builds the current template state; the caller must hold s.mu.
 func (s *server) load() (state, error) {
-	st := state{Root: s.root, Open: s.openViewFor(), CSSFiles: s.cssFiles(), ActiveCSS: s.activeCSS(), User: s.commentAuthor()}
+	st := state{Root: s.root, Open: s.openViewFor(), CSSFiles: s.cssFiles(), ActiveCSS: s.activeCSS(), User: s.commentAuthor(), LintInterval: s.cfg.Lint.every()}
 	if s.root == "" {
 		return st, nil
 	}

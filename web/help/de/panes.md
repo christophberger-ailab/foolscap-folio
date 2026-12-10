@@ -9,6 +9,7 @@ Neben dem Editor steht ein Dock mit Bereichen, jeder hinter einem Tab:
 - `Git` zeigt [die Änderungen seit dem letzten Commit](git.md).
 - `Images` listet die Bilder des Projekts (siehe unten).
 - `Bookmarks` listet die Seiten mit Lesezeichen (siehe unten). Er kommt mit dem ersten Lesezeichen ins Dock.
+- `Lint` listet, was der Linter im Projekt findet (siehe unten). Er kommt mit dem ersten Befund ins Dock.
 - `Publish` kopiert die gerenderte Ausgabe zu den Zielen, die `folio.yml` unter `publish:` nennt (siehe unten).
 - `Scratchpad` nimmt Text auf, den du hineinkopierst, je Einfügen einen bearbeitbaren Eintrag, jeder mit einem 🗑️ zum Entfernen. Klicke in den Bereich und füge ein. Die Einträge bleiben im Browser-Tab, auch über einen Wechsel zu *Config* und zurück, und verschwinden, wenn der Tab geschlossen wird.
 - `Help` zeigt diese Hilfe.
@@ -58,6 +59,12 @@ Die Liste folgt dem Ordner: ein Bild, das du hinzufügst, änderst oder löschst
 ## Der Lesezeichenbereich
 
 Der Lesezeichenbereich listet jede Seite, die mit dem Button 🔖 des Editors ein Lesezeichen bekam, mit Titel und Pfad. Ein Klick öffnet sie.
+
+## Der Lint-Bereich
+
+Der Lint-Bereich listet, was `folio lint` im ganzen Projekt findet: nicht geschlossene `:::`-Blöcke, überzählige h1-Überschriften, Querverweise, die ins Leere oder auf mehr als ein Ziel zeigen, und Abbildungen, auf die nicht verwiesen werden kann, weil eine Überschrift oder Abbildung ihrer Seite ihren Bezeichner schon trägt. Ein Klick auf einen Befund öffnet seine Seite mit dem Cursor in seiner Zeile.
+
+Das Projekt wird alle 10 Sekunden erneut geprüft, ob der Bereich vorn liegt oder nicht; `lint: interval:` in den [Einstellungen](settings.md) setzt eine andere Zahl von Sekunden, und `0` prüft nur, wenn der Bereich sichtbar wird. Solange es Befunde gibt, trägt der Tab `Lint` einen roten Punkt.
 
 ## Der Hilfebereich
 

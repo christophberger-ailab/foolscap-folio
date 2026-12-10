@@ -760,6 +760,18 @@ function focusTodo(at) {
   cm.scrollIntoView(pos, 80);
 }
 
+// focusLine puts the cursor at the start of line (counted from 1) and
+// scrolls it into view.
+function focusLine(line) {
+  if (!cm) {
+    return;
+  }
+  var pos = { line: Math.max(line - 1, 0), ch: 0 };
+  cm.focus();
+  cm.setCursor(pos);
+  cm.scrollIntoView(pos, 80);
+}
+
 // commentMarkerAt is the starting marker of the nth comment on the page,
 // or, with reply at 0 or above, the marker of that reply to it. It is how
 // the comments pane, which lists the comments in this order, names one.

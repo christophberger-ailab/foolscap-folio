@@ -742,3 +742,32 @@ func TestProjectTargetsNumberChaptersInParts(t *testing.T) {
 		}
 	}
 }
+
+// Issue #252: a figure whose identifier a heading of its page has already
+// is no problem for a render as long as nothing refers to it, so the
+// render does not warn; the linter does (see CheckReferences).
+func TestDocumentLeavesClashesToTheLinter(t *testing.T) {
+	root := writeProject(t, map[string]string{
+		"folio.yml":     "topics:\n  book: {}\n",
+		"book/index.md": "# Book\n\n## Setup\n\n![Setup](a.png){#setup}\n",
+	})
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sels, err := cfg.Expand(config.Request{Topics: []string{"book"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log []string
+	if _, _, err := Document(sels[0], func(f string, a ...any) { log = append(log, fmt.Sprintf(f, a...)) }); err != nil {
+		t.Fatal(err)
+	}
+	if s := strings.Join(log, "\n"); strings.Contains(s, "cannot be referenced") {
+		t.Errorf("the render warns about the clash:\n%s", s)
+	}
+	got := CheckReferences(cfg)
+	if len(got) != 1 || got[0].File != "book/index.md" || !strings.Contains(got[0].Message, `figure "Setup"`) {
+		t.Errorf("CheckReferences = %+v, want the clash reported", got)
+	}
+}

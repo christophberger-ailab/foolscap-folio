@@ -3163,21 +3163,24 @@ mark.folio-todo-hidden {
 
 /* The Bookmarks pane: one row per bookmarked page, its title and, muted,
    its path; a click opens the page. */
-.bookmarks-body {
+.bookmarks-body,
+.lint-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 0.4rem 0.6rem;
 }
 
-.bookmarks-list {
+.bookmarks-list,
+.lint-list {
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 0.85rem;
 }
 
-.bookmark-open {
+.bookmark-open,
+.lint-open {
   display: block;
   width: 100%;
   padding: 0.3rem 0.2rem;
@@ -3190,11 +3193,13 @@ mark.folio-todo-hidden {
   cursor: pointer;
 }
 
-.bookmark-open:hover {
+.bookmark-open:hover,
+.lint-open:hover {
   background: var(--accent-bg);
 }
 
-.bookmark-open .path {
+.bookmark-open .path,
+.lint-open .path {
   display: block;
   font-size: 0.75rem;
   color: var(--muted);

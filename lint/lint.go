@@ -70,12 +70,36 @@ func cmd(c *start.Command) error {
 }
 
 // Run performs all lint checks on the files belonging to topicArg,
-// resolved against docPath. When topicArg is empty or names a whole-project
-// topic (`all`, `none`), every .qmd and .md file under docPath is linted (except
-// those matching the default exclude pattern). It prints one line per
-// finding to stderr and returns a non-nil error when at least one finding
-// was reported.
+// resolved against docPath (see Check). It prints one line per finding to
+// stderr and returns a non-nil error when at least one finding was
+// reported.
 func Run(docPath, topicArg, audience string) error {
+	r, err := Check(docPath, topicArg, audience)
+	if err != nil {
+		return err
+	}
+	for _, f := range r.Findings {
+		fmt.Fprintln(os.Stderr, f)
+	}
+	if len(r.Findings) > 0 {
+		return fmt.Errorf("lint: %d finding(s)", len(r.Findings))
+	}
+	fmt.Printf("lint: %d file(s) checked, no findings\n", r.Files)
+	return nil
+}
+
+// Report is what a lint run found: how many files it checked, and the
+// findings, file by file.
+type Report struct {
+	Files    int
+	Findings []Finding
+}
+
+// Check performs all lint checks on the files belonging to topicArg,
+// resolved against docPath. When topicArg is empty or names a
+// whole-project topic (`all`, `none`), every .qmd and .md file under
+// docPath is linted (except those matching the default exclude pattern).
+func Check(docPath, topicArg, audience string) (Report, error) {
 	var (
 		files []string
 		err   error
@@ -86,42 +110,38 @@ func Run(docPath, topicArg, audience string) error {
 		files, err = topicFiles(docPath, topicArg, audience)
 	}
 	if err != nil {
-		return err
+		return Report{}, err
 	}
 
-	var findings []string
+	r := Report{Files: len(files)}
 	for _, rel := range files {
 		abs := filepath.Join(docPath, filepath.FromSlash(rel))
 		for _, check := range []func(string) ([]Finding, error){CheckFences, CheckH1s} {
 			fs, err := check(abs)
 			if err != nil {
-				return fmt.Errorf("lint %s: %w", rel, err)
+				return Report{}, fmt.Errorf("lint %s: %w", rel, err)
 			}
 			for _, f := range fs {
-				findings = append(findings, fmt.Sprintf("%s:%d: %s", rel, f.Line, f.Message))
+				f.File = rel
+				r.Findings = append(r.Findings, f)
 			}
 		}
 	}
-
-	findings = append(findings, referenceFindings(docPath, files)...)
-
-	for _, f := range findings {
-		fmt.Fprintln(os.Stderr, f)
-	}
-	if len(findings) > 0 {
-		return fmt.Errorf("lint: %d finding(s)", len(findings))
-	}
-	fmt.Printf("lint: %d file(s) checked, no findings\n", len(files))
-	return nil
+	r.Findings = append(r.Findings, referenceFindings(docPath, files)...)
+	return r, nil
 }
 
-var quotedRef = regexp.MustCompile(`"(#[^"]+)"`)
+var (
+	quotedRef = regexp.MustCompile(`"(#[^"]+)"`)
+	quotedFig = regexp.MustCompile(`^figure "([^"]+)"`)
+)
 
 // referenceFindings lists the cross-references of files that cannot be
-// linked (see build.CheckReferences), with the line of the reference
+// linked and the figures that cannot be referenced (see
+// build.CheckReferences), with the line of the reference or the figure
 // where it can be found. A project without a folio.yml that folio can read
 // has none.
-func referenceFindings(docPath string, files []string) []string {
+func referenceFindings(docPath string, files []string) []Finding {
 	cfg, err := config.Load(docPath)
 	if err != nil {
 		return nil
@@ -130,20 +150,19 @@ func referenceFindings(docPath string, files []string) []string {
 	for _, f := range files {
 		in[f] = true
 	}
-	var out []string
+	var out []Finding
 	for _, p := range build.CheckReferences(cfg) {
 		if !in[p.File] {
 			continue
 		}
+		file := filepath.Join(docPath, filepath.FromSlash(p.File))
 		line := 0
 		if m := quotedRef.FindStringSubmatch(p.Message); m != nil {
-			line = lineOf(filepath.Join(docPath, filepath.FromSlash(p.File)), "("+m[1])
+			line = lineOf(file, "("+m[1])
+		} else if m := quotedFig.FindStringSubmatch(p.Message); m != nil {
+			line = lineOf(file, "!["+m[1])
 		}
-		where := p.File
-		if line > 0 {
-			where = fmt.Sprintf("%s:%d", p.File, line)
-		}
-		out = append(out, fmt.Sprintf("%s: references: %s", where, p.Message))
+		out = append(out, Finding{File: p.File, Line: line, Message: "references: " + p.Message})
 	}
 	return out
 }
@@ -246,10 +265,20 @@ func allDocFiles(docPath string) ([]string, error) {
 	return out, nil
 }
 
-// Finding is a single lint result.
+// Finding is a single lint result: the file, relative to the project, the
+// line, 0 for none, and what is wrong.
 type Finding struct {
-	Line    int
-	Message string
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Message string `json:"message"`
+}
+
+// String is the finding as folio lint prints it: "file:line: message".
+func (f Finding) String() string {
+	if f.Line > 0 {
+		return fmt.Sprintf("%s:%d: %s", f.File, f.Line, f.Message)
+	}
+	return fmt.Sprintf("%s: %s", f.File, f.Message)
 }
 
 var (
