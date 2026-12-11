@@ -98,6 +98,7 @@ Each entry of `formats` is an output format, keyed by a name you choose. A rende
 | `file` | string | `{topic}`, or `{topic}-{audience}` with several audiences | The file name of a document, without extension. Placeholders allowed. |
 | `css` | list of paths | none | Stylesheets, relative to the project root, that a website links after its own. They are copied as they are, so an `.scss` file must be plain CSS. Websites only. Placeholders allowed. |
 | `footer` | string | the project's `footer` | The page footer for this format. |
+| `subpages` | bool | `false` | End every page of a website that has subpages in a table of them, as a `::: subpages` block at its end would; a page with a `subpages` block of its own has the table there instead. Websites only. |
 | `topics` | list of names | all | The only topics this format renders. |
 | `audiences` | list of names | all | The only audiences this format renders for. |
 | `vars` | map of strings | none | Variables of this format. |

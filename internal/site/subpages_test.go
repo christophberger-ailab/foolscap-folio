@@ -69,3 +69,37 @@ func TestSubpagesHeadingTitle(t *testing.T) {
 	has(t, "sidebar", idx, `>Second level first</a>`)
 	hasNot(t, "index", idx, "Low level", "With slides", "On the slide")
 }
+
+// Issue #255: with Options.Subpages, every page with subpages ends in
+// their table, unless a subpages block puts it elsewhere.
+func TestAutoSubpages(t *testing.T) {
+	root, out := project(t)
+	write(t, root, "x/index.qmd", "---\ntitle: Xtopic\n---\n\nBefore.\n\n::: subpages\n:::\n\nAfter.\n")
+	o := opts(root, out)
+	o.Subpages = true
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	idx := read(t, out, "dispatcher/index.html")
+	has(t, "index", idx, `<table class="subpages">`, `<tr><td><a href="a/index.html">Page A</a></td></tr>`)
+	if strings.Index(idx, "Intro.") > strings.Index(idx, `<table class="subpages">`) {
+		t.Error("table not at the end of the page")
+	}
+	// The block wins: one table, at its position.
+	x := read(t, out, "x/index.html")
+	if n := strings.Count(x, `<table class="subpages">`); n != 1 {
+		t.Errorf("x has %d tables, want 1", n)
+	}
+	if strings.Index(x, "<table") > strings.Index(x, "After.") {
+		t.Error("table not at the block's position")
+	}
+	// A page without subpages has none.
+	hasNot(t, "x page", read(t, out, "x/page.html"), `<table class="subpages">`)
+
+	// Without the option, no table is added.
+	o.Subpages = false
+	if err := Build(o); err != nil {
+		t.Fatal(err)
+	}
+	hasNot(t, "index", read(t, out, "dispatcher/index.html"), `<table class="subpages">`)
+}
