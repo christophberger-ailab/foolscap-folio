@@ -172,3 +172,41 @@ func TestCheckReportsClashes(t *testing.T) {
 		}
 	}
 }
+
+// Issue #254: the linter leaves out what folio writes: the output
+// directory and every format's own dir, also inside a topic's folder.
+func TestCheckSkipsOutputDirs(t *testing.T) {
+	root := t.TempDir()
+	bad := "::: open\nnever closed\n"
+	for _, d := range []string{"book", "_output/web", "out/web", "site", "book/print"} {
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, filepath.Join(root, "book", "index.md"), "# Book\n")
+	for _, d := range []string{"_output/web", "out/web", "site", "book/print"} {
+		writeFile(t, filepath.Join(root, d, "index.md"), bad)
+	}
+	writeFile(t, filepath.Join(root, "folio.yml"), "output: out\ntopics:\n  book: {}\n"+
+		"formats:\n  web: {}\n  site: {type: html, dir: site}\n  print: {type: docx, dir: \"{topic}/print\"}\n")
+	for _, topic := range []string{"", "book"} {
+		r, err := Check(root, topic, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// _output is not this project's output: it is linted.
+		want := 0
+		if topic == "" {
+			want = 1
+		}
+		if len(r.Findings) != want {
+			t.Errorf("Check(%q) findings = %v, want %d", topic, r.Findings, want)
+		}
+	}
+
+	// Without a folio.yml, the default output directory is left out.
+	os.Remove(filepath.Join(root, "folio.yml"))
+	if r, err := Check(root, "", ""); err != nil || len(r.Findings) != 3 || r.Findings[0].File == "_output/web/index.md" {
+		t.Errorf("without folio.yml: %v, %v", r.Findings, err)
+	}
+}

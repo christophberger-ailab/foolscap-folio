@@ -455,6 +455,11 @@ The argument is a *topic*, not a whole selection: linting looks at source
 files, which are the same for every format and audience. `--lint-audience` is
 an optional narrowing to one set of `_POL`/`_FW` variants. The topic's folder comes from `folio.yml` (`config.Load`), or is the topic name.
 
+`Check` drops the files in the directories folio writes into
+(`written`, from `config.Config.OutputDirs`): the `output` directory and each
+selection's resolved `dir`, since a website writes each page's Markdown beside
+its HTML.
+
 There is currently one check. `CheckFences` (`lint.go:210`) tracks opening
 fences (`:::` plus a block descriptor) on a stack and closing fences (`:::`
 alone) as pops, then reports every opener still on the stack at end of file.

@@ -515,6 +515,7 @@ func renderSite(sel config.Selection, dir string, dryRun bool, log Logf) error {
 		CSS:           css,
 		Expand:        exp.Expand,
 		Draft:         sel.Draft,
+		Subpages:      sel.Format.Subpages,
 		TodoMarks:     sel.Config.TodoMarks,
 		Log:           log,
 

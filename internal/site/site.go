@@ -73,6 +73,9 @@ type Options struct {
 	// Draft shows todos, comments, reviews and new pages, and keeps the
 	// pages marked `draft: true`, which are otherwise left out.
 	Draft bool
+	// Subpages ends every page that has subpages, and no subpages block
+	// of its own, in their table (issue #255).
+	Subpages bool
 	// NumberedHeadings numbers the headings of each topic as its book
 	// numbers them (see markdown.NumberHeadings); FigureLabel, if set,
 	// numbers its figures, "Figure 3", through the topic.
