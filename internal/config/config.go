@@ -249,6 +249,9 @@ type Format struct {
 	CSS List `yaml:"css"`
 	// Footer replaces the project's page footer for this format.
 	Footer string `yaml:"footer"`
+	// Subpages ends every page of a website that has subpages in their
+	// table, unless the page places it with a subpages block (issue #255).
+	Subpages bool `yaml:"subpages"`
 	// Topics and Audiences restrict the matrix from the format's side.
 	Topics    List              `yaml:"topics"`
 	Audiences List              `yaml:"audiences"`
@@ -488,6 +491,9 @@ func (c *Config) complete() error {
 		}
 		if len(f.CSS) > 0 && !f.IsWeb() {
 			return fmt.Errorf("format %s: css applies to html formats only", f.Name)
+		}
+		if f.Subpages && !f.IsWeb() {
+			return fmt.Errorf("format %s: subpages applies to html formats only", f.Name)
 		}
 		if f.Dir == "" {
 			f.Dir = path.Join(c.Output, f.Name)
@@ -769,6 +775,20 @@ func (s Selection) OutputDir() (string, error) {
 		dir = filepath.Join(s.Config.Root, dir)
 	}
 	return filepath.Clean(dir), nil
+}
+
+// OutputDirs lists the absolute directories folio writes into: the
+// output directory, then each selection's own (see Selection.OutputDir),
+// without repeats.
+func (c *Config) OutputDirs() []string {
+	dirs := []string{filepath.Join(c.Root, filepath.FromSlash(c.Output))}
+	sels, _ := c.Expand(Request{})
+	for _, s := range sels {
+		if d, err := s.OutputDir(); err == nil && !slices.Contains(dirs, d) {
+			dirs = append(dirs, d)
+		}
+	}
+	return dirs
 }
 
 // FileStem is the document's file name without extension.

@@ -537,3 +537,43 @@ topics:
 		}
 	}
 }
+
+// OutputDirs lists every directory folio writes into (issue #254): the
+// output directory and each selection's own.
+func TestOutputDirs(t *testing.T) {
+	root := project(t, `
+output: out
+formats:
+  web: {type: html}
+  site: {type: html, dir: "public/{audience}"}
+audiences: {std: {}, pol: {}}
+topics:
+  a: {}
+`, "a")
+	c, err := Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := c.OutputDirs()
+	want := []string{"out", "out/web-std", "out/web-pol", "public/std", "public/pol"}
+	for i := range want {
+		want[i] = filepath.Join(root, filepath.FromSlash(want[i]))
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("OutputDirs = %q, want %q", got, want)
+	}
+}
+
+// Issue #255: `subpages` is a website's; a document lists its subpages as
+// chapters.
+func TestSubpagesIsForWebsites(t *testing.T) {
+	root := project(t, "formats:\n  web: {type: html, subpages: true}\ntopics:\n  a: {}\n", "a")
+	c, err := Load(root)
+	if err != nil || !c.Formats[0].Value.Subpages {
+		t.Fatalf("Load: %v, %+v", err, c)
+	}
+	root = project(t, "formats:\n  docx: {subpages: true}\ntopics:\n  a: {}\n", "a")
+	if _, err := Load(root); err == nil || !strings.Contains(err.Error(), "subpages") {
+		t.Errorf("Load = %v, want an error about subpages", err)
+	}
+}

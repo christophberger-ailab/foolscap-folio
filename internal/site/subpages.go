@@ -30,7 +30,8 @@ func (b *builder) subpages(p *pageInfo) []*pageInfo {
 // expandSubpages turns every `::: {.subpages title="…"}` block of a page
 // into a table of links to its subpages, as a Quarto listing of type
 // table with the title field does. The block's own content is dropped,
-// and so is the whole block on a page without subpages.
+// and so is the whole block on a page without subpages. A page without
+// a block ends in the table if Options.Subpages says so.
 func (b *builder) expandSubpages(doc *markdown.Document, p *pageInfo) {
 	var divs []*markdown.Div
 	_ = ast.Walk(doc.Root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
@@ -40,27 +41,40 @@ func (b *builder) expandSubpages(doc *markdown.Document, p *pageInfo) {
 		}
 		return ast.WalkContinue, nil
 	})
-	if len(divs) == 0 {
+	if len(divs) == 0 && !b.o.Subpages {
 		return
 	}
 	subs := b.subpages(p)
+	if len(divs) == 0 {
+		if len(subs) > 0 {
+			doc.Root.AppendChild(doc.Root, &markdown.Raw{HTML: subpagesTable(p, subs, "")})
+		}
+		return
+	}
 	for _, d := range divs {
 		parent := d.Parent()
 		if len(subs) == 0 {
 			parent.RemoveChild(parent, d)
 			continue
 		}
-		var s strings.Builder
-		s.WriteString("<table class=\"subpages\">\n")
-		if title, _ := d.Attrs.Get("title"); title != "" {
-			s.WriteString("<thead><tr><th>" + html.EscapeString(title) + "</th></tr></thead>\n")
-		}
-		s.WriteString("<tbody>\n")
-		for _, sub := range subs {
-			s.WriteString(`<tr><td><a href="` + html.EscapeString(relURL(p.out, sub.out)) + `">` +
-				html.EscapeString(sub.title) + "</a></td></tr>\n")
-		}
-		s.WriteString("</tbody>\n</table>\n")
-		parent.ReplaceChild(parent, d, &markdown.Raw{HTML: s.String()})
+		title, _ := d.Attrs.Get("title")
+		parent.ReplaceChild(parent, d, &markdown.Raw{HTML: subpagesTable(p, subs, title)})
 	}
+}
+
+// subpagesTable is the HTML table of links from p to subs, headed by
+// title unless it is "".
+func subpagesTable(p *pageInfo, subs []*pageInfo, title string) string {
+	var s strings.Builder
+	s.WriteString("<table class=\"subpages\">\n")
+	if title != "" {
+		s.WriteString("<thead><tr><th>" + html.EscapeString(title) + "</th></tr></thead>\n")
+	}
+	s.WriteString("<tbody>\n")
+	for _, sub := range subs {
+		s.WriteString(`<tr><td><a href="` + html.EscapeString(relURL(p.out, sub.out)) + `">` +
+			html.EscapeString(sub.title) + "</a></td></tr>\n")
+	}
+	s.WriteString("</tbody>\n</table>\n")
+	return s.String()
 }

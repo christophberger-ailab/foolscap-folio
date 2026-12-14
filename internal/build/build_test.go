@@ -771,3 +771,32 @@ func TestDocumentLeavesClashesToTheLinter(t *testing.T) {
 		t.Errorf("CheckReferences = %+v, want the clash reported", got)
 	}
 }
+
+// Issue #255: a website format with `subpages: true` ends each page that
+// has subpages in their table.
+func TestSiteSubpages(t *testing.T) {
+	root := t.TempDir()
+	for file, body := range map[string]string{
+		"folio.yml":       "formats:\n  web: {type: html, subpages: true}\ntopics:\n  book: {}\n",
+		"book/index.qmd":  "---\ntitle: Book\n---\n\n# Book\n",
+		"book/second.qmd": "---\ntitle: Second\n---\n\n# Second\n",
+	} {
+		os.MkdirAll(filepath.Join(root, filepath.Dir(file)), 0o755)
+		os.WriteFile(filepath.Join(root, file), []byte(body), 0o644)
+	}
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sels, err := cfg.Expand(config.Request{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Run(Options{Selections: sels}, func(string, ...any) {}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(root, "_output", "web", "book", "index.html"))
+	if want := `<a href="second.html">Second</a></td>`; !strings.Contains(string(b), want) {
+		t.Errorf("book/index.html lacks %s", want)
+	}
+}

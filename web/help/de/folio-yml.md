@@ -98,6 +98,7 @@ Jeder Eintrag von `formats` ist ein Ausgabeformat, benannt mit einem Namen deine
 | `file` | Text | `{topic}`, oder `{topic}-{audience}` bei mehreren Zielgruppen | Der Dateiname eines Dokuments, ohne Endung. Platzhalter erlaubt. |
 | `css` | Liste von Pfaden | keine | Stylesheets, relativ zum Projektstamm, die eine Website nach ihren eigenen einbindet. Sie werden unverändert kopiert, daher muss eine `.scss`-Datei reines CSS sein. Nur für Websites. Platzhalter erlaubt. |
 | `footer` | Text | der `footer` des Projekts | Die Seitenfußzeile für dieses Format. |
+| `subpages` | bool | `false` | Jede Seite einer Website, die Unterseiten hat, endet mit einer Tabelle ihrer Unterseiten, als stünde am Ende ein `::: subpages`-Block; eine Seite mit eigenem `subpages`-Block hat die Tabelle stattdessen dort. Nur für Websites. |
 | `topics` | Liste von Namen | alle | Die einzigen Themen, die dieses Format rendert. |
 | `audiences` | Liste von Namen | alle | Die einzigen Zielgruppen, für die dieses Format rendert. |
 | `vars` | Map von Texten | keine | Variablen dieses Formats. |

@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -112,6 +113,7 @@ func Check(docPath, topicArg, audience string) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
+	files = slices.DeleteFunc(files, written(docPath))
 
 	r := Report{Files: len(files)}
 	for _, rel := range files {
@@ -129,6 +131,24 @@ func Check(docPath, topicArg, audience string) (Report, error) {
 	}
 	r.Findings = append(r.Findings, referenceFindings(docPath, files)...)
 	return r, nil
+}
+
+// written reports, for a project-relative file, whether it lies in one
+// of the directories folio writes into, which hold no sources (issue
+// #254). When folio.yml cannot be read, it leaves out nothing.
+func written(docPath string) func(string) bool {
+	cfg, err := config.Load(docPath)
+	if err != nil {
+		return func(string) bool { return false }
+	}
+	dirs := cfg.OutputDirs()
+	return func(rel string) bool {
+		abs := filepath.Join(docPath, filepath.FromSlash(rel))
+		return slices.ContainsFunc(dirs, func(d string) bool {
+			r, err := filepath.Rel(d, abs)
+			return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
+		})
+	}
 }
 
 var (
