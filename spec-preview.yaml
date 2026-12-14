@@ -49,3 +49,4 @@ constraints:
       4: Responses are not cached, so a reload shows the new render, its stylesheets included
       5: Files are served from the rendered site only; a path that leaves it is refused
       6: A page's Markdown (spec-render.yaml SITE 10) is served as `text/plain; charset=utf-8`, so the browser shows it
+      7: 'Pretty URLs: a path without `.html` that names no file is served from the page of that name with `.html` added (`/guide/page` serves `guide/page.html`), and a path that names a folder is redirected to the folder with a trailing `/` and serves its `index.html` (issue #263)'

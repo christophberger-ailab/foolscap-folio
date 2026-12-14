@@ -390,10 +390,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	site := os.DirFS(dir)
 	if !strings.HasSuffix(name, ".html") {
-		if fi, err := fs.Stat(site, name); err == nil && fi.IsDir() {
+		fi, err := fs.Stat(site, name)
+		if err == nil && fi.IsDir() {
 			http.Redirect(w, r, r.URL.Path+"/", http.StatusFound)
 			return
 		}
+		if _, e := fs.Stat(site, name+".html"); err != nil && e == nil {
+			name += ".html" // a pretty URL: /guide/page for guide/page.html
+		}
+	}
+	if !strings.HasSuffix(name, ".html") {
 		if path.Ext(name) == ".md" {
 			// A page's Markdown, shown by the browser rather than saved.
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")

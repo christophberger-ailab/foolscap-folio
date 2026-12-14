@@ -422,3 +422,24 @@ func TestTodoMarksComeFromTheSettings(t *testing.T) {
 		t.Error("no page marks FIXME")
 	}
 }
+
+// preview.LIVE.7 (issue #263)
+func TestServesPrettyURLs(t *testing.T) {
+	s := newServer(t, fixture(t), config.Request{})
+	if err := s.Build(); err != nil {
+		t.Fatal(err)
+	}
+	rec := get(t, s, "/guide/second")
+	if body := rec.Body.String(); rec.Code != 200 || !strings.Contains(body, "Second") || !strings.Contains(body, livePath) {
+		t.Fatalf("/guide/second: code %d body %q", rec.Code, body)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type %q", ct)
+	}
+	if rec := get(t, s, "/guide"); rec.Code != http.StatusFound || rec.Header().Get("Location") != "/guide/" {
+		t.Errorf("/guide: code %d location %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if rec := get(t, s, "/guide/missing"); rec.Code != http.StatusNotFound {
+		t.Errorf("/guide/missing: code %d", rec.Code)
+	}
+}
