@@ -2,7 +2,6 @@ package docrender
 
 import (
 	"bytes"
-	_ "embed"
 	"errors"
 	"fmt"
 	"maps"
@@ -18,13 +17,6 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/sfnt"
 )
-
-// notoEmoji is the monochrome Noto Emoji font (SIL OFL 1.1, see
-// fonts/OFL.txt), instanced to its regular weight. gopdf can embed only
-// glyf outlines, so color emoji fonts (CBDT, COLR, sbix) are not an option.
-//
-//go:embed fonts/NotoEmoji-Regular.ttf
-var notoEmoji []byte
 
 // FontRoles are the faces the PDF sets text in. Options.Fonts may replace
 // any of them with a TrueType file; the others stay Go fonts. Headings
@@ -60,7 +52,7 @@ var goFonts = sync.OnceValues(func() (fontSet, error) {
 	fs := fontSet{}
 	for name, data := range map[string][]byte{
 		"regular": goregular.TTF, "bold": gobold.TTF, "italic": goitalic.TTF,
-		"bolditalic": gobolditalic.TTF, "mono": gomono.TTF, "emoji": notoEmoji,
+		"bolditalic": gobolditalic.TTF, "mono": gomono.TTF,
 	} {
 		f, err := parseFace(name, data)
 		if err != nil {
@@ -69,7 +61,9 @@ var goFonts = sync.OnceValues(func() (fontSet, error) {
 		fs[name] = f
 	}
 	fs.fallback(nil)
-	return fs, nil
+	var err error
+	fs["emoji"], err = emojiFace()
+	return fs, err
 })
 
 // face is an embeddable font under the name the PDF registers it with.
@@ -78,8 +72,12 @@ type face struct {
 	data []byte
 	sfnt *sfnt.Font
 	// ascent is the typographic ascender per em: gopdf puts the baseline
-	// this far below the top of a text cell.
-	ascent float64
+	// this far below the top of a text cell. descent is set for the emoji
+	// face only.
+	ascent, descent float64
+	// layers, set for the color emoji face only, hold the colored outlines
+	// of its glyphs; the face is drawn as pictures, not set as text.
+	layers map[sfnt.GlyphIndex][]layer
 }
 
 // fontSet maps each role in FontRoles, and "emoji", to its face.
@@ -155,7 +153,7 @@ func loadFonts(paths map[string]string) (fontSet, error) {
 func (fs fontSet) register(p *gopdf.GoPdf) error {
 	done := map[string]bool{}
 	for _, f := range fs {
-		if done[f.name] {
+		if done[f.name] || f.layers != nil {
 			continue
 		}
 		done[f.name] = true

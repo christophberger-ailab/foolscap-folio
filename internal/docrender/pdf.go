@@ -510,6 +510,16 @@ func fontRole(r Run) string {
 func (w *pdfWriter) measure(r Run, size float64) (float64, error) {
 	width := 0.0
 	for _, s := range w.fonts.segments(r.Text, fontRole(r)) {
+		if s.font.layers != nil {
+			for _, c := range s.text {
+				a, err := s.font.advance(c)
+				if err != nil {
+					return 0, err
+				}
+				width += a * size
+			}
+			continue
+		}
 		if err := w.p.SetFont(s.font.name, "", size); err != nil {
 			return 0, err
 		}
@@ -529,9 +539,27 @@ func (w *pdfWriter) ascent(r Run, size float64) float64 {
 
 // draw writes r.Text with its baseline at x, baseline like measure lays it
 // out. Faces differ in ascent, so each segment is placed by its own. The
-// caller sets the text color.
+// caller sets the text color; emoji are pictures in their own colors.
 func (w *pdfWriter) draw(r Run, size, x, baseline float64) error {
 	for _, s := range w.fonts.segments(r.Text, fontRole(r)) {
+		if s.font.layers != nil {
+			for _, c := range s.text {
+				a, err := s.font.advance(c)
+				if err != nil {
+					return err
+				}
+				key, err := w.emoji(c)
+				if err != nil {
+					return err
+				}
+				f := s.font
+				if err = w.drawImage(key, x, baseline-f.ascent*size, a*size, (f.ascent+f.descent)*size); err != nil {
+					return err
+				}
+				x += a * size
+			}
+			continue
+		}
 		if err := w.p.SetFont(s.font.name, "", size); err != nil {
 			return err
 		}
