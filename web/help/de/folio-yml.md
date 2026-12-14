@@ -171,7 +171,7 @@ Eine geänderte Adresse gilt ab dem nächsten Start.
 
 ## publish
 
-Jeder Eintrag von `publish` ist ein Ziel, zu dem `folio publish` und der Bereich `Publish` die gerenderte Ausgabe kopieren, benannt mit einem Namen deiner Wahl. Das Veröffentlichen kopiert, was das letzte Rendern geschrieben hat; es rendert nicht. Dateien am Ziel, die die Ausgabe nicht enthält, bleiben unangetastet.
+Jeder Eintrag von `publish` ist ein Ziel, zu dem `folio publish` und der Bereich `Publish` die gerenderte Ausgabe kopieren, benannt mit einem Namen deiner Wahl. Das Veröffentlichen kopiert, was das letzte Rendern geschrieben hat; von sich aus rendert es nicht. Ist für ein Ziel noch nichts gerendert, fragt das Veröffentlichen, ob zuerst gerendert werden soll, und lässt dich Formate, Themen und Zielgruppen wählen: Der Bereich `Publish` zeigt die Auswahl des Render-Bereichs mit der Schaltfläche `Render and publish`, und `folio publish` fragt im Terminal. Dateien am Ziel, die die Ausgabe nicht enthält, bleiben unangetastet.
 
 | Schlüssel | Typ | Standard | Bedeutung |
 | --- | --- | --- | --- |

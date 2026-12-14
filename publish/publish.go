@@ -104,6 +104,18 @@ func publish(ctx context.Context, cfg *config.Config, d config.Destination, o Op
 // they stand below the output directory: every one a render of the
 // formats writes to, of those that exist. None at all is an error.
 func sources(cfg *config.Config, formats []string) ([]string, error) {
+	dirs, err := rendered(cfg, formats)
+	if err == nil && len(dirs) == 0 {
+		hint := "folio render"
+		if len(formats) > 0 {
+			hint += " --format " + strings.Join(formats, ",")
+		}
+		err = fmt.Errorf("nothing rendered below %s for %s; render first: %s", filepath.Join(cfg.Root, cfg.Output), cmp.Or(strings.Join(formats, ", "), "any format"), hint)
+	}
+	return dirs, err
+}
+
+func rendered(cfg *config.Config, formats []string) ([]string, error) {
 	sels, err := cfg.Expand(config.Request{Formats: formats})
 	if err != nil {
 		return nil, err
@@ -123,10 +135,30 @@ func sources(cfg *config.Config, formats []string) ([]string, error) {
 			dirs = append(dirs, rel)
 		}
 	}
-	if len(dirs) == 0 {
-		return nil, fmt.Errorf("nothing rendered below %s for %s; render first", out, cmp.Or(strings.Join(formats, ", "), "any format"))
-	}
 	return dirs, nil
+}
+
+// Unrendered returns those of the named destinations nothing is rendered
+// for yet, and the formats they take, in folio.yml's order: what a render
+// must produce before they can be published. Names folio.yml does not
+// define are left to Run to report.
+func Unrendered(cfg *config.Config, names []string) (dests, formats []string) {
+	var takes []config.Destination
+	for _, n := range names {
+		d, ok := cfg.Publish.Get(n)
+		if !ok {
+			continue
+		}
+		if dirs, err := rendered(cfg, d.Formats); err == nil && len(dirs) == 0 {
+			dests, takes = append(dests, n), append(takes, d)
+		}
+	}
+	for _, f := range cfg.Formats.Names() {
+		if slices.ContainsFunc(takes, func(d config.Destination) bool { return len(d.Formats) == 0 || slices.Contains(d.Formats, f) }) {
+			formats = append(formats, f)
+		}
+	}
+	return dests, formats
 }
 
 // toFolder copies the regular files and folders below src into dst.

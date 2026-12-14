@@ -275,7 +275,7 @@ func TestRenderPanelDimsTheAudiencesOfAnUncheckedTopic(t *testing.T) {
 	}
 
 	css := get(t, srv, "/static/app.css").Body.String()
-	rule := `.render-body .book:not(:has(> legend input[name="book"]:checked)) .variants`
+	rule := `:is(.render-body, .publish-render) .book:not(:has(> legend input[name="book"]:checked)) .variants`
 	if !cssContains(css, rule) {
 		t.Errorf("the stylesheet does not dim the audiences of an unchecked topic: %s", rule)
 	}

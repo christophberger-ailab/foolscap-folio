@@ -204,6 +204,7 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("GET /render/status", s.renderStatus)
 	s.mux.HandleFunc("GET /publish", s.publishListHandler)
 	s.mux.HandleFunc("POST /publish", s.publishHandler)
+	s.mux.HandleFunc("POST /publish/render", s.publishRenderHandler)
 	s.mux.HandleFunc("GET /publish/status", s.publishStatusHandler)
 	s.mux.HandleFunc("POST /publish/answer", s.publishAnswerHandler)
 	s.mux.HandleFunc("GET /git", s.gitStatusHandler)

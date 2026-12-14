@@ -315,7 +315,17 @@
     <pre class="render-error" title="folio.yml cannot be read">{{.Error}}</pre>
   {{else if .Books}}
     <form id="render-form" hx-post="/render/select" hx-trigger="change" hx-swap="none">
-      {{range $book := .Books}}
+      {{template "render-choices" .}}
+      <button type="button" id="render-run" hx-post="/render" hx-target="#render-log" hx-swap="innerHTML"
+              title="Render the selected topics in the selected formats and audiences">Render</button>
+    </form>
+    <div id="render-log"></div>
+  {{else}}<p class="empty">Nothing to render: the project has no topics.</p>{{end}}{{end}}</div>
+</section>{{end}}{{end}}
+
+{{/* The topics, audiences, formats and draft a render is chosen by, in the
+     Render pane and in the Publish pane's offer to render first. */}}
+{{define "render-choices"}}{{range $book := .Books}}
       <fieldset class="book">
         <legend><label><input type="checkbox" name="book" value="{{$book.Name}}"{{if $book.Selected}} checked{{end}}> {{$book.Name}}</label></legend>
         {{if gt (len $book.Profiles) 1}}
@@ -333,13 +343,7 @@
         {{range .Formats}}<label><input type="checkbox" name="format" value="{{.Name}}"{{if .Selected}} checked{{end}}> {{.Name}}</label>
         {{end}}
       </fieldset>
-      <label class="draft" title="Render a draft: show todos, comments, reviews and new pages, and keep pages marked draft"><input type="checkbox" name="draft" value="on"{{if .Draft}} checked{{end}}> Draft</label>
-      <button type="button" id="render-run" hx-post="/render" hx-target="#render-log" hx-swap="innerHTML"
-              title="Render the selected topics in the selected formats and audiences">Render</button>
-    </form>
-    <div id="render-log"></div>
-  {{else}}<p class="empty">Nothing to render: the project has no topics.</p>{{end}}{{end}}</div>
-</section>{{end}}{{end}}
+      <label class="draft" title="Render a draft: show todos, comments, reviews and new pages, and keep pages marked draft"><input type="checkbox" name="draft" value="on"{{if .Draft}} checked{{end}}> Draft</label>{{end}}
 
 {{define "render-log"}}<div{{if .Running}} hx-get="/render/status" hx-trigger="every 1s" hx-target="#render-log" hx-swap="innerHTML"{{end}}>
   {{if .Lines}}<pre class="render-output">{{range .Lines}}{{.}}
@@ -553,6 +557,17 @@
   MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
   Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}</pre></div>{{end}}
 <div id="publish-log">{{template "publish-log" .Log}}</div>{{end}}
+
+{{/* Nothing is rendered yet for some ticked destinations: rather than
+     fail, the pane offers the render choices, the formats those
+     destinations take ticked, and renders before it publishes
+     (spec-publish.yaml WEB 4). */}}
+{{define "publish-render"}}<form class="publish-render" hx-post="/publish/render" hx-target="#publish-log" hx-swap="innerHTML">
+  <p class="publish-offer">Nothing is rendered yet for {{.Unrendered}}. Choose what to render; folio renders it, then publishes.</p>
+  {{range .Dests}}<input type="hidden" name="dest" value="{{.}}">
+  {{end}}{{template "render-choices" .Choices}}
+  <button type="submit" title="Render the selected topics in the selected formats and audiences, then publish to the ticked destinations">Render and publish</button>
+</form>{{end}}
 
 {{/* The log of the publish. While ssh waits on an answer the log does not
      poll, which would wipe what is being typed; the answer resumes it. */}}

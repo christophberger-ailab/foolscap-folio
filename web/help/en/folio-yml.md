@@ -171,7 +171,7 @@ A changed address takes effect at the next start.
 
 ## publish
 
-Each entry of `publish` is a destination `folio publish` and the Publish pane copy the rendered output to, keyed by a name you choose. Publishing copies what the last render wrote; it does not render. Files at the destination that the output lacks are left alone.
+Each entry of `publish` is a destination `folio publish` and the Publish pane copy the rendered output to, keyed by a name you choose. Publishing copies what the last render wrote; it does not render on its own. When nothing is rendered yet for a destination, publishing asks to render first and lets you choose the formats, topics and audiences: the Publish pane shows the Render pane's choices with a `Render and publish` button, and `folio publish` asks on the terminal. Files at the destination that the output lacks are left alone.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
