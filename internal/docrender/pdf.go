@@ -746,7 +746,7 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 		}
 		// Spaces and explicit breaks are kept; leading spaces are dropped.
 		for _, c := range r.Text {
-			if !unicode.IsSpace(c) {
+			if !breaks(c) {
 				text.WriteRune(c)
 				continue
 			}
@@ -1141,7 +1141,7 @@ func (w *pdfWriter) wrap(text string, r Run, size, width float64) ([]string, err
 	if err != nil {
 		return nil, err
 	}
-	for _, word := range strings.Fields(text) {
+	for _, word := range strings.FieldsFunc(text, breaks) {
 		ww, err := measure(word)
 		if err != nil {
 			return nil, err
@@ -1175,6 +1175,12 @@ func (w *pdfWriter) wrap(text string, r Run, size, width float64) ([]string, err
 		push()
 	}
 	return lines, nil
+}
+
+// breaks reports whether a line may break at c: at white space, but not
+// at a non-breaking space.
+func breaks(c rune) bool {
+	return unicode.IsSpace(c) && c != '\u00a0' && c != '\u2007' && c != '\u202f'
 }
 
 // enforceMinimums raises every column to its minimum and takes the

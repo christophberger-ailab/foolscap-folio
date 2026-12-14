@@ -7,6 +7,7 @@ import (
 
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
+	"github.com/yuin/goldmark/util"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 	"github.com/christophberger-ailab/foolscap-folio/internal/mermaid"
@@ -255,6 +256,9 @@ func (c *mdConverter) inlines(parent ast.Node, style Run) ([]Run, error) {
 		switch x := n.(type) {
 		case *ast.Text:
 			r.Text = string(x.Segment.Value(c.src))
+			if !x.IsRaw() {
+				r.Text = resolve(r.Text)
+			}
 			out = append(out, r)
 			if x.HardLineBreak() {
 				out = append(out, Run{Text: "\n"})
@@ -357,4 +361,10 @@ func noteText(thread []markdown.Note) string {
 		lines = append(lines, s)
 	}
 	return strings.Join(lines, "\n")
+}
+
+// resolve replaces the backslash escapes and character references of
+// Markdown text, such as &nbsp;, with the characters they stand for.
+func resolve(s string) string {
+	return string(util.ResolveEntityNames(util.ResolveNumericReferences(util.UnescapePunctuations([]byte(s)))))
 }

@@ -143,8 +143,8 @@ func (w *pdfWriter) coverLines(t CoverText, role string, x, y, iw, ih float64) (
 		return nil
 	}
 	cur := ""
-	for _, word := range strings.Fields(t.Text) {
-		next := strings.TrimSpace(cur + " " + word)
+	for _, word := range strings.FieldsFunc(t.Text, breaks) {
+		next := strings.TrimPrefix(cur+" "+word, " ")
 		nw, err := w.measure(Run{Text: next, Role: role}, t.Size)
 		if err != nil {
 			return nil, 0, err

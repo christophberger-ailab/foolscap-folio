@@ -126,3 +126,21 @@ func TestSpanBackgroundColor(t *testing.T) {
 		t.Errorf("runs %q, want %q", s, want)
 	}
 }
+
+// Issue #258: a line never breaks at a non-breaking space.
+func TestNoBreakAtNonBreakingSpace(t *testing.T) {
+	got := lines(t, []Run{{Text: "aaa bbb ccc"}}, width(t, "aaa bbb")+0.1)
+	if len(got) != 2 || got[0] != "aaa" || got[1] != "bbb ccc" {
+		t.Errorf("lines %q, want [aaa bbb ccc]", got)
+	}
+	wrapped, err := testWriter(t).wrap("aaa bbb ccc", Run{}, 11, width(t, "aaa bbb")+0.1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(wrapped) != 2 || wrapped[1] != "bbb ccc" {
+		t.Errorf("wrapped %q", wrapped)
+	}
+	if width(t, " ") != width(t, " ") {
+		t.Error("a non-breaking space is not as wide as a space")
+	}
+}
