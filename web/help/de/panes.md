@@ -52,7 +52,7 @@ Der Bildbereich listet die Bilder im Bildordner des Projekts (`assets/images`, s
 - Das Sortiermenü: nach Name oder Änderungsdatum, jeweils aufsteigend (↑) oder absteigend (↓).
 - Das Suchfeld: Tippe einen Teil eines Dateinamens, und die Liste zeigt nur noch die Bilder, deren Name ihn enthält, ohne auf Groß- und Kleinschreibung zu achten. Leere das Feld, um wieder alle zu sehen.
 
-Ein Klick auf das `+` oben rechts an einem Bild fügt an der Cursorposition im Editor einen Link darauf ein, etwa `![](/assets/images/diagramm.png)`. Der Cursor steht danach zwischen den eckigen Klammern, sodass du gleich die Bildbeschreibung tippen kannst. `Strg-Z` nimmt den Link zurück.
+Ein Klick auf das `+` oben rechts an einem Bild fügt an der Cursorposition im Editor einen Link darauf ein, etwa `![](/assets/images/diagramm.png)`. Der Cursor steht danach zwischen den eckigen Klammern, sodass du gleich die Bildbeschreibung tippen kannst. Steht in der Zeile Text neben dem Cursor, ist das Bild ein Inline-Bild, und der Link bekommt `{height=1.5em}`, damit das Bild so hoch ist wie der Text um es herum; die Höhe kannst du ändern oder entfernen. `Strg-Z` nimmt den Link zurück.
 
 Die Liste folgt dem Ordner: ein Bild, das du hinzufügst, änderst oder löschst, erscheint dort entsprechend. Dateien und Ordner, deren Name mit `.` oder `_` beginnt, fehlen. Hast du folio schon vor diesem Bereich benutzt, öffne ihn über das Menü `Panes ▾`.
 

@@ -653,6 +653,12 @@ svg {
   max-width: 100%;
   height: auto;
 }
+/* An image in a table cell keeps its size, and so its aspect ratio: it
+   does not shrink with its column, the table scrolls instead (issue #266). */
+td img,
+th img {
+  max-width: none;
+}
 figure {
   text-align: center;
 }

@@ -1461,9 +1461,18 @@ document.addEventListener('load', function (evt) {
 // pages address their media, and wrapped in CommonMark's "<...>" form when
 // the path holds a character that would otherwise end it (see
 // insertLinkDest). The description, between the brackets, is left empty.
-function imageLink(path) {
+// An inline image, among text, is 1.5em high (issue #264).
+function imageLink(path, inline) {
   var dest = '/' + path;
-  return '![](' + (/[\s<>()]/.test(dest) ? '<' + dest + '>' : dest) + ')';
+  return '![](' + (/[\s<>()]/.test(dest) ? '<' + dest + '>' : dest) + ')' +
+    (inline ? '{height=1.5em}' : '');
+}
+
+// inlineAt tells whether a link written between before and after, the
+// text of its line on either side, stands among text: a list or quote
+// marker in front is no text.
+function inlineAt(before, after) {
+  return /\S/.test(before.replace(/^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+)?/, '') + after);
 }
 
 // insertImageLink writes the link to an image at the cursor -- over the
@@ -1479,8 +1488,10 @@ function insertImageLink(path) {
     CodeMirror.Vim.handleKey(cm, '<Esc>', 'mapping');
   }
   cm.operation(function () {
-    var from = cm.indexFromPos(cm.getCursor('from'));
-    cm.replaceSelection(imageLink(path));
+    var start = cm.getCursor('from'), end = cm.getCursor('to');
+    var inline = inlineAt(cm.getLine(start.line).slice(0, start.ch), cm.getLine(end.line).slice(end.ch));
+    var from = cm.indexFromPos(start);
+    cm.replaceSelection(imageLink(path, inline));
     cm.setCursor(cm.posFromIndex(from + 2));
   });
   cm.focus();
