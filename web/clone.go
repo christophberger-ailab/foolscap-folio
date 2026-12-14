@@ -211,6 +211,15 @@ func networkHint(out, origin string, viaProxy bool) string {
 		return ""
 	}
 	host := cmp.Or(strings.TrimSuffix(strings.TrimPrefix(origin, "https://"), "/"), "the repository's host")
+	if !gitrepo.Available() {
+		// The clone was folio's own (see gitrepo.Clone), which takes its
+		// proxy from the environment, as browsers on Linux and macOS do.
+		hint := "folio could not reach " + host + ", or lost the connection on the way. Where a browser gets through, the network most likely wants a proxy, or a VPN that is not on."
+		if viaProxy {
+			hint += " It went directly and also through the proxy " + systemProxy() + " this computer sends web traffic through."
+		}
+		return hint + " If the network has a proxy, set the environment variable HTTPS_PROXY to http://<proxy>:<port> and start folio again."
+	}
 	hint := "git could not reach " + host + ", or lost the connection on the way."
 	if viaProxy {
 		return hint + " It went directly and also through the proxy " + systemProxy() + " this computer sends web traffic through. If a browser gets through, check whether a VPN must be on, or ask the network's administrators which proxy git should use, and set it with `git config --global http.proxy http://<proxy>:<port>`."

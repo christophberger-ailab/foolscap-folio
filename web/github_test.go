@@ -16,6 +16,10 @@ import (
 	"testing"
 
 	"github.com/christophberger-ailab/foolscap-folio/internal/gitrepo"
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing/transport/client"
+	"github.com/go-git/go-git/v5/plumbing/transport/file"
+	gitserver "github.com/go-git/go-git/v5/plumbing/transport/server"
 )
 
 // fakeGitHub stands in for github.com and api.github.com: it hands out a
@@ -52,6 +56,19 @@ func fakeGitHub(t *testing.T) *atomic.Int32 {
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]string{"login": "octocat"})
+	})
+	mux.HandleFunc("GET /user/repos", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer gho_tok" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		repos := []map[string]string{}
+		if r.URL.Query().Get("page") == "1" {
+			repos = append(repos,
+				map[string]string{"full_name": "octocat/book", "clone_url": "https://github.com/octocat/book.git"},
+				map[string]string{"full_name": "acme/handbook", "clone_url": "https://github.com/acme/handbook.git"})
+		}
+		json.NewEncoder(w).Encode(repos)
 	})
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
@@ -147,6 +164,37 @@ func TestGitHubDeviceFlow(t *testing.T) {
 	}
 }
 
+// Once signed in, the clone form offers the user's repositories to pick
+// from in its URL field, so that loading one needs no URL typed in.
+func TestGitHubRepositoryList(t *testing.T) {
+	fakeGitHub(t)
+	srv := bareServer(t)
+	if body := get(t, srv, "/clone").Body.String(); strings.Contains(body, "<option") {
+		t.Errorf("repositories offered before sign-in:\n%s", body)
+	}
+	post(t, srv, "/github/login", nil)
+	post(t, srv, "/github/poll", nil)
+	signedIn := post(t, srv, "/github/poll", nil).Body.String()
+	form := get(t, srv, "/clone").Body.String()
+	for name, body := range map[string]string{"sign-in": signedIn, "form": form} {
+		for _, want := range []string{
+			`<datalist id="github-repos">`,
+			`<option value="https://github.com/octocat/book.git">octocat/book</option>`,
+			`<option value="https://github.com/acme/handbook.git">acme/handbook</option>`,
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q:\n%s", name, want, body)
+			}
+		}
+	}
+	if !strings.Contains(form, `list="github-repos"`) {
+		t.Errorf("URL field does not offer the list:\n%s", form)
+	}
+	if body := post(t, srv, "/github/logout", nil).Body.String(); strings.Contains(body, "<option") {
+		t.Errorf("repositories offered after sign-out:\n%s", body)
+	}
+}
+
 func TestGitHubPollWithoutLogin(t *testing.T) {
 	fakeGitHub(t)
 	srv := bareServer(t)
@@ -225,6 +273,47 @@ func TestCloneOpensTheFolio(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "Home") {
 		t.Errorf("project not rendered:\n%s", rec.Body)
+	}
+}
+
+// Without git installed, a repository is still cloned and opened, and
+// opened again rather than refused on the next try.
+func TestCloneWithoutGitOpensTheFolio(t *testing.T) {
+	remote := bareRemote(t, map[string]string{"folio.yml": testConfig, "index.qmd": "---\ntitle: Home\n---\n# Home\n"})
+	bare := filepath.Join(t.TempDir(), "book.git")
+	gitCmd(t, remote.src, "clone", "-q", "--bare", remote.src, bare)
+	cloneRepo = func(u, dest, branch, proxy string) (string, error) {
+		out, err := gitrepo.Clone(bare, dest, branch, proxy)
+		if err != nil {
+			return out, err
+		}
+		// The clone remembers the URL asked for, as a real one would.
+		r, err := gogit.PlainOpen(dest)
+		if err != nil {
+			return "", err
+		}
+		cfg, err := r.Config()
+		if err != nil {
+			return "", err
+		}
+		cfg.Remotes["origin"].URLs = []string{u}
+		return out, r.SetConfig(cfg)
+	}
+	// go-git reads a local repository with git's own programs unless told
+	// to read it itself; a real clone is over https and needs neither.
+	client.InstallProtocol("file", gitserver.DefaultServer)
+	t.Cleanup(func() { client.InstallProtocol("file", file.DefaultClient) })
+	t.Setenv("PATH", t.TempDir())
+	srv := bareServer(t)
+	dir := t.TempDir()
+	for range 2 {
+		rec := post(t, srv, "/clone", url.Values{"url": {"https://github.com/o/book.git"}, "dir": {dir}})
+		if rec.Header().Get("HX-Retarget") != "#main" {
+			t.Fatalf("not opened: %s", rec.Body)
+		}
+	}
+	if srv.gitRoot() != filepath.Join(dir, "book") {
+		t.Errorf("open project = %q", srv.gitRoot())
 	}
 }
 
@@ -334,6 +423,29 @@ func TestCloneNetworkFailure(t *testing.T) {
 
 // A clone that could not reach its host goes again through the proxy the
 // system uses, which git is not told about, and keeps it.
+// Without git installed, the clone is folio's own, and the way to a proxy
+// is the environment it starts in, not git's configuration.
+func TestCloneNetworkFailureWithoutGit(t *testing.T) {
+	prev, prevProxy := cloneRepo, systemProxy
+	cloneRepo = func(u, dest, branch, proxy string) (string, error) {
+		return `Get "https://dev.azure.com/o/_git/r/info/refs": dial tcp: lookup dev.azure.com: no such host`, errors.New("no such host")
+	}
+	systemProxy = func() string { return "" }
+	t.Cleanup(func() { cloneRepo, systemProxy = prev, prevProxy })
+	noGitProxy(t)
+	t.Setenv("PATH", t.TempDir())
+	srv := bareServer(t)
+	body := post(t, srv, "/clone", url.Values{"url": {"https://dev.azure.com/o/_git/r"}, "dir": {t.TempDir()}}).Body.String()
+	for _, want := range []string{"could not reach dev.azure.com", "HTTPS_PROXY", "no such host"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no %q in:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "git config") {
+		t.Errorf("git's configuration suggested without git:\n%s", body)
+	}
+}
+
 func TestCloneRetriesThroughTheSystemProxy(t *testing.T) {
 	stub := bareRemote(t, map[string]string{"folio.yml": testConfig})
 	reach := cloneRepo
