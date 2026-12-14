@@ -116,6 +116,9 @@ func Clone(url, dest, branch, proxy string) (string, error) {
 	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return "", err
 	}
+	if !Available() {
+		return cloneNoGit(url, dest, branch, proxy)
+	}
 	args := []string{"clone"}
 	if proxy != "" {
 		args = append(args, "--config", "http.proxy="+proxy)
@@ -145,6 +148,9 @@ func ProxyConfigured() bool {
 
 // OriginURL is the URL of the remote origin of the repository at dir.
 func OriginURL(dir string) (string, error) {
+	if !Available() {
+		return originNoGit(dir)
+	}
 	out, err := run(dir, "remote", "get-url", "origin")
 	return strings.TrimSpace(out), err
 }
@@ -201,6 +207,8 @@ func AuthFailed(out string) bool {
 		"could not read username", "could not read password", "terminal prompts disabled",
 		"authentication failed", "unable to update url base from redirection",
 		"returned error: 401", "returned error: 403",
+		// go-git's, for a clone made without git.
+		"authentication required", "authorization failed",
 	} {
 		if strings.Contains(out, s) {
 			return true
@@ -218,6 +226,8 @@ func NetworkFailed(out string) bool {
 		"could not resolve host", "failed to connect", "couldn't connect",
 		"connection was reset", "connection reset", "recv failure", "send failure",
 		"timed out", "connection refused", "proxy connect aborted",
+		// Go's, for a clone made without git.
+		"no such host", "i/o timeout",
 	} {
 		if strings.Contains(out, s) {
 			return true

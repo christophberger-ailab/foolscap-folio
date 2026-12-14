@@ -227,6 +227,10 @@ func TestNetworkFailed(t *testing.T) {
 		"fatal: unable to access 'https://x/r/': Connection timed out after 300000 milliseconds":                          true,
 		"fatal: unable to access 'https://x/r/': The requested URL returned error: 401":                                   false,
 		"fatal: repository 'https://x/r/' not found":                                                                      false,
+		// go-git's words, for a clone made without git.
+		`Get "https://x/r/info/refs?service=git-upload-pack": dial tcp: lookup x: no such host`:   true,
+		`Get "https://x/r/info/refs?service=git-upload-pack": dial tcp 10.0.0.1:443: i/o timeout`: true,
+		"authentication required: unauthorized":                                                   false,
 	} {
 		if got := NetworkFailed(out); got != want {
 			t.Errorf("NetworkFailed(%q) = %v, want %v", out, got, want)
@@ -245,6 +249,9 @@ func TestAuthFailed(t *testing.T) {
 		"fatal: unable to access 'https://x/r/': The requested URL returned error: 403":                                                                                                                                            true,
 		"fatal: repository 'https://x/r/' not found":                                                                                                                                                                               false,
 		"fatal: unable to access 'https://x/r/': Could not resolve host: x":                                                                                                                                                        false,
+		// go-git's words, for a clone made without git.
+		"authentication required: unauthorized": true,
+		"authorization failed":                  true,
 	} {
 		if got := AuthFailed(out); got != want {
 			t.Errorf("AuthFailed(%q) = %v, want %v", out, got, want)

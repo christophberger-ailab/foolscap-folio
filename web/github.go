@@ -71,6 +71,16 @@ type githubState struct {
 	// device code is what the token is asked for with, and stays here:
 	// the page only ever sees the code the user types.
 	device *deviceCode
+	// repos are the signed-in user's repositories, asked for once per
+	// sign-in; nil until then.
+	repos []githubRepo
+}
+
+// githubRepo is one of the user's repositories, as the clone form offers
+// it: by its name, for its https URL.
+type githubRepo struct {
+	Name string `json:"full_name"`
+	URL  string `json:"clone_url"`
 }
 
 type deviceCode struct {
@@ -94,19 +104,59 @@ type githubView struct {
 	UserCode  string
 	VerifyURL string
 	Interval  int
-	Error     string
+	// Repos are the signed-in user's repositories, which the form's URL
+	// field offers to pick from.
+	Repos []githubRepo
+	Error string
 }
 
-// githubView reports the sign-in as it stands.
+// githubView reports the sign-in as it stands. Signed in, it brings the
+// user's repositories, asking GitHub for them the first time; a list that
+// cannot be had is not offered, since the URL can still be typed.
 func (s *server) githubView() githubView {
 	g := &s.github
 	g.mu.Lock()
-	defer g.mu.Unlock()
 	v := githubView{Offered: clientID() != "", Login: g.login}
 	if d := g.device; d != nil && v.Login == "" {
 		v.UserCode, v.VerifyURL, v.Interval = d.UserCode, d.VerificationURI, d.Interval
 	}
+	token, repos := g.token, g.repos
+	g.mu.Unlock()
+	if token == "" || repos != nil {
+		v.Repos = repos
+		return v
+	}
+	repos, err := githubRepos(token)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "folio web: listing your GitHub repositories: %v\n", err)
+		return v
+	}
+	g.mu.Lock()
+	if g.token == token {
+		g.repos = repos
+	}
+	g.mu.Unlock()
+	v.Repos = repos
 	return v
+}
+
+// githubRepos lists the repositories the token's user may clone: their
+// own, those they collaborate on, and their organizations', the most
+// recently changed first, up to maxRepos.
+func githubRepos(token string) ([]githubRepo, error) {
+	const perPage, maxRepos = 100, 1000
+	repos := []githubRepo{}
+	for page := 1; len(repos) < maxRepos; page++ {
+		var batch []githubRepo
+		if err := githubGet(token, fmt.Sprintf("/user/repos?sort=updated&per_page=%d&page=%d", perPage, page), &batch); err != nil {
+			return nil, err
+		}
+		repos = append(repos, batch...)
+		if len(batch) < perPage {
+			break
+		}
+	}
+	return repos, nil
 }
 
 func (s *server) renderGitHub(w http.ResponseWriter, errMsg string) {
@@ -153,7 +203,7 @@ func (s *server) loadGitHubToken() {
 // disk. The caller must hold s.github.mu.
 func (s *server) setGitHubToken(token, login string) error {
 	g := &s.github
-	g.token, g.login, g.device = token, login, nil
+	g.token, g.login, g.device, g.repos = token, login, nil, nil
 	gitrepo.SetGitHubToken(token)
 	p := s.githubTokenPath()
 	if p == "" {
@@ -317,19 +367,23 @@ func githubPost(path string, form url.Values, into any) error {
 
 // githubLogin is the account a token belongs to.
 func githubLogin(token string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, githubAPI+"/user", nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/vnd.github+json")
 	var u struct {
 		Login string `json:"login"`
 	}
-	if err := githubDo(req, &u); err != nil {
-		return "", err
+	err := githubGet(token, "/user", &u)
+	return u.Login, err
+}
+
+// githubGet asks GitHub's API for path with the token and decodes the
+// JSON answer.
+func githubGet(token, path string, into any) error {
+	req, err := http.NewRequest(http.MethodGet, githubAPI+path, nil)
+	if err != nil {
+		return err
 	}
-	return u.Login, nil
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	return githubDo(req, into)
 }
 
 func githubDo(req *http.Request, into any) error {
@@ -353,7 +407,7 @@ func githubDo(req *http.Request, into any) error {
 		}
 		return fmt.Errorf("GitHub answered %s", resp.Status)
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(into); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(into); err != nil {
 		return fmt.Errorf("reading GitHub's answer: %w", err)
 	}
 	return nil

@@ -159,7 +159,7 @@
 {{define "clone"}}<form class="browse clone-form" hx-post="/clone" hx-target="#open-dialog-body" hx-swap="innerHTML">
   <h3>Open from a repository</h3>
   <label>Repository URL
-    <input type="text" name="url" value="{{.URL}}" placeholder="https://github.com/owner/book.git" autocomplete="off" spellcheck="false" required autofocus>
+    <input type="text" name="url" value="{{.URL}}" placeholder="https://github.com/owner/book.git" list="github-repos" autocomplete="off" spellcheck="false" required autofocus>
   </label>
   <label>Access token <span class="hint">(optional)</span>
     <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="for a private repository on Azure DevOps, GitLab, …">
@@ -194,6 +194,10 @@
 {{define "github-status"}}{{if .Login -}}
 <span>Signed in to GitHub as <strong>{{.Login}}</strong>.</span>
 <button type="button" hx-post="/github/logout" hx-target="#github-status" hx-swap="innerHTML">Sign out</button>
+{{- with .Repos}}
+<span class="hint">The URL field offers your repositories to pick from.</span>
+<datalist id="github-repos">{{range .}}<option value="{{.URL}}">{{.Name}}</option>{{end}}</datalist>
+{{- end}}
 {{- else if .UserCode -}}
 <span>Open <a href="{{.VerifyURL}}" target="_blank" rel="noopener noreferrer">{{.VerifyURL}}</a> and enter the code <code class="github-code">{{.UserCode}}</code></span>
 <span class="github-wait" hx-post="/github/poll" hx-trigger="load delay:{{.Interval}}s" hx-target="#github-status" hx-swap="innerHTML">Waiting for GitHub…</span>

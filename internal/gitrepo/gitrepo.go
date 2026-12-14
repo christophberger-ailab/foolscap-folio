@@ -81,6 +81,9 @@ func IsRepo(dir string) bool {
 // of a status are relative to, which is not the directory folio was pointed
 // at whenever the project sits somewhere inside a larger repository.
 func Root(dir string) (string, error) {
+	if !Available() {
+		return rootNoGit(dir)
+	}
 	out, err := run(dir, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return "", err
