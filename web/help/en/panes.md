@@ -57,7 +57,7 @@ The images pane lists the images in the project's images folder (`assets/images`
 - The sort menu: by name or by the date modified, each ascending (↑) or descending (↓).
 - The search box: type part of a file name, and the list keeps only the images whose name contains it, ignoring case. Clear the box to see them all again.
 
-Click the `+` at an image's top right corner to insert a link to it at the cursor in the editor, such as `![](/assets/images/diagram.png)`. The cursor lands between the brackets, so you can type the image's description right away. `Ctrl-Z` takes the link back.
+Click the `+` at an image's top right corner to insert a link to it at the cursor in the editor, such as `![](/assets/images/diagram.png)`. The cursor lands between the brackets, so you can type the image's description right away. If text stands beside the cursor on its line, the image is inline and the link gets `{height=1.5em}`, so the image is as high as the text around it; change or remove the height as you like. `Ctrl-Z` takes the link back.
 
 The list follows the folder: an image you add, change, or delete shows up there. Files and folders whose names start with `.` or `_` are left out. If you used folio before this pane existed, open it from the `Panes ▾` menu.
 

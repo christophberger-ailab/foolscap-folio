@@ -571,3 +571,15 @@ func TestClashIsNoWarning(t *testing.T) {
 		t.Errorf("the site warns about the clash: %q", logs)
 	}
 }
+
+// SITE 2-1-4: an image in a table cell keeps its size, and so its aspect
+// ratio, however narrow the window: it does not shrink with its column, the
+// table scrolls sideways instead (issue #266).
+func TestTableImagesKeepTheirSize(t *testing.T) {
+	root, out := project(t)
+	if err := Build(opts(root, out)); err != nil {
+		t.Fatal(err)
+	}
+	css := strings.Join(strings.Fields(read(t, out, "_site/style.css")), " ")
+	has(t, "css", css, "td img, th img { max-width: none; }")
+}

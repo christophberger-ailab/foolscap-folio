@@ -2623,6 +2623,12 @@ mark.folio-todo-hidden {
   height: auto;
 }
 
+/* An image in a table cell keeps its size, as on the website (issue #266). */
+.markdown-preview td img,
+.markdown-preview th img {
+  max-width: none;
+}
+
 /* An image alone in a paragraph is a figure carrying its alt text as the
    caption below it (captionFigures in preview.js). The browser's own
    figure margin is a wide indent, which would set such an image apart

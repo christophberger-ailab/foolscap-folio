@@ -195,6 +195,21 @@ console.log(imageLink("assets/images/a photo (1).png"));`
 	}
 }
 
+// UI.14-10-3-1: a link inserted among text on its line is an inline image,
+// 1.5em high; one alone on its line, behind a list or quote marker at
+// most, is left at its own size (issue #264).
+func TestInlineImageLink(t *testing.T) {
+	script := jsFunc(t, "assets/static/editor.js", "imageLink") +
+		jsFunc(t, "assets/static/editor.js", "inlineAt") + `
+for (const [before, after] of [["", ""], ["  ", " "], ["- ", ""], ["> 1. ", ""], ["Click ", ""], ["", " to save"], ["| ", " |"]]) {
+  console.log(imageLink("a.png", inlineAt(before, after)));
+}`
+	want := "![](/a.png)\n![](/a.png)\n![](/a.png)\n![](/a.png)\n" + strings.Repeat("![](/a.png){height=1.5em}\n", 3)
+	if got := runNode(t, script); got != want {
+		t.Errorf("inline imageLink:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 // The event /watch raises when an image changes on disk is the one the
 // page listens for, so the preview and the Images pane follow the change.
 func TestMediaChangedEventIsHeard(t *testing.T) {
@@ -215,5 +230,17 @@ func TestImagesListsTheConfiguredFolder(t *testing.T) {
 	writePNG(t, root, "pics/b.png")
 	if got := imageList(t, srv); len(got) != 1 || got[0].Path != "pics/b.png" || got[0].Name != "b.png" {
 		t.Errorf("images = %+v, want pics/b.png", got)
+	}
+}
+
+// UI.3-5-13: an image in a table cell of the preview keeps its size, as on
+// the website (issue #266).
+func TestPreviewTableImagesKeepTheirSize(t *testing.T) {
+	css, err := assets.ReadFile("assets/static/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := ".markdown-preview td img, .markdown-preview th img { max-width: none; }"; !cssContains(string(css), want) {
+		t.Errorf("app.css does not carry %q", want)
 	}
 }
