@@ -181,3 +181,18 @@ func TestSSHAsks(t *testing.T) {
 		}
 	}
 }
+
+// PROCESS 1-1: what lacks a render is known before publishing, with the
+// formats a render must produce for it.
+func TestUnrendered(t *testing.T) {
+	cfg := project(t, "publish:\n  site: {type: folder, path: ../s, formats: [web]}\n  docs: {type: folder, path: ../d, formats: [docx]}\n  more: {type: folder, path: ../m, formats: [docx, pdf]}\n  all: {type: folder, path: ../a}\n")
+	dests, formats := Unrendered(cfg, []string{"site", "docs", "nope", "more", "all"})
+	if strings.Join(dests, ",") != "docs" || strings.Join(formats, ",") != "docx" {
+		t.Errorf("got %q for %q", dests, formats)
+	}
+	os.RemoveAll(filepath.Join(cfg.Root, "_output"))
+	dests, formats = Unrendered(cfg, []string{"all", "site"})
+	if strings.Join(dests, ",") != "all,site" || strings.Join(formats, ",") != "web,pdf,docx" {
+		t.Errorf("got %q for %q", dests, formats)
+	}
+}

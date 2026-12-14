@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,5 +111,45 @@ func TestPublishAsks(t *testing.T) {
 	post(t, srv, "/publish/answer", url.Values{"answer": {"secret"}})
 	if body = waitForPublish(t, srv); !strings.Contains(body, "MySite done") || strings.Contains(body, "secret") {
 		t.Errorf("status after the answer:\n%s", body)
+	}
+}
+
+// spec-publish.yaml WEB 4: with nothing rendered for a ticked destination,
+// Publish does not publish but offers the render choices, the formats the
+// destination takes ticked.
+func TestPublishOffersRender(t *testing.T) {
+	srv, root := publishServer(t, "publish:\n  Share: {type: folder, path: share, formats: [docx]}\n  Pdfs: {type: folder, path: pdfs, formats: [pdf]}\n")
+	body := post(t, srv, "/publish", url.Values{"dest": {"Share", "Pdfs"}}).Body.String()
+	for _, want := range []string{"Nothing is rendered yet for Share", `hx-post="/publish/render"`, `name="book" value="chapter2" checked`, `name="format" value="docx" checked`, `type="hidden" name="dest" value="Share"`, `type="hidden" name="dest" value="Pdfs"`, "Render and publish"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("offer does not carry %s:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, `name="format" value="pdf" checked`) {
+		t.Error("a format the unrendered destinations do not take is ticked")
+	}
+	if _, err := os.Stat(filepath.Join(root, "pdfs")); err == nil {
+		t.Error("published before the render")
+	}
+}
+
+// spec-publish.yaml WEB 4: Render and publish renders the choice, then
+// publishes to every ticked destination.
+func TestPublishRendersFirst(t *testing.T) {
+	srv, root := publishServer(t, "publish:\n  Share: {type: folder, path: share, formats: [docx]}\n")
+	if body := post(t, srv, "/publish/render", url.Values{"dest": {"Share"}}).Body.String(); !strings.Contains(body, "select at least one topic") {
+		t.Errorf("render and publish with nothing chosen:\n%s", body)
+	}
+	form := url.Values{"dest": {"Share"}, "book": {"chapter2"}, "profile.chapter2": {"std"}, "format": {"docx"}}
+	post(t, srv, "/publish/render", form)
+	body := waitForPublish(t, srv)
+	if !strings.Contains(body, "Share done") || !strings.Contains(body, "Published") {
+		t.Errorf("status:\n%s", body)
+	}
+	if _, err := os.Stat(filepath.Join(root, "share/docx")); err != nil {
+		t.Error(err)
+	}
+	if p := srv.prefsFor(root); !slices.Equal(p.Formats, []string{"docx"}) {
+		t.Errorf("the Render pane does not keep the choice: %+v", p)
 	}
 }

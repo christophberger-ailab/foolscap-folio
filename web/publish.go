@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
+	"github.com/christophberger-ailab/foolscap-folio/internal/build"
 	"github.com/christophberger-ailab/foolscap-folio/internal/config"
 	"github.com/christophberger-ailab/foolscap-folio/publish"
 )
@@ -81,42 +84,116 @@ func (s *server) publishListHandler(w http.ResponseWriter, r *http.Request) {
 	s.render(w, "publish-list", v)
 }
 
-// publishHandler starts publishing to the ticked destinations.
+// publishHandler starts publishing to the ticked destinations, or, when
+// nothing is rendered yet for some of them, offers to render first
+// (spec-publish.yaml WEB 4).
 func (s *server) publishHandler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
-	root := s.root
-	s.mu.Unlock()
+	defer s.mu.Unlock()
 	r.ParseForm()
 	names := r.Form["dest"]
-	fail := func(msg string) {
-		s.render(w, "publish-log", publishView{jobState: jobState{Lines: []string{msg}, Failed: true}})
-	}
-	if root == "" {
-		fail("no project open")
+	cfg, ok := s.publishConfig(w, names)
+	if !ok {
 		return
 	}
-	if len(names) == 0 {
-		fail("select at least one destination")
+	if dests, formats := publish.Unrendered(cfg, names); len(dests) > 0 {
+		v := s.renderView()
+		for i := range v.Formats {
+			v.Formats[i].Selected = slices.Contains(formats, v.Formats[i].Name)
+		}
+		if !slices.ContainsFunc(v.Books, func(b bookView) bool { return b.Selected }) {
+			for i := range v.Books {
+				v.Books[i].Selected = true
+			}
+		}
+		s.render(w, "publish-render", publishOffer{Unrendered: strings.Join(dests, ", "), Dests: names, Choices: v})
 		return
 	}
-	cfg, err := config.Load(root)
+	s.publishing.start(func(logf func(string, ...any)) error { return s.publishTo(cfg, names, logf) })
+	s.render(w, "publish-log", s.publishing.view())
+}
+
+// publishOffer is what the Publish pane asks when nothing is rendered yet
+// for some of the ticked destinations: what to render before publishing.
+type publishOffer struct {
+	Unrendered string
+	Dests      []string
+	Choices    renderView
+}
+
+// publishRenderHandler renders what the offer's choices name, as the
+// Render pane would and keeping them as its choice, then publishes.
+func (s *server) publishRenderHandler(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r.ParseForm()
+	names := r.Form["dest"]
+	cfg, ok := s.publishConfig(w, names)
+	if !ok {
+		return
+	}
+	prefs := formValues(s.prefsFor(s.root), r.Form, s.root)
+	s.cfg.Projects[s.root] = prefs
+	s.saveConfig()
+	sels, err := s.selections(prefs)
+	switch {
+	case len(prefs.Topics) == 0:
+		err = errors.New("select at least one topic to render")
+	case len(prefs.Formats) == 0:
+		err = errors.New("select at least one output format")
+	case s.job.state().Running:
+		err = errors.New("a render from the Render pane is running; publish when it is done")
+	}
 	if err != nil {
-		fail(err.Error())
+		s.publishFail(w, err.Error())
 		return
 	}
 	s.publishing.start(func(logf func(string, ...any)) error {
-		var out bytes.Buffer
-		err := publish.Run(context.Background(), cfg, names, publish.Options{Log: lineLog{&out, logf}, Ask: s.publishing.ask})
-		s.publishing.reply("", false) // a question ssh no longer waits on
-		if out.Len() > 0 {
-			logf("%s", out.String())
-		}
-		if err != nil {
+		if err := build.Run(build.Options{Selections: sels}, logf); err != nil {
 			logf("%s", err)
+			return err
 		}
-		return err
+		return s.publishTo(cfg, names, logf)
 	})
 	s.render(w, "publish-log", s.publishing.view())
+}
+
+// publishConfig reads folio.yml for a publish to the destinations named,
+// or answers with why it cannot run. The caller must hold s.mu.
+func (s *server) publishConfig(w http.ResponseWriter, names []string) (*config.Config, bool) {
+	if s.root == "" {
+		s.publishFail(w, "no project open")
+		return nil, false
+	}
+	if len(names) == 0 {
+		s.publishFail(w, "select at least one destination")
+		return nil, false
+	}
+	cfg, err := config.Load(s.root)
+	if err != nil {
+		s.publishFail(w, err.Error())
+		return nil, false
+	}
+	return cfg, true
+}
+
+func (s *server) publishFail(w http.ResponseWriter, msg string) {
+	s.render(w, "publish-log", publishView{jobState: jobState{Lines: []string{msg}, Failed: true}})
+}
+
+// publishTo publishes to the destinations named, logging as it goes; it
+// runs as the publishing job.
+func (s *server) publishTo(cfg *config.Config, names []string, logf func(string, ...any)) error {
+	var out bytes.Buffer
+	err := publish.Run(context.Background(), cfg, names, publish.Options{Log: lineLog{&out, logf}, Ask: s.publishing.ask})
+	s.publishing.reply("", false) // a question ssh no longer waits on
+	if out.Len() > 0 {
+		logf("%s", out.String())
+	}
+	if err != nil {
+		logf("%s", err)
+	}
+	return err
 }
 
 func (s *server) publishStatusHandler(w http.ResponseWriter, r *http.Request) {
