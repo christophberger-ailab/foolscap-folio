@@ -73,3 +73,15 @@ func TestPDFImageStyleSize(t *testing.T) {
 		t.Fatalf("runs %+v", got)
 	}
 }
+
+// Issue #258: character references and backslash escapes are resolved,
+// so &nbsp; becomes a non-breaking space instead of literal text.
+func TestMarkdownResolvesReferences(t *testing.T) {
+	bb, err := FromMarkdown(markdown.Parse([]byte(`a&nbsp;b &amp; c &#169; \*x\*` + "\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := text(bb[0].Runs), "a b & c © *x*"; got != want {
+		t.Errorf("text %q, want %q", got, want)
+	}
+}

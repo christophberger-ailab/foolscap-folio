@@ -510,6 +510,16 @@ func fontRole(r Run) string {
 func (w *pdfWriter) measure(r Run, size float64) (float64, error) {
 	width := 0.0
 	for _, s := range w.fonts.segments(r.Text, fontRole(r)) {
+		if s.font.layers != nil {
+			for _, c := range s.text {
+				a, err := s.font.advance(c)
+				if err != nil {
+					return 0, err
+				}
+				width += a * size
+			}
+			continue
+		}
 		if err := w.p.SetFont(s.font.name, "", size); err != nil {
 			return 0, err
 		}
@@ -529,9 +539,27 @@ func (w *pdfWriter) ascent(r Run, size float64) float64 {
 
 // draw writes r.Text with its baseline at x, baseline like measure lays it
 // out. Faces differ in ascent, so each segment is placed by its own. The
-// caller sets the text color.
+// caller sets the text color; emoji are pictures in their own colors.
 func (w *pdfWriter) draw(r Run, size, x, baseline float64) error {
 	for _, s := range w.fonts.segments(r.Text, fontRole(r)) {
+		if s.font.layers != nil {
+			for _, c := range s.text {
+				a, err := s.font.advance(c)
+				if err != nil {
+					return err
+				}
+				key, err := w.emoji(c)
+				if err != nil {
+					return err
+				}
+				f := s.font
+				if err = w.drawImage(key, x, baseline-f.ascent*size, a*size, (f.ascent+f.descent)*size); err != nil {
+					return err
+				}
+				x += a * size
+			}
+			continue
+		}
 		if err := w.p.SetFont(s.font.name, "", size); err != nil {
 			return err
 		}
@@ -746,7 +774,7 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 		}
 		// Spaces and explicit breaks are kept; leading spaces are dropped.
 		for _, c := range r.Text {
-			if !unicode.IsSpace(c) {
+			if !breaks(c) {
 				text.WriteRune(c)
 				continue
 			}
@@ -1141,7 +1169,7 @@ func (w *pdfWriter) wrap(text string, r Run, size, width float64) ([]string, err
 	if err != nil {
 		return nil, err
 	}
-	for _, word := range strings.Fields(text) {
+	for _, word := range strings.FieldsFunc(text, breaks) {
 		ww, err := measure(word)
 		if err != nil {
 			return nil, err
@@ -1175,6 +1203,12 @@ func (w *pdfWriter) wrap(text string, r Run, size, width float64) ([]string, err
 		push()
 	}
 	return lines, nil
+}
+
+// breaks reports whether a line may break at c: at white space, but not
+// at a non-breaking space.
+func breaks(c rune) bool {
+	return unicode.IsSpace(c) && c != '\u00a0' && c != '\u2007' && c != '\u202f'
 }
 
 // enforceMinimums raises every column to its minimum and takes the

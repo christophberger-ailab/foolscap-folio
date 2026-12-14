@@ -2,6 +2,8 @@ package docrender
 
 import (
 	"context"
+	imgpng "image/png"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -74,8 +76,12 @@ func TestDraftBookmarkInTheCorner(t *testing.T) {
 	if err != nil {
 		t.Skip("pdftotext not installed")
 	}
-	words := func(src string) string {
-		path := filepath.Join(t.TempDir(), "out.pdf")
+	pdftocairo, err := exec.LookPath("pdftocairo")
+	if err != nil {
+		t.Skip("pdftocairo not installed")
+	}
+	render := func(src string) (path, words string) {
+		path = filepath.Join(t.TempDir(), "out.pdf")
 		if err := PDFMarkdown(context.Background(), path, draftDoc(src), Options{}); err != nil {
 			t.Fatal(err)
 		}
@@ -83,28 +89,47 @@ func TestDraftBookmarkInTheCorner(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(out)
+		return path, string(out)
 	}
 	filler := strings.Repeat("word ", 900)
-	out := words("# Before\n\n" + filler + "\n\n# Marked\n\n::: {.folio-bookmark}\n🔖\n:::\n\nText\n")
-	// pdftotext reads the emoji back as some other character, so the
-	// bookmark is the one word set in the top margin.
-	top := regexp.MustCompile(`xMin="[\d.]+" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">[^<]*<`)
+	path, out := render("# Before\n\n" + filler + "\n\n# Marked\n\n::: {.folio-bookmark}\n🔖\n:::\n\nText\n")
+	// The emoji is a picture, so the bookmark is what is drawn in the top
+	// margin of the page at 1 pixel per point.
 	for i, page := range strings.Split(out, "<page ")[1:] {
-		var marks []string
-		for _, m := range top.FindAllStringSubmatch(page, -1) {
-			if yMax, _ := strconv.ParseFloat(m[3], 64); yMax < margin {
-				marks = append(marks, m[0])
-				if xMax, _ := strconv.ParseFloat(m[2], 64); xMax < pageW-margin-2 || xMax > pageW-margin+2 {
-					t.Errorf("🔖 ends at x %.1f, want %.1f", xMax, pageW-margin)
+		png := filepath.Join(t.TempDir(), "page")
+		n := strconv.Itoa(i + 1)
+		if err := exec.Command(pdftocairo, "-png", "-r", "72", "-singlefile", "-f", n, "-l", n, path, png).Run(); err != nil {
+			t.Fatal(err)
+		}
+		f, err := os.Open(png + ".png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		img, err := imgpng.Decode(f)
+		f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		xMin, xMax := -1, -1
+		for y := 0; y < int(margin); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				if r, g, b, _ := img.At(x, y).RGBA(); r&g&b < 0xf000 {
+					if xMin < 0 || x < xMin {
+						xMin = x
+					}
+					xMax = max(xMax, x+1)
 				}
 			}
 		}
-		if want := strings.Contains(page, ">Marked<"); (len(marks) == 1) != want {
-			t.Errorf("page %d: marks in the top margin %v, want one: %v", i+1, marks, want)
+		marked := strings.Contains(page, ">Marked<")
+		if (xMax >= 0) != marked {
+			t.Errorf("page %d: drawn in the top margin: %v, want %v", i+1, xMax >= 0, marked)
+		}
+		if marked && (float64(xMax) < pageW-margin-3 || float64(xMax) > pageW-margin+1 || float64(xMin) < pageW-margin-bookmarkSize-1) {
+			t.Errorf("🔖 spans x %d to %d, want it to end at %.1f", xMin, xMax, pageW-margin)
 		}
 	}
-	plain := words("# Before\n\n" + filler + "\n\n# Marked\n\nText\n")
+	_, plain := render("# Before\n\n" + filler + "\n\n# Marked\n\nText\n")
 	at := regexp.MustCompile(`yMin="([\d.]+)"[^>]*>Text<`)
 	if a, b := at.FindStringSubmatch(out), at.FindStringSubmatch(plain); a == nil || b == nil || a[1] != b[1] {
 		t.Errorf("the bookmark moved the text: %v, %v", a, b)
