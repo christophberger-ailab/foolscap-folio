@@ -2,9 +2,11 @@
 
 Der Tab `Git` neben dem Editor zeigt den Git-Bereich mit den Änderungen seit dem letzten Commit (siehe [die Bereiche](panes.md)). Es führt das echte `git` aus, daher gelten deine Hooks, Credential Helper, Signierung und Konfiguration wie im Terminal. Eingabeaufforderungen sind nicht möglich; was ein Terminal braucht, schlägt mit einer Meldung fehl.
 
+Ohne installiertes git funktioniert der Bereich trotzdem: folio erledigt dann dasselbe selbst. Hooks, Signierung und Credential Helper gelten dann nicht, und Sync mergt nicht: Haben beide Seiten neue Commits, meldet es das und überlässt den Branch git.
+
 ## Kein Git-Projekt
 
-Liegt das Projekt nicht in einem Git-Arbeitsverzeichnis oder ist git nicht installiert, sagt der Bereich das, statt Operationen anzubieten.
+Liegt das Projekt nicht in einem Git-Arbeitsverzeichnis, sagt der Bereich das, statt Operationen anzubieten.
 
 ## Was du siehst
 

@@ -5,9 +5,9 @@
 // It shells out rather than linking a Git implementation in: the projects
 // folio manages are ordinary clones the user also works with from a terminal,
 // with their own hooks, credential helpers, signing keys, and config, and
-// only the real git honours all of those. The cost is that git has to be
-// installed, which Available reports so the UI can say so instead of
-// failing.
+// only the real git honours all of those. Where git is not installed,
+// which Available reports, every operation falls back on go-git instead
+// (see nogit.go), which does the same without those.
 package gitrepo
 
 import (
@@ -73,6 +73,9 @@ type Status struct {
 
 // IsRepo reports whether dir is inside a Git working tree.
 func IsRepo(dir string) bool {
+	if !Available() {
+		return isRepoNoGit(dir)
+	}
 	out, err := run(dir, "rev-parse", "--is-inside-work-tree")
 	return err == nil && strings.TrimSpace(out) == "true"
 }
@@ -96,6 +99,9 @@ func Root(dir string) (string, error) {
 // git keeps the index and HEAD, whose changes say that the status may
 // have changed without a file of the working tree being touched.
 func Dir(dir string) (string, error) {
+	if !Available() {
+		return dirNoGit(dir)
+	}
 	out, err := run(dir, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return "", err
@@ -127,6 +133,9 @@ func top(dir string) string {
 // stable across versions and the only one in which a path containing a
 // space, a quote, or a newline still arrives in one piece.
 func GetStatus(dir string) (Status, error) {
+	if !Available() {
+		return statusNoGit(dir)
+	}
 	out, err := run(top(dir), "status", "--porcelain", "-z", "--branch", "--untracked-files=all")
 	if err != nil {
 		return Status{}, err
@@ -143,18 +152,18 @@ func Changed(dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	// --no-optional-locks keeps status from refreshing the index, which
-	// would otherwise change on every call and read as a change of its own
-	// to whoever watches it.
-	out, err := run(root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
+	st, err := changes(root)
 	if err != nil {
 		return nil, err
 	}
-	st := parseStatus(out)
 	// Git reports the top with every symlink resolved, so dir has to be
-	// seen the same way for the paths to be found inside it.
+	// seen the same way for the paths to be found inside it; go-git does
+	// not, so the top is resolved too.
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = real
+	}
+	if real, err := filepath.EvalSymlinks(root); err == nil {
+		root = real
 	}
 	var changed []string
 	for _, f := range slices.Concat(st.Staged, st.Unstaged) {
@@ -166,6 +175,18 @@ func Changed(dir string) ([]string, error) {
 	}
 	slices.Sort(changed)
 	return slices.Compact(changed), nil
+}
+
+// changes is the status Changed reads, without the branch.
+func changes(root string) (Status, error) {
+	if !Available() {
+		return statusNoGit(root)
+	}
+	// --no-optional-locks keeps status from refreshing the index, which
+	// would otherwise change on every call and read as a change of its own
+	// to whoever watches it.
+	out, err := run(root, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
+	return parseStatus(out), err
 }
 
 // parseStatus reads the NUL-separated records of `git status --porcelain
@@ -278,6 +299,9 @@ func describe(x, y byte) string {
 // Stage adds a path to the index, so the next commit carries it. An empty
 // path stages every change in the repository.
 func Stage(dir, path string) (string, error) {
+	if !Available() {
+		return stageNoGit(dir, path)
+	}
 	dir = top(dir)
 	if path == "" {
 		return run(dir, "add", "--all", "--", ".")
@@ -292,6 +316,9 @@ func Stage(dir, path string) (string, error) {
 // repository whose first commit is still to come is unstaged with `rm
 // --cached` instead: there is no HEAD to name.
 func Unstage(dir, path string) (string, error) {
+	if !Available() {
+		return unstageNoGit(dir, path)
+	}
 	dir = top(dir)
 	args := []string{"restore", "--staged", "--"}
 	if !hasHead(dir) {
@@ -316,13 +343,20 @@ func Commit(dir, message string) (string, error) {
 	}
 	// A browser sends a textarea's line breaks as CRLF; git keeps them
 	// under commit.cleanup=verbatim, so they are made LF here.
-	return run(top(dir), "commit", "-m", strings.ReplaceAll(message, "\r\n", "\n"))
+	message = strings.ReplaceAll(message, "\r\n", "\n")
+	if !Available() {
+		return commitNoGit(dir, message)
+	}
+	return run(top(dir), "commit", "-m", message)
 }
 
 // Push sends the current branch to its remote. A branch that tracks
 // nothing yet is pushed with its upstream set, which is what the same
 // branch's next push then follows.
 func Push(dir string) (string, error) {
+	if !Available() {
+		return pushNoGit(dir)
+	}
 	dir = top(dir)
 	st, err := GetStatus(dir)
 	if err == nil && st.Upstream == "" && st.Branch != "" {
@@ -365,6 +399,9 @@ type SyncResult struct {
 // that does not touch them, and refuses one that would, which Sync then
 // reports with git's own list of the files.
 func Sync(dir string) (SyncResult, error) {
+	if !Available() {
+		return syncNoGit(dir)
+	}
 	dir = top(dir)
 	var res SyncResult
 	st, err := GetStatus(dir)
@@ -447,6 +484,9 @@ func merge(dir, upstream string) (string, error) {
 func Diff(dir, path string, staged bool) (string, error) {
 	if strings.TrimSpace(path) == "" {
 		return "", errors.New("no file named")
+	}
+	if !Available() {
+		return diffNoGit(dir, path, staged)
 	}
 	dir = top(dir)
 	args := []string{"diff", "--no-ext-diff", "--no-color", "--find-renames"}

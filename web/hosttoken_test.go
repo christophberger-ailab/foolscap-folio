@@ -121,7 +121,8 @@ func TestCloneRefusesATokenItCannotSendSafely(t *testing.T) {
 			t.Errorf("%s: token not refused:\n%s", name, body)
 		}
 	}
-	srv.github.token, srv.github.login = "gho", "octocat"
+	gh := srv.signIns["github"]
+	gh.token, gh.login, gh.repos = "gho", "octocat", []repo{}
 	body := post(t, srv, "/clone", url.Values{"url": {"https://github.com/o/book"}, "dir": {t.TempDir()}, "token": {"tok"}}).Body.String()
 	if !strings.Contains(body, "signed in to GitHub") {
 		t.Errorf("GitHub token not refused:\n%s", body)

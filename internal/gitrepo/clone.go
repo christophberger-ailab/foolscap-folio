@@ -158,9 +158,9 @@ func OriginURL(dir string) (string, error) {
 // GitHubOrigin is where the GitHub sign-in's token goes.
 const GitHubOrigin = "https://github.com/"
 
-// tokens are the access tokens git authenticates with, by the https
-// origin each is sent to: the GitHub sign-in's, and those the user gave
-// for other hosts, such as Azure DevOps, which git could not ask for
+// tokens are the Authorization headers git authenticates with, by the
+// https origin each is sent to: the sign-ins' tokens, and those the user
+// gave for other hosts, such as Azure DevOps, which git could not ask for
 // itself with no terminal to prompt on.
 var tokens struct {
 	sync.Mutex
@@ -168,9 +168,22 @@ var tokens struct {
 }
 
 // SetToken sets the token every git command run from here on sends to
-// origin, as Origin names it; "" sends none, and git falls back on the
-// user's own credential helpers.
-func SetToken(origin, t string) {
+// origin, as Origin names it, as the password of any user, which GitHub,
+// Azure DevOps and GitLab all take a token as; "" sends none, and git
+// falls back on the user's own credential helpers.
+func SetToken(origin, t string) { SetUserToken(origin, "x-access-token", t) }
+
+// SetUserToken is SetToken for a host that wants the token as the password
+// of a particular user, as GitLab wants its OAuth tokens for oauth2.
+func SetUserToken(origin, user, t string) {
+	setAuth(origin, t, "Basic "+base64.StdEncoding.EncodeToString([]byte(user+":"+t)))
+}
+
+// SetBearerToken is SetToken for a bearer token, such as the access token
+// of a Microsoft sign-in, which Azure DevOps takes as it is.
+func SetBearerToken(origin, t string) { setAuth(origin, t, "Bearer "+t) }
+
+func setAuth(origin, t, header string) {
 	tokens.Lock()
 	defer tokens.Unlock()
 	if t == "" {
@@ -180,7 +193,7 @@ func SetToken(origin, t string) {
 	if tokens.m == nil {
 		tokens.m = map[string]string{}
 	}
-	tokens.m[origin] = t
+	tokens.m[origin] = header
 }
 
 // SetGitHubToken sets the token git sends to github.com.
@@ -247,9 +260,9 @@ func NetworkFailed(out string) bool {
 func authEnv(environ []string) []string {
 	tokens.Lock()
 	origins := slices.Sorted(maps.Keys(tokens.m))
-	ts := make([]string, len(origins))
+	headers := make([]string, len(origins))
 	for i, o := range origins {
-		ts[i] = tokens.m[o]
+		headers[i] = tokens.m[o]
 	}
 	tokens.Unlock()
 	if len(origins) == 0 {
@@ -267,8 +280,7 @@ func authEnv(environ []string) []string {
 	out = append(out, "GIT_CONFIG_COUNT="+strconv.Itoa(n+len(origins)))
 	for i, o := range origins {
 		k := strconv.Itoa(n + i)
-		header := "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte("x-access-token:"+ts[i]))
-		out = append(out, "GIT_CONFIG_KEY_"+k+"=http."+o+".extraheader", "GIT_CONFIG_VALUE_"+k+"="+header)
+		out = append(out, "GIT_CONFIG_KEY_"+k+"=http."+o+".extraheader", "GIT_CONFIG_VALUE_"+k+"=Authorization: "+headers[i])
 	}
 	return out
 }

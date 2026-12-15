@@ -152,14 +152,14 @@
 
 {{/* The Open dialog's other way in: clone a repository and open it.
      The clone goes into a new folder, named as git names it, inside the
-     folder given. Signing in to GitHub lets folio reach private
-     repositories and push back to them; without it, git uses the
+     folder given. Signing in to GitHub, GitLab or Microsoft (for Azure
+     DevOps) lets folio reach private repositories and push back to them; without it, git uses the
      credentials the user set up for it, which is enough for a public
      repository. */}}
 {{define "clone"}}<form class="browse clone-form" hx-post="/clone" hx-target="#open-dialog-body" hx-swap="innerHTML">
   <h3>Open from a repository</h3>
   <label>Repository URL
-    <input type="text" name="url" value="{{.URL}}" placeholder="https://github.com/owner/book.git" list="github-repos" autocomplete="off" spellcheck="false" required autofocus>
+    <input type="text" name="url" value="{{.URL}}" placeholder="https://github.com/owner/book.git" list="repos" autocomplete="off" spellcheck="false" required autofocus>
   </label>
   <label>Access token <span class="hint">(optional)</span>
     <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="for a private repository on Azure DevOps, GitLab, …">
@@ -177,7 +177,11 @@
     </label>
   </details>
   <input type="hidden" name="back" value="{{.Back}}">
-  <div class="github-status" id="github-status">{{template "github-status" .GitHub}}</div>
+  <div class="signins">{{range .SignIns}}{{if .Offered}}
+  <div class="signin-status" id="{{.Key}}-status">{{template "signin-status" .}}</div>{{end}}{{else}}
+  <span class="hint">Git uses the credentials you set up for it.</span>{{end}}
+  </div>
+  {{template "repo-list" .Repos}}
   {{if .Error}}<p class="browse-error">{{.Error}}</p>{{end}}
   {{if .Output}}<pre class="git-output">{{.Output}}</pre>{{end}}
   <div class="browse-actions">
@@ -188,27 +192,36 @@
   </div>
 </form>{{end}}
 
-{{/* The GitHub line of the clone form. While a sign-in is under way it
-     shows the code to enter and asks /github/poll again after GitHub's
-     interval, until the answer is a sign-in or a failure. */}}
-{{define "github-status"}}{{if .Login -}}
-<span>Signed in to GitHub as <strong>{{.Login}}</strong>.</span>
-<button type="button" hx-post="/github/logout" hx-target="#github-status" hx-swap="innerHTML">Sign out</button>
+{{/* A provider's line of the clone form. While a sign-in is under way it
+     shows the code to enter and asks /<provider>/poll again after the
+     host's interval, until the answer is a sign-in or a failure. */}}
+{{define "signin-status"}}{{if .Login -}}
+<span>Signed in to {{.Name}} as <strong>{{.Login}}</strong>.</span>
+<button type="button" hx-post="/{{.Key}}/logout" hx-target="#{{.Key}}-status" hx-swap="innerHTML">Sign out</button>
 {{- with .Repos}}
 <span class="hint">The URL field offers your repositories to pick from.</span>
-<datalist id="github-repos">{{range .}}<option value="{{.URL}}">{{.Name}}</option>{{end}}</datalist>
 {{- end}}
 {{- else if .UserCode -}}
-<span>Open <a href="{{.VerifyURL}}" target="_blank" rel="noopener noreferrer">{{.VerifyURL}}</a> and enter the code <code class="github-code">{{.UserCode}}</code></span>
-<span class="github-wait" hx-post="/github/poll" hx-trigger="load delay:{{.Interval}}s" hx-target="#github-status" hx-swap="innerHTML">Waiting for GitHub…</span>
-<button type="button" hx-post="/github/logout" hx-target="#github-status" hx-swap="innerHTML">Cancel</button>
+<span>Open <a href="{{.VerifyURL}}" target="_blank" rel="noopener noreferrer">{{.VerifyURL}}</a> and enter the code <code class="signin-code">{{.UserCode}}</code></span>
+<span class="signin-wait" hx-post="/{{.Key}}/poll" hx-trigger="load delay:{{.Interval}}s" hx-target="#{{.Key}}-status" hx-swap="innerHTML">Waiting for {{.Name}}…</span>
+<button type="button" hx-post="/{{.Key}}/logout" hx-target="#{{.Key}}-status" hx-swap="innerHTML">Cancel</button>
 {{- else if .Offered -}}
-<button type="button" hx-post="/github/login" hx-target="#github-status" hx-swap="innerHTML">Sign in to GitHub</button>
-<span class="hint">to clone private repositories and push to them</span>
+<button type="button" hx-post="/{{.Key}}/login" hx-target="#{{.Key}}-status" hx-swap="innerHTML">Sign in to {{.Name}}</button>
+<span class="hint">{{if eq .Key "microsoft"}}for Azure DevOps: {{end}}to clone private repositories and push to them</span>
 {{- else -}}
 <span class="hint">Git uses the credentials you set up for it.</span>
 {{- end}}
 {{if .Error}}<div class="error">{{.Error}}</div>{{end}}{{end}}
+
+{{/* The repositories of every signed-in user, which the URL field offers
+     to pick from. */}}
+{{define "repo-list"}}<datalist id="repos">{{range .}}<option value="{{.URL}}">{{.Name}}</option>{{end}}</datalist>{{end}}
+
+{{/* A sign-in route's answer: the provider's line, and the list of
+     repositories put in place of the form's, since signing in or out
+     changes it. */}}
+{{define "signin-answer"}}{{template "signin-status" .View}}
+<datalist id="repos" hx-swap-oob="true">{{range .Repos}}<option value="{{.URL}}">{{.Name}}</option>{{end}}</datalist>{{end}}
 
 {{/* The Git pane. Its body is fetched when the pane is shown rather than
      with the page: the working tree changes under the app all the time,

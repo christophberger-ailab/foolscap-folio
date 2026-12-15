@@ -9,6 +9,7 @@ require (
 	github.com/github/copilot-sdk/go v1.0.14
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/mmonterroca/docxgo/v2 v2.15.0
+	github.com/sergi/go-diff v1.4.0
 	github.com/signintech/gopdf v0.38.1
 	github.com/sigstore/sigstore-go v1.4.0
 	github.com/spf13/pflag v1.0.10
@@ -85,7 +86,6 @@ require (
 	github.com/protocolbuffers/txtpbfmt v0.0.0-20260420112717-c39628bde8b5 // indirect
 	github.com/sassoftware/relic/v8 v8.2.0 // indirect
 	github.com/secure-systems-lab/go-securesystemslib v0.11.1 // indirect
-	github.com/sergi/go-diff v1.4.0 // indirect
 	github.com/shibumi/go-pathspec v1.3.0 // indirect
 	github.com/sigstore/protobuf-specs v0.5.2 // indirect
 	github.com/sigstore/rekor v1.5.5 // indirect
