@@ -993,3 +993,15 @@ func TestCalloutColors(t *testing.T) {
 	has(t, doc, border("left", "single", 24, "FF0000"), `w:fill="FFD700"`, `w:fill="FFFFDD"`)
 	lacks(t, doc, `w:color="0D6EFD"`)
 }
+
+// A volume's title opens a page and is set a third larger than a
+// section's; the headings of its preliminaries are not listed (issue #273).
+func TestVolumeTitle(t *testing.T) {
+	md := "::: folio-toc\n:::\n\n:::: folio-volume\n# User {#u}\n\n## Welcome {#w}\n::::\n\n# Chapter One {#c}\n"
+	doc := build(t, md, Options{TOC: true})["word/document.xml"]
+	// The fallback Heading 1 is 16pt, so the title is 28.4pt (57 half-points).
+	has(t, doc, `<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>`,
+		`<w:sz w:val="57"/><w:szCs w:val="57"/></w:rPr><w:t xml:space="preserve">User</w:t>`)
+	lacks(t, doc, `<w:pStyle w:val="Heading2"/>`)
+	lacks(t, doc, `w:anchor="w"`)
+}

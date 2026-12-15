@@ -400,3 +400,28 @@ func TestRenderDraftCheckbox(t *testing.T) {
 		t.Errorf("draft still checked after unchecking it:\n%s", body)
 	}
 }
+
+// A bundle is offered beside the topics, with the audiences it declares,
+// and renders as one (issue #273).
+func TestRenderPanelOffersBundles(t *testing.T) {
+	srv, root := testServer(t)
+	os.MkdirAll(filepath.Join(root, "other"), 0o755)
+	os.WriteFile(filepath.Join(root, "other", "index.qmd"), []byte("# Other\n"), 0o644)
+	writeConfig(t, root, "formats: [pdf]\naudiences: [std, pol]\ntopics:\n  chapter2:\n  other:\n"+
+		"bundles:\n  both: {title: Both, topics: [chapter2, other], audiences: [pol]}\n")
+
+	section := bookFieldset(t, get(t, srv, "/").Body.String(), "both")
+	if !strings.Contains(section, `name="profile.both" value="pol"`) || strings.Contains(section, `value="std"`) {
+		t.Errorf("bundle audiences:\n%s", section)
+	}
+	form := url.Values{"book": {"both"}, "profile.both": {"pol"}, "format": {"pdf"}}
+	if rec := post(t, srv, "/render", form); rec.Code != http.StatusOK {
+		t.Fatalf("render: status %d: %s", rec.Code, rec.Body)
+	}
+	if st := waitForRender(t, srv); st.Failed {
+		t.Fatalf("render failed:\n%s", strings.Join(st.Lines, "\n"))
+	}
+	if _, err := os.Stat(filepath.Join(root, "_output", "pdf", "both-pol.pdf")); err != nil {
+		t.Error(err)
+	}
+}

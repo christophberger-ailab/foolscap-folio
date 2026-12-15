@@ -378,7 +378,7 @@ const sectionScale = 4.0 / 3
 
 // headingSize is the font size of the heading b: the brand's for its role
 // (see FontRoles), else the default for its level, a section's title
-// larger than a chapter's.
+// larger than a chapter's and a volume's larger still.
 func (w *pdfWriter) headingSize(b Block) float64 {
 	role := fmt.Sprintf("h%d", min(b.Level, 6))
 	size := math.Max(12, 23-float64(b.Level)*2)
@@ -390,6 +390,9 @@ func (w *pdfWriter) headingSize(b Block) float64 {
 	}
 	if s := w.sizes["section-"+role]; b.Section && s > 0 {
 		size = s
+	}
+	if b.Volume && b.Level == 1 {
+		size *= sectionScale
 	}
 	return size
 }

@@ -166,6 +166,8 @@ type Config struct {
 	Formats   Entries[Format]   `yaml:"formats"`
 	Audiences Entries[Audience] `yaml:"audiences"`
 	Topics    Entries[Topic]    `yaml:"topics"`
+	// Bundles render several topics as one, each a volume of it.
+	Bundles Entries[Bundle] `yaml:"bundles"`
 
 	Web     Web `yaml:"web"`
 	Preview Web `yaml:"preview"`
@@ -282,6 +284,30 @@ type Topic struct {
 	Formats   List              `yaml:"formats"`
 	Audiences List              `yaml:"audiences"`
 	Vars      map[string]string `yaml:"vars"`
+}
+
+// Bundle is several topics rendered as one: a document with each topic
+// as a volume, or a website of them alone (issue #273).
+type Bundle struct {
+	Name string `yaml:"-"`
+	// Title and Subtitle are what the bundle's cover shows. Default title:
+	// the name.
+	Title    string `yaml:"title"`
+	Subtitle string `yaml:"subtitle"`
+	// Topics are the bundle's volumes, in order.
+	Topics List `yaml:"topics"`
+	// Cover is a PNG put in front of the document, as a topic's is.
+	Cover string `yaml:"cover"`
+	// Formats and Audiences restrict the matrix from the bundle's side.
+	Formats   List              `yaml:"formats"`
+	Audiences List              `yaml:"audiences"`
+	Vars      map[string]string `yaml:"vars"`
+}
+
+// topic is what a selection of the bundle has as its topic: the name, the
+// title, the cover and the variables are the bundle's.
+func (b Bundle) topic() Topic {
+	return Topic{Name: b.Name, Title: b.Title, Cover: b.Cover, Vars: b.Vars}
 }
 
 // Has reports whether the format writes type t.
@@ -538,8 +564,39 @@ func (c *Config) complete() error {
 	isFormat := func(n string) bool { _, ok := c.Formats.Get(n); return ok }
 	isAudience := func(n string) bool { _, ok := c.Audiences.Get(n); return ok }
 	isTopic := func(n string) bool { _, ok := c.Topics.Get(n); return ok }
+	for i := range c.Bundles {
+		b := &c.Bundles[i].Value
+		b.Name = c.Bundles[i].Name
+		b.Title = cmp.Or(b.Title, b.Name)
+		switch {
+		case b.Name == AllTopics:
+			return fmt.Errorf("bundle %s: %q stands for every topic; give the bundle another name", b.Name, AllTopics)
+		case b.Name == "." || b.Name == ".." || strings.ContainsAny(b.Name, `/\`):
+			return fmt.Errorf("bundle %s: the name goes into file names; it must not be . or .., nor hold / or \\", b.Name)
+		case isTopic(b.Name):
+			return fmt.Errorf("bundle %s: a topic has that name; give the bundle another name", b.Name)
+		case len(b.Topics) == 0:
+			return fmt.Errorf("bundle %s: no topics; list them as topics: [a, b]", b.Name)
+		}
+		for j, t := range b.Topics {
+			if slices.Contains(b.Topics[:j], t) {
+				return fmt.Errorf("bundle %s: topic %s is named twice", b.Name, t)
+			}
+		}
+		owner := "bundle " + b.Name
+		if err := check(owner, "topic", b.Topics, func(n string) bool { return n != AllTopics && isTopic(n) }); err != nil {
+			return err
+		}
+		if err := check(owner, "format", b.Formats, isFormat); err != nil {
+			return err
+		}
+		if err := check(owner, "audience", b.Audiences, isAudience); err != nil {
+			return err
+		}
+	}
+	isBundle := func(n string) bool { _, ok := c.Bundles.Get(n); return ok }
 	for _, f := range c.Formats {
-		if err := check("format "+f.Name, "topic", f.Value.Topics, isTopic); err != nil {
+		if err := check("format "+f.Name, "topic", f.Value.Topics, func(n string) bool { return isTopic(n) || isBundle(n) }); err != nil {
 			return err
 		}
 		if err := check("format "+f.Name, "audience", f.Value.Audiences, isAudience); err != nil {
@@ -660,9 +717,12 @@ type Selection struct {
 	Topic    Topic
 	Format   Format
 	Audience Audience
-	// Topics is the set of topics a website render covers. It is nil for a
-	// document render, which covers Topic alone.
+	// Topics is the set of topics a website or a bundle covers. It is nil
+	// for a topic's document, which covers Topic alone.
 	Topics []Topic
+	// Bundle is the bundle rendered, nil for none; Topic is then the
+	// bundle's (see Bundle.topic), and Topics its volumes.
+	Bundle *Bundle
 	// Draft renders a draft (spec-render.yaml DRAFT): todos, comments,
 	// reviews and new pages shown, and pages marked `draft: true` kept.
 	Draft bool
@@ -680,6 +740,9 @@ func (s Selection) Vars() map[string]string {
 		}
 	}
 	out["topic"] = s.Topic.Name
+	if s.Bundle != nil {
+		out["bundle"] = s.Bundle.Name
+	}
 	out["format"] = s.Format.Name
 	out["audience"] = s.Audience.Name
 	out["today"] = time.Now().Format(time.DateOnly)
@@ -776,6 +839,9 @@ func (s Selection) OutputDir() (string, error) {
 		// One site per audience: keep them apart unless the format says
 		// where each goes.
 		dir += "-" + s.Audience.Name
+	}
+	if s.Format.IsWeb() && s.Bundle != nil && !strings.Contains(s.Format.Dir, "{") {
+		dir += "-" + s.Bundle.Name // beside the project's site
 	}
 	if dir = filepath.FromSlash(dir); !filepath.IsAbs(dir) {
 		dir = filepath.Join(s.Config.Root, dir)
@@ -931,6 +997,9 @@ func (s Selection) allTopics() bool {
 
 // String names the selection for logs.
 func (s Selection) String() string {
+	if s.Bundle != nil {
+		return fmt.Sprintf("%s · %s · %s (bundle)", s.Bundle.Name, s.Format.Name, s.Audience.Name)
+	}
 	if s.Topics != nil {
 		return fmt.Sprintf("%s · %s (site)", s.Format.Name, s.Audience.Name)
 	}

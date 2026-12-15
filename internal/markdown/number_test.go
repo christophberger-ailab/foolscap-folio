@@ -93,3 +93,19 @@ func TestNumberHeadingsOfSections(t *testing.T) {
 		t.Errorf("plain: got %q, want %q", got, want)
 	}
 }
+
+// Each volume of a bundle is numbered as its own book; its title and its
+// preliminaries are not numbered (issue #273).
+func TestNumberHeadingsInVolumes(t *testing.T) {
+	md := "# Bundle {.unnumbered}\n\n::: folio-toc\n:::\n\n" +
+		":::: folio-volume\n# User {.unnumbered}\n\n## Welcome\n::::\n\n:::: folio-section\n# Basics\n::::\n\n# Start\n\n## Install\n\n" +
+		":::: folio-volume\n# Admin {.unnumbered}\n::::\n\n# Setup\n\n## Users\n"
+	want := []string{"Bundle", "User", "Welcome", "Basics", "1 Start", "1.1 Install", "Admin", "1 Setup", "1.1 Users"}
+	if got := numberedAs(md, Numbering{}); !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	want[4], want[5], want[7], want[8] = "1.1 Start", "1.1.1 Install", "0.1 Setup", "0.1.1 Users"
+	if got := numberedAs(md, Numbering{PerPart: true}); !slices.Equal(got, want) {
+		t.Errorf("per part:\ngot  %q\nwant %q", got, want)
+	}
+}

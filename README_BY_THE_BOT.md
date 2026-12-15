@@ -104,7 +104,7 @@ folio render --draft                      # a draft for review: todos, comments,
 
 Positional arguments name topics and are added to `--topic`. `--topic`, `--format` and `--audience` take comma-separated lists; a name `folio.yml` does not define is an error. Without them every topic, format and audience the project offers is rendered, cut down to what each topic and format declares (see [`folio.yml`](#folioyml)).
 
-A **website** format covers all selected topics in one site, one site per selected audience. A **document** format (DOCX, PDF) is written per topic and audience. The topic `all` has no folder: `--topic=all` selects every topic, and a topic `all` declared in `folio.yml` puts every topic into the websites it takes part in (`all: {formats: [website]}`), whatever the topics restrict themselves to. A failing combination does not stop the others; the command reports how many failed and exits non-zero. `--clean` empties each selected format's output directory once, before the first render; it refuses a directory that is not below the output directory. `--dry-run` prints the files that would be written.
+A **website** format covers all selected topics in one site, one site per selected audience. A **document** format (DOCX, PDF) is written per topic and audience. The topic `all` has no folder: `--topic=all` selects every topic, and a topic `all` declared in `folio.yml` puts every topic into the websites it takes part in (`all: {formats: [website]}`), whatever the topics restrict themselves to. A **bundle** (`bundles:` in `folio.yml`) renders several topics as one: a DOCX or PDF with each topic as a volume, and a website of those topics alone. It is named like a topic, so `folio render superguide` renders the bundle `superguide` alone, and a render of everything renders the bundles too. A failing combination does not stop the others; the command reports how many failed and exits non-zero. `--clean` empties each selected format's output directory once, before the first render; it refuses a directory that is not below the output directory. `--dry-run` prints the files that would be written.
 
 A page whose front matter says `draft: true` is left out of a render. `--draft` renders a draft for the people who review the text instead, in every format. It keeps the draft pages and shows what the pages still need:
 
@@ -405,6 +405,20 @@ footer: "© {owner} · {topic} · version {{version}} as of {date}"
 vars: {owner: Acme, date_format: "MON D, YYYY"}
 ```
 
+### Bundles
+
+A bundle renders several topics as one book, each a volume of it:
+
+```yaml
+bundles:
+  superguide:
+    title: Superguide
+    subtitle: All you need to know
+    topics: [user, admin]
+```
+
+The document (`superguide.pdf`, `superguide.docx`) has the bundle's title and subtitle on its cover and one table of contents. Each volume opens on a page of its own with its topic's title, set a third larger than a section's title in a section's fonts, followed by the topic's index page, unnumbered, and then the topic's sections and chapters, numbered as in the topic's own book. Without a `cover:` of the bundle, the cover page template is `_brand.yml`'s `meta: bundle-coverpage`, or else `meta: coverpage`. In a website format, the bundle is a site of its topics alone, titled as the bundle, in `<dir>-<bundle>` beside the project's site. `formats`, `audiences` and `vars` work as for a topic, and a topic that is not for an audience is left out of that audience's bundle. `{topic}` and `{bundle}` are the bundle's name. The reference: [docs/folio-yml.md](docs/folio-yml.md#bundles).
+
 ### Conditional content
 
 A div or span carrying a class that a format or an audience lists under `show:` — or the name of an audience — is *conditional*:
@@ -592,7 +606,7 @@ typography:
     weight: semi-bold
 ```
 
-**Images.** An image takes its size from `{width=… height=…}` or `{style="width: …; height: …"}`, in `cm`, `mm`, `in`, `pt`, `px` (the default), `em` or `%` (of the text width, or for a height of the text height). With one of them the other follows the aspect ratio. In the DOCX and the PDF an image shrinks, keeping its aspect ratio, to fit the text area with room for a caption below it. A local SVG image goes into the DOCX and the PDF as a PNG drawn from it by [resvg](https://github.com/linebender/resvg), which covers practically all of SVG: transforms, stylesheets, gradients, markers, multi-line text and embedded images. That makes SVG files from Inkscape, Illustrator or draw.io (`.drawio.svg`) a good way to put diagrams into every format. Text is set in the Go fonts. An SVG image reaches no files and no network; it may embed images as data URLs. An image that is not there does not stop the render: the project's placeholder, `/assets/static/_placeholder.svg`, stands in for it in every format, and the render log names the missing image. A project without that file gets folio's own placeholder. `folio web` shows the same placeholder in its preview.
+**Images.** An image takes its size from `{width=… height=…}` or `{style="width: …; height: …"}`, in `cm`, `mm`, `in`, `pt`, `px` (the default), `em` or `%` (of the text width, or for a height of the text height). With one of them the other follows the aspect ratio. In the DOCX and the PDF an image shrinks, keeping its aspect ratio, to fit the text area with room for a caption below it, and an image and its caption are kept together on one page, however many lines the caption takes. A local SVG image goes into the DOCX and the PDF as a PNG drawn from it by [resvg](https://github.com/linebender/resvg), which covers practically all of SVG: transforms, stylesheets, gradients, markers, multi-line text and embedded images. That makes SVG files from Inkscape, Illustrator or draw.io (`.drawio.svg`) a good way to put diagrams into every format. Text is set in the Go fonts. An SVG image reaches no files and no network; it may embed images as data URLs. An image that is not there does not stop the render: the project's placeholder, `/assets/static/_placeholder.svg`, stands in for it in every format, and the render log names the missing image. A project without that file gets folio's own placeholder. `folio web` shows the same placeholder in its preview.
 
 **Covers.** A topic's `cover:` is a project-relative PNG, and may use placeholders. It is put in front of the DOCX and the PDF. Both covers keep the image's aspect ratio and are anchored at the bottom-right corner of the page, where the brand graphic ends. The PDF cover (A4) fills the page and crops any overflow at the top or left. The DOCX cover uses the document's page size, shrinks to fit, and never crops. It sits in a dedicated zero-margin section, and the body's original section properties, styles, headers and footers are preserved. No header or footer is added to either cover. A missing or invalid cover fails the render before anything is written.
 
@@ -608,6 +622,7 @@ meta:
       h1: {font: "Aptos Display", size: 24pt}
       h2: {size: 16pt}
   coverpage: /assets/templates/cover.svg
+  bundle-coverpage: /assets/templates/bundle.svg   # a bundle's cover, else coverpage's
 ```
 
 Every entry is optional; sizes are in pt (default) or px. `section` takes `h1` to `h6` with a font and a size each, and an unset one falls back to the normal setting for that heading level. An unknown entry under `section` or an unreadable size is an error. `coverpage` and the font names may use `{name}` placeholders from folio.yml, as `coverpage: assets/templates/cover{audience-template}.svg` does; a placeholder without a variable fails the render. The DOCX names the font; the PDF uses it if `typography: fonts` lists TrueType files for the family, as for the other brand fonts. Without a template the title (36pt, in the headings font and color) and the subtitle (20pt, in the base font) are centred on a blank page.

@@ -87,8 +87,10 @@ type Block struct {
 	Code          bool
 	Callout       *Callout
 	// Section marks a block of a section's own page, whose headings are
-	// set in the section's fonts; TOC marks where the contents go.
-	Section, TOC bool
+	// set in the section's fonts; TOC marks where the contents go. Volume
+	// marks a block of a bundle's volume's index page, a section too,
+	// whose title is larger than a section's.
+	Section, TOC, Volume bool
 	// Bookmark sets 🔖 in the top right corner of the page it falls on,
 	// outside the text (spec-render.yaml DRAFT 7).
 	Bookmark bool

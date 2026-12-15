@@ -685,3 +685,28 @@ func TestFlattenRelativeInclude(t *testing.T) {
 		}
 	}
 }
+
+// A volume of a bundle has its index page, the title and the
+// preliminaries, in a folio-volume div, and leaves the contents to the
+// bundle (issue #273).
+func TestFlattenVolume(t *testing.T) {
+	root := loadTestTree(t)
+	res, err := Flatten(root, Options{ProjectRoot: testProject, Volume: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(res.Content, TOCClass) {
+		t.Errorf("a volume marks the contents:\n%s", firstLines(res.Content, 20))
+	}
+	fence, class, _ := strings.Cut(firstLines(res.Content, 1), " ")
+	if strings.Trim(fence, ":") != "" || class != VolumeClass {
+		t.Fatalf("volume does not open with its div:\n%s", firstLines(res.Content, 20))
+	}
+	end := strings.Index(res.Content, "\n"+fence+"\n")
+	if i := strings.Index(res.Content, "Willkommen."); i < 0 || i > end {
+		t.Errorf("the preliminaries are not in the volume's div:\n%s", firstLines(res.Content, 20))
+	}
+	if i := strings.Index(res.Content, "Erster Abschnitt"); i < end {
+		t.Errorf("the first section is in the volume's div")
+	}
+}

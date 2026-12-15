@@ -51,10 +51,13 @@ type brand struct {
 	// and sizes of the cover's title and subtitle and the headings by
 	// level (title, subtitle, h1 to h6, and section: h1 to h6 for the
 	// headings of a section's title and intro), and the cover page
-	// template.
+	// templates.
 	Meta struct {
 		Fonts     metaFonts `yaml:"fonts"`
 		Coverpage string    `yaml:"coverpage"`
+		// BundleCoverpage is the cover page template of a bundle's
+		// document; a bundle without one has Coverpage's.
+		BundleCoverpage string `yaml:"bundle-coverpage"`
 	} `yaml:"meta"`
 }
 

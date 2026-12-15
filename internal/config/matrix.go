@@ -34,13 +34,17 @@ const AllTopics = "all"
 // topic. Declared in folio.yml, it makes every topic part of each website
 // format and audience the "all" topic itself takes part in, whatever the
 // individual topics restrict themselves to.
+//
+// A bundle is requested by its name, like a topic, and follows the topics
+// within each format: one selection per audience, its Topics the bundle's
+// topics that take part in that audience (see Selection.Bundle).
 func (c *Config) Expand(req Request) ([]Selection, error) {
 	if slices.Contains(req.Topics, AllTopics) {
 		req.Topics = nil
 	}
 	for _, n := range req.Topics {
-		if !c.Topics.Has(n) {
-			return nil, fmt.Errorf("unknown topic %q (have %v)", n, c.Topics.Names())
+		if !c.Topics.Has(n) && !c.Bundles.Has(n) {
+			return nil, fmt.Errorf("unknown topic %q (have %v)", n, c.Books())
 		}
 	}
 	for _, n := range req.Formats {
@@ -89,10 +93,9 @@ func (c *Config) Expand(req Request) ([]Selection, error) {
 				}
 				out = append(out, Selection{Config: c, Topic: topics[0], Topics: topics, Format: format, Audience: a.Value, Draft: req.Draft})
 			}
-			continue
 		}
 		for _, t := range c.Topics {
-			if t.Name == AllTopics || !pick(req.Topics, t.Name) || !allows(format.Topics, t.Name) || !allows(t.Value.Formats, f.Name) {
+			if format.IsWeb() || t.Name == AllTopics || !pick(req.Topics, t.Name) || !allows(format.Topics, t.Name) || !allows(t.Value.Formats, f.Name) {
 				continue
 			}
 			for _, a := range c.Audiences {
@@ -102,6 +105,26 @@ func (c *Config) Expand(req Request) ([]Selection, error) {
 				out = append(out, Selection{Config: c, Topic: t.Value, Format: format, Audience: a.Value, Draft: req.Draft})
 			}
 		}
+		for _, b := range c.Bundles {
+			if !pick(req.Topics, b.Name) || !allows(format.Topics, b.Name) || !allows(b.Value.Formats, f.Name) {
+				continue
+			}
+			for _, a := range c.Audiences {
+				if !pick(req.Audiences, a.Name) || !allows(format.Audiences, a.Name) || !allows(b.Value.Audiences, a.Name) {
+					continue
+				}
+				// A volume is left out for an audience its topic is not for.
+				var topics []Topic
+				for _, n := range b.Value.Topics {
+					if t, _ := c.Topics.Get(n); allows(t.Audiences, a.Name) {
+						topics = append(topics, t)
+					}
+				}
+				if len(topics) > 0 {
+					out = append(out, Selection{Config: c, Topic: b.Value.topic(), Topics: topics, Bundle: &b.Value, Format: format, Audience: a.Value, Draft: req.Draft})
+				}
+			}
+		}
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("the selection matches no topic × format × audience combination")
@@ -109,17 +132,26 @@ func (c *Config) Expand(req Request) ([]Selection, error) {
 	return out, nil
 }
 
-// AudiencesOf lists the audiences a topic takes part in.
+// AudiencesOf lists the audiences a topic or a bundle takes part in.
 func (c *Config) AudiencesOf(topic string) []string {
-	t, ok := c.Topics.Get(topic)
-	if !ok || len(t.Audiences) == 0 {
+	list := List(nil)
+	if t, ok := c.Topics.Get(topic); ok {
+		list = t.Audiences
+	} else if b, ok := c.Bundles.Get(topic); ok {
+		list = b.Audiences
+	}
+	if len(list) == 0 {
 		return c.Audiences.Names()
 	}
 	var out []string
 	for _, a := range c.Audiences {
-		if slices.Contains(t.Audiences, a.Name) {
+		if slices.Contains(list, a.Name) {
 			out = append(out, a.Name)
 		}
 	}
 	return out
 }
+
+// Books lists what a render can be asked for by name: the topics, then
+// the bundles.
+func (c *Config) Books() []string { return append(c.Topics.Names(), c.Bundles.Names()...) }

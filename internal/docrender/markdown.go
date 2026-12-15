@@ -101,10 +101,10 @@ func (c *mdConverter) block(n ast.Node, indent int) ([]Block, error) {
 			b.Bookmark = true
 			break
 		}
-		if x.Attrs.Has(markdown.SectionClass) {
+		if volume := x.Attrs.Has(markdown.VolumeClass); volume || x.Attrs.Has(markdown.SectionClass) {
 			bb, err := c.blocks(x, indent)
 			for i := range bb {
-				bb[i].Section = true
+				bb[i].Section, bb[i].Volume = true, volume
 			}
 			return bb, err
 		}

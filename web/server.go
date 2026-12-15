@@ -479,7 +479,7 @@ func (s *server) renderView() renderView {
 		v.Error = err.Error()
 		return v
 	}
-	for _, name := range cfg.Topics.Names() {
+	for _, name := range cfg.Books() {
 		b := bookView{Name: name, Selected: slices.Contains(prefs.Topics, name)}
 		on := prefs.audiencesFor(name, cfg.AudiencesOf(name))
 		for _, a := range cfg.AudiencesOf(name) {
@@ -1124,7 +1124,7 @@ func formValues(p projectPrefs, form map[string][]string, root string) projectPr
 	p.Audiences = map[string][]string{}
 	var topics []string
 	if cfg, err := config.Load(root); err == nil {
-		topics = cfg.Topics.Names()
+		topics = cfg.Books()
 	}
 	for _, t := range topics {
 		if sel := form["profile."+t]; len(sel) > 0 {

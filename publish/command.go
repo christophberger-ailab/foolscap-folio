@@ -97,7 +97,7 @@ func offerRender(in io.Reader, out io.Writer, cfg *config.Config, dests, formats
 		return req, false, nil
 	}
 	req.Formats = list("Formats", cfg.Formats.Names(), formats)
-	if req.Topics = list("Topics", cfg.Topics.Names(), []string{"all"}); len(req.Topics) == 1 && req.Topics[0] == config.AllTopics {
+	if req.Topics = list("Topics", cfg.Books(), []string{"all"}); len(req.Topics) == 1 && req.Topics[0] == config.AllTopics {
 		req.Topics = nil
 	}
 	if req.Audiences = list("Audiences", cfg.Audiences.Names(), []string{"all"}); len(req.Audiences) == 1 && req.Audiences[0] == "all" {

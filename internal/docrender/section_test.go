@@ -183,3 +183,41 @@ func TestPageNumberAtTheOuterEdge(t *testing.T) {
 		t.Errorf("even page: x = %v, want %v", x, margin)
 	}
 }
+
+// A volume's title opens a page and is set larger than a section's; the
+// headings of its preliminaries stay out of the contents (issue #273).
+func TestVolumeTitle(t *testing.T) {
+	d := markdown.Parse([]byte("::: folio-toc\n:::\n\n:::: folio-volume\n# User {#u}\n\n## Welcome {#w}\n::::\n\n" +
+		":::: folio-section\n# Part One {#p}\n::::\n\n# Chapter One {#c}\n\n:::: folio-volume\n# Admin {#a}\n::::\n"))
+	d.Prepare(markdown.Options{})
+	bb, err := FromMarkdown(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest := splitTOC(bb)
+	var toc []string
+	for _, e := range tocEntries(rest) {
+		toc = append(toc, e.title)
+	}
+	if want := []string{"User", "Part One", "Chapter One", "Admin"}; strings.Join(toc, "|") != strings.Join(want, "|") {
+		t.Errorf("contents %q, want %q", toc, want)
+	}
+	w := testWriter(t)
+	if err := w.body(rest); err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]int{}
+	for _, h := range w.headings {
+		pages[h.title] = h.page
+	}
+	if pages["User"] != 1 || pages["Part One"] != 2 || pages["Chapter One"] != 2 || pages["Admin"] != 3 {
+		t.Errorf("pages %v, want each volume on a page of its own", pages)
+	}
+	sizes := map[string]float64{}
+	for _, b := range rest {
+		sizes[text(b.Runs)] = w.headingSize(b)
+	}
+	if v, s := sizes["User"], sizes["Part One"]; math.Abs(v-s*sectionScale) > 1e-9 {
+		t.Errorf("volume title in %vpt, section title in %vpt", v, s)
+	}
+}

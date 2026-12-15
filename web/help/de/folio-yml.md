@@ -75,6 +75,7 @@ publish:
 | `formats` | Map | `web: {type: html}` | Die Ausgabeformate; siehe [formats](#formats). |
 | `audiences` | Map | `all: {}` | Die Zielgruppen; siehe [audiences](#audiences). |
 | `topics` | Map | eines je Inhaltsordner | Die Themen; siehe [topics](#topics). |
+| `bundles` | Map | keine | Themen, die zusammen als ein Buch gerendert werden; siehe [bundles](#bundles). |
 | `web` | Map | `localhost`, Port 8199 | Wo `folio web` lauscht; siehe [web und preview](#web-und-preview). |
 | `preview` | Map | `localhost`, Port 8198 | Wo `folio preview` lauscht. |
 | `publish` | Map | keine | Wohin `folio publish` die Ausgabe kopiert; siehe [publish](#publish). |
@@ -131,6 +132,32 @@ Jeder Eintrag von `topics` ist ein Inhaltsordner, der zu einem eigenen Buch gere
 | `vars` | Map von Texten | keine | Variablen dieses Themas. |
 
 **Das Thema `all`.** Ein Thema namens `all` ist kein Ordner. In der `folio.yml` mit eigenen `formats` und `audiences` deklariert, nimmt es jedes Thema in jede Website auf, an der es teilnimmt, worauf sich die einzelnen Themen auch beschränken. Auf der Kommandozeile bedeutet `--topic all` jedes Thema.
+
+## bundles
+
+Jeder Eintrag von `bundles` rendert mehrere Themen als eines, unter einem Namen nach Wahl: in einem Dokumentformat ein DOCX oder PDF mit jedem Thema als Band, in einem Website-Format eine Website nur dieser Themen. Ein Benutzerhandbuch und ein Administrationshandbuch werden so zu einem Buch:
+
+```yaml
+bundles:
+  superguide:
+    title: Superguide
+    subtitle: Alles, was man wissen muss
+    topics: [user, admin]
+```
+
+| Schlüssel | Typ | Standard | Bedeutung |
+| --- | --- | --- | --- |
+| `topics` | Liste von Namen | Pflicht | Die Themen, in der Reihenfolge ihrer Bände. |
+| `title` | Text | der Name | Der Titel auf dem Titelblatt des Dokuments und der Titel der Website. |
+| `subtitle` | Text | keiner | Der Untertitel auf dem Titelblatt des Dokuments. |
+| `cover` | Pfad | keiner | Ein Bild, das dem Dokument als Titelbild vorangestellt wird. Platzhalter erlaubt. |
+| `formats` | Liste von Namen | alle | Die einzigen Formate, in die dieses Bündel gerendert wird. |
+| `audiences` | Liste von Namen | alle | Die einzigen Zielgruppen, für die dieses Bündel gerendert wird. |
+| `vars` | Map von Texten | keine | Variablen dieses Bündels. |
+
+Das Dokument eines Bündels hat ein Inhaltsverzeichnis für alle Bände. Jeder Band beginnt auf einer eigenen Seite mit dem Titel seines Themas, größer gesetzt als der eines Teils, gefolgt von der Indexseite des Themas und dann seinen Teilen und Kapiteln, nummeriert wie im eigenen Buch des Themas. Ohne `cover` wird das Titelblatt aus der Vorlage `meta: bundle-coverpage` der `_brand.yml` gezeichnet, sonst aus `meta: coverpage`. Ein Thema, das nicht für eine Zielgruppe ist, fehlt im Bündel dieser Zielgruppe.
+
+Ein Bündel wird wie ein Thema benannt: `folio render superguide` rendert es allein, und die `topics`-Liste eines Formats darf es nennen. Die Variable `{topic}` ist der Name des Bündels, ebenso `{bundle}`, sodass das Dokument standardmäßig als `superguide.pdf` geschrieben wird. Die Website eines Bündels kommt nach `<dir>-<bündel>` neben die Website des Projekts, sofern das `dir` des Formats keinen Platzhalter enthält. Der Name eines Bündels darf weder der eines Themas noch `all` sein.
 
 ## Bedingte Inhalte
 

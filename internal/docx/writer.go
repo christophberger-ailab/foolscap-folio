@@ -241,10 +241,13 @@ func (w *writer) heading(n *ast.Heading, c ctx) {
 		content.WriteString(w.bookmarkStart(id))
 	}
 	font, style := w.opt.Headings[level-1], w.styles.heading(level)
-	// A section's headings are set in the section's fonts. The headings
-	// of its intro and of the preliminaries stay out of the contents.
-	section := markdown.InSection(n)
-	// A section's title opens a page and is larger than a chapter's.
+	// A section's headings are set in the section's fonts, and so are a
+	// volume's. The headings of their intros and of the preliminaries
+	// stay out of the contents.
+	volume := markdown.InVolume(n)
+	section := volume || markdown.InSection(n)
+	// A section's title opens a page and is larger than a chapter's, and
+	// a volume's is larger still.
 	title := section && level == 1
 	if section {
 		s := w.opt.SectionHeadings[level-1]
@@ -254,6 +257,9 @@ func (w *writer) heading(n *ast.Heading, c ctx) {
 			font.Size = s.Size
 		case title:
 			font.Size = cmp.Or(font.Size, w.styles.size(style), 16) * sectionScale
+		}
+		if volume && title {
+			font.Size *= sectionScale
 		}
 	}
 	if w.prelims || section && level > 1 {
@@ -519,7 +525,7 @@ func (w *writer) toc() {
 			listing = true
 		}
 		if h, ok := n.(*ast.Heading); ok && entering {
-			if listing && h.Level <= 3 && markdown.HeadingID(h) != "" && (h.Level == 1 || !markdown.InSection(h)) {
+			if listing && h.Level <= 3 && markdown.HeadingID(h) != "" && (h.Level == 1 || !markdown.InSection(h) && !markdown.InVolume(h)) {
 				entries = append(entries, entry{h.Level, markdown.HeadingID(h), markdown.PlainText(h, w.src)})
 			}
 			return ast.WalkSkipChildren, nil
