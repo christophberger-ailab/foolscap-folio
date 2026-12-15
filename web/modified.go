@@ -13,9 +13,9 @@ import (
 
 // changedPages lists the files of the project at root changed since the
 // last commit, sorted, by their paths inside the project. A project
-// outside a Git working tree, and a machine without git, have none.
+// outside a Git working tree has none.
 func changedPages(root string) []string {
-	if root == "" || !gitrepo.Available() {
+	if root == "" {
 		return nil
 	}
 	changed, _ := gitChanged(root)
@@ -51,7 +51,7 @@ func (s *server) changedFiles() []string {
 
 // gitDir is the git directory of the repository root is in, or "".
 func gitDir(root string) string {
-	if root == "" || !gitrepo.Available() {
+	if root == "" {
 		return ""
 	}
 	dir, _ := gitrepo.Dir(root)
@@ -60,8 +60,9 @@ func gitDir(root string) string {
 
 // repoStamp fingerprints the files git rewrites whenever the status can
 // change without a page being touched: the index (staging, committing,
-// checking out, resetting), HEAD (switching branches) and HEAD's log
-// (every commit, also one made in a terminal). Outside a repository it
+// checking out, resetting), HEAD (switching branches), HEAD's log (every
+// commit, also one made in a terminal) and the branch HEAD is on, which
+// is all that go-git's commit changes. Outside a repository it
 // notes which of root and the directories above it hold a .git, so that
 // a `git init` is noticed as well.
 func repoStamp(root, gitDir string) string {
@@ -76,7 +77,14 @@ func repoStamp(root, gitDir string) string {
 			}
 		}
 	}
-	for _, name := range []string{"index", "HEAD", filepath.Join("logs", "HEAD")} {
+	names := []string{"index", "HEAD", filepath.Join("logs", "HEAD")}
+	if head, err := os.ReadFile(filepath.Join(gitDir, "HEAD")); err == nil {
+		ref, ok := strings.CutPrefix(strings.TrimSpace(string(head)), "ref: ")
+		if ref = filepath.FromSlash(ref); ok && filepath.IsLocal(ref) {
+			names = append(names, ref)
+		}
+	}
+	for _, name := range names {
 		if fi, err := os.Stat(filepath.Join(gitDir, name)); err == nil {
 			fmt.Fprintf(&b, "%d.%d;", fi.Size(), fi.ModTime().UnixNano())
 		}
