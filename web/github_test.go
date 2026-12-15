@@ -73,20 +73,20 @@ func fakeGitHub(t *testing.T) *atomic.Int32 {
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
 
-	prevBase, prevAPI, prevID, prevUnit := githubBase, githubAPI, githubClientID, pollUnit
-	githubBase, githubAPI, githubClientID, pollUnit = ts.URL, ts.URL, "cid", 0
+	prevBase, prevAPI, prevID, prevUnit := github.base, github.api, github.clientID, pollUnit
+	github.base, github.api, github.clientID, pollUnit = ts.URL, ts.URL, "cid", 0
 	t.Setenv("FOLIO_GITHUB_CLIENT_ID", "")
 	t.Cleanup(func() {
-		githubBase, githubAPI, githubClientID, pollUnit = prevBase, prevAPI, prevID, prevUnit
+		github.base, github.api, github.clientID, pollUnit = prevBase, prevAPI, prevID, prevUnit
 		gitrepo.SetGitHubToken("")
 	})
 	return &polls
 }
 
 func TestGitHubSignInNeedsAClientID(t *testing.T) {
-	prev := githubClientID
-	githubClientID = ""
-	t.Cleanup(func() { githubClientID = prev })
+	prev := github.clientID
+	github.clientID = ""
+	t.Cleanup(func() { github.clientID = prev })
 	t.Setenv("FOLIO_GITHUB_CLIENT_ID", "")
 	srv := bareServer(t)
 	body := get(t, srv, "/clone").Body.String()
@@ -136,7 +136,7 @@ func TestGitHubDeviceFlow(t *testing.T) {
 		t.Errorf("token shown in the page:\n%s", body)
 	}
 
-	file := filepath.Join(dir, githubTokenFile)
+	file := filepath.Join(dir, "github-token.json")
 	fi, err := os.Stat(file)
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +178,7 @@ func TestGitHubRepositoryList(t *testing.T) {
 	form := get(t, srv, "/clone").Body.String()
 	for name, body := range map[string]string{"sign-in": signedIn, "form": form} {
 		for _, want := range []string{
-			`<datalist id="github-repos">`,
+			`<datalist id="repos"`,
 			`<option value="https://github.com/octocat/book.git">octocat/book</option>`,
 			`<option value="https://github.com/acme/handbook.git">acme/handbook</option>`,
 		} {
@@ -187,7 +187,7 @@ func TestGitHubRepositoryList(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(form, `list="github-repos"`) {
+	if !strings.Contains(form, `list="repos"`) {
 		t.Errorf("URL field does not offer the list:\n%s", form)
 	}
 	if body := post(t, srv, "/github/logout", nil).Body.String(); strings.Contains(body, "<option") {
@@ -577,9 +577,9 @@ func TestGitHubRefusalSaysWhy(t *testing.T) {
 		w.Write([]byte(`{"error":"device_flow_disabled","error_description":"Device Flow must be explicitly enabled for this App"}`))
 	}))
 	t.Cleanup(ts.Close)
-	prevBase, prevID := githubBase, githubClientID
-	githubBase, githubClientID = ts.URL, "cid"
-	t.Cleanup(func() { githubBase, githubClientID = prevBase, prevID })
+	prevBase, prevID := github.base, github.clientID
+	github.base, github.clientID = ts.URL, "cid"
+	t.Cleanup(func() { github.base, github.clientID = prevBase, prevID })
 	t.Setenv("FOLIO_GITHUB_CLIENT_ID", "")
 	body := post(t, bareServer(t), "/github/login", nil).Body.String()
 	if !strings.Contains(body, "Device Flow must be explicitly enabled") {

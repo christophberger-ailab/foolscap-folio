@@ -378,7 +378,13 @@ button:disabled:hover {
   color: var(--bg);
 }
 
-.github-status {
+.signins {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.signin-status {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -386,12 +392,12 @@ button:disabled:hover {
   font-size: 0.85rem;
 }
 
-.github-status .hint,
-.github-wait {
+.signin-status .hint,
+.signin-wait {
   color: var(--muted);
 }
 
-.github-code {
+.signin-code {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.05em;

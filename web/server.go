@@ -90,9 +90,9 @@ type server struct {
 	// server was not started by Serve.
 	restart chan struct{}
 
-	// github is the sign-in to GitHub that clone, push, and sync use
-	// (see github.go).
-	github githubState
+	// signIns are the sign-ins to Git hosts that clone, push, and sync
+	// use, by provider (see signin.go).
+	signIns map[string]*signIn
 	// hostTokens are the access tokens for other hosts (see hosttoken.go).
 	hostTokens hostTokens
 }
@@ -131,7 +131,7 @@ func newServer(configFile string) (*server, error) {
 	}
 	s.cfg = cfg
 	s.loadHostTokens()
-	s.loadGitHubToken()
+	s.newSignIns()
 	static, err := iofs.Sub(assets, "assets/static")
 	if err != nil {
 		return nil, err
@@ -178,10 +178,10 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("POST /init", s.initHandler)
 	s.mux.HandleFunc("GET /browse", s.browse)
 	s.mux.HandleFunc("GET /clone", s.cloneForm)
-	s.mux.HandleFunc("POST /clone", s.cloneHandler)
-	s.mux.HandleFunc("POST /github/login", s.githubLoginHandler)
-	s.mux.HandleFunc("POST /github/poll", s.githubPollHandler)
-	s.mux.HandleFunc("POST /github/logout", s.githubLogoutHandler)
+	s.mux.HandleFunc("POST /clone", s.fresh(s.cloneHandler))
+	s.mux.HandleFunc("POST /{provider}/login", s.loginHandler)
+	s.mux.HandleFunc("POST /{provider}/poll", s.pollHandler)
+	s.mux.HandleFunc("POST /{provider}/logout", s.logoutHandler)
 	s.mux.HandleFunc("GET /tree", s.treeHandler)
 	s.mux.HandleFunc("GET /watch", s.watch)
 	s.mux.HandleFunc("POST /move", s.move)
@@ -212,8 +212,8 @@ func newServer(configFile string) (*server, error) {
 	s.mux.HandleFunc("POST /git/stage", s.gitStageHandler)
 	s.mux.HandleFunc("POST /git/unstage", s.gitUnstageHandler)
 	s.mux.HandleFunc("POST /git/commit", s.gitCommitHandler)
-	s.mux.HandleFunc("POST /git/push", s.gitPushHandler)
-	s.mux.HandleFunc("POST /git/sync", s.gitSyncHandler)
+	s.mux.HandleFunc("POST /git/push", s.fresh(s.gitPushHandler))
+	s.mux.HandleFunc("POST /git/sync", s.fresh(s.gitSyncHandler))
 	s.mux.HandleFunc("GET /update", s.updateHandler)
 	s.mux.HandleFunc("GET /version", s.versionHandler)
 	s.mux.HandleFunc("POST /update", s.installUpdateHandler)

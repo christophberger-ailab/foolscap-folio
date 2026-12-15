@@ -25,14 +25,16 @@ var systemProxy = osProxy
 
 // cloneView is the Open dialog's "From a repository" form: the URL to
 // clone, the branch to check out and the folder of the book in it, the
-// folder the clone goes into, and the GitHub sign-in that lets it reach a
-// private repository and push back to it. An access token for another
+// folder the clone goes into, and the sign-ins that let it reach a
+// private repository and push back to it, with the signed-in users'
+// repositories to pick from. An access token for another
 // host is a field of the form, and never part of the view. Back is the
 // folder the dialog showed, which Back returns to.
 type cloneView struct {
 	URL, Branch, Path string
 	Dir, Back         string
-	GitHub            githubView
+	SignIns           []signInView
+	Repos             []repo
 	Error             string
 	Output            string
 }
@@ -69,7 +71,10 @@ func (s *server) cloneForm(w http.ResponseWriter, r *http.Request) {
 	if back == "" {
 		back, _ = os.Getwd()
 	}
-	s.render(w, "clone", cloneView{Dir: defaultCloneDir(), Back: back, GitHub: s.githubView()})
+	s.refreshSignIns()
+	v := cloneView{Dir: defaultCloneDir(), Back: back}
+	v.SignIns, v.Repos = s.signInViews()
+	s.render(w, "clone", v)
 }
 
 // cloneHandler clones a repository into a new folder in the one named, and
@@ -88,8 +93,8 @@ func (s *server) cloneHandler(w http.ResponseWriter, r *http.Request) {
 		Path:   strings.Trim(strings.TrimSpace(r.FormValue("path")), `/\`),
 		Dir:    strings.TrimSpace(r.FormValue("dir")),
 		Back:   strings.TrimSpace(r.FormValue("back")),
-		GitHub: s.githubView(),
 	}
+	v.SignIns, v.Repos = s.signInViews()
 	fail := func(err error) {
 		v.Error = err.Error()
 		s.render(w, "clone", v)
@@ -125,9 +130,11 @@ func (s *server) cloneHandler(w http.ResponseWriter, r *http.Request) {
 			fail(errors.New("an access token is sent only over https://: use the repository's https:// address"))
 			return
 		}
-		if origin == gitrepo.GitHubOrigin && v.GitHub.Login != "" {
-			fail(errors.New("you are signed in to GitHub, and git uses that sign-in there: leave the token out"))
-			return
+		for _, si := range v.SignIns {
+			if si.Login != "" && si.origin == origin {
+				fail(errors.New("you are signed in to " + si.Name + ", and git uses that sign-in there: leave the token out"))
+				return
+			}
 		}
 	}
 	dest := filepath.Join(filepath.Clean(v.Dir), name)
