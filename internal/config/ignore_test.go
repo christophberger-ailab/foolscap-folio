@@ -96,3 +96,31 @@ func TestIgnoreSetting(t *testing.T) {
 		t.Error("a bad pattern loads")
 	}
 }
+
+// What the renders write is left out wherever it goes: below the output
+// folder, and in the folders the formats name themselves, one per audience
+// for a website (issue #271).
+func TestIgnoreLeavesOutFormatDirs(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "book"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "book", "a.md"), []byte("# a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	yml := "output: out\naudiences: [pro, kid]\nformats:\n  web: {dir: site}\n  pdf: {dir: \"print/{audience}\"}\n  docx: {type: docx}\n"
+	if err := os.WriteFile(filepath.Join(root, FileName), []byte(yml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ig := ReadIgnore(root)
+	for _, p := range []string{"out/docx/a.md", "site-pro/a.md", "site-kid/x/a.md", "print/pro/a.md", "print/kid"} {
+		if !ig.Match(p, false) {
+			t.Errorf("%s is not left out", p)
+		}
+	}
+	for _, p := range []string{"book/a.md", "site/a.md", "print/a.md", "outside.md"} {
+		if ig.Match(p, false) {
+			t.Errorf("%s is left out", p)
+		}
+	}
+}
