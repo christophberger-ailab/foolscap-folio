@@ -10,9 +10,11 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 	"github.com/signintech/gopdf"
 )
 
@@ -63,11 +65,9 @@ func place(c image.Config, w, h float64, fill bool) (x, y, iw, ih float64) {
 	return w - iw, h - ih, iw, ih
 }
 
-// cover draws the cover on a page of its own.
+// cover draws the cover on the current page, which is empty.
 func (w *pdfWriter) cover(c Cover) error {
 	p := w.p
-	p.AddPage()
-	w.page++
 	x, y, iw, ih := 0.0, 0.0, pageW, pageH
 	if c.Image != "" {
 		if err := ValidateCover(c.Image); err != nil {
@@ -168,12 +168,15 @@ func (w *pdfWriter) coverLines(t CoverText, role string, x, y, iw, ih float64) (
 // CoverDOCX prepends the cover in its own section: the image anchored to
 // the page, the title and subtitle in frames positioned on it. All
 // original package parts, styles, relationships and body section
-// properties survive. The output is staged beside the destination and
-// replaced only after closing.
-func CoverDOCX(path string, c Cover) error {
-	if c.Image != "" {
-		if err := ValidateCover(c.Image); err != nil {
-			return err
+// properties survive. The volumes' covers, if any, go in place of the
+// volume marks the DOCX writer leaves (see volumeCovers). The output is
+// staged beside the destination and replaced only after closing.
+func CoverDOCX(path string, c Cover, volumes ...Cover) error {
+	for _, v := range append([]Cover{c}, volumes...) {
+		if v.Image != "" {
+			if err := ValidateCover(v.Image); err != nil {
+				return err
+			}
 		}
 	}
 	z, err := zip.OpenReader(path)
@@ -203,65 +206,22 @@ func CoverDOCX(path string, c Cover) error {
 	// The body's section is read to validate it, but not rewritten. Its
 	// margins, headers/footers, page numbering and other settings belong
 	// to the body.
-	bodyStart, _, w, h, err := bodyGeometry(doc)
+	bodyStart, section, w, h, err := bodyGeometry(doc)
 	if err != nil {
 		return err
 	}
-	// The image's box on the page, in twips.
-	x, y, iw, ih := 0.0, 0.0, float64(w), float64(h)
-	drawing := ""
-	if c.Image != "" {
-		if drawing, x, y, iw, ih, err = coverImage(files, c.Image, w, h); err != nil {
-			return err
-		}
-	}
-	var text strings.Builder
-	frame := ""
-	for _, t := range []CoverText{c.Title, c.Subtitle} {
-		if t.Text == "" {
-			continue
-		}
-		before := 0
-		if t.Below {
-			// Word joins paragraphs with the same frame into one.
-			t.X, t.Y, t.W, t.Center = c.Title.X, c.Title.Y, c.Title.W, c.Title.Center
-			before = int(math.Round(t.Size * 0.6 * 20))
-		}
-		top := y + t.Y*ih
-		if t.Baseline {
-			// Word sets a line's baseline about its ascent, 0.8 em in most
-			// fonts, below the top of the frame; 1 pt is 20 twips.
-			top -= t.Size * 0.8 * 20
-		}
-		frame = fmt.Sprintf(`<w:framePr w:w="%d" w:wrap="around" w:hAnchor="page" w:vAnchor="page" w:x="%d" w:y="%d"/>`,
-			int(math.Round(t.W*iw)), int(math.Round(x+t.X*iw)), int(math.Round(top)))
-		fmt.Fprintf(&text, `<w:p xmlns:w="%s"><w:pPr>%s<w:spacing w:before="%d" w:after="0"/>`, wordNS, frame, before)
-		if t.Center {
-			text.WriteString(`<w:jc w:val="center"/>`)
-		}
-		text.WriteString(`</w:pPr><w:r><w:rPr>`)
-		if t.Font != "" {
-			f := xmlText(t.Font)
-			fmt.Fprintf(&text, `<w:rFonts w:ascii="%s" w:hAnsi="%s" w:eastAsia="%s" w:cs="%s"/>`, f, f, f, f)
-		}
-		sz := int(math.Round(t.Size * 2))
-		fmt.Fprintf(&text, `<w:color w:val="%02X%02X%02X"/><w:sz w:val="%d"/><w:szCs w:val="%d"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`,
-			t.Color[0], t.Color[1], t.Color[2], sz, sz, xmlText(t.Text))
-	}
-	bookmark := ""
-	if c.Anchor != "" {
-		// Named as the DOCX writer names a heading's bookmark: the ID's
-		// first 40 characters.
-		name := []rune(c.Anchor)
-		bookmark = fmt.Sprintf(`<w:bookmarkStart w:id="2147483645" w:name="%s"/><w:bookmarkEnd w:id="2147483645"/>`, xmlText(string(name[:min(len(name), 40)])))
-	}
-	// Local namespaces avoid assumptions about the document root's
-	// prefixes. The cover section has no header/footer references; the
-	// first section consequently has none. The following original section
+	// The cover section has no header/footer references; the first
+	// section consequently has none. The following original section
 	// keeps its own.
-	fragment := text.String() + fmt.Sprintf(`<w:p xmlns:w="%s" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:pPr><w:spacing w:before="0" w:after="0"/><w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="%d" w:h="%d"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:pPr>%s%s</w:p>`,
-		wordNS, w, h, bookmark, drawing)
-	files["word/document.xml"] = append(append(append([]byte{}, doc[:bodyStart]...), []byte(fragment)...), doc[bodyStart:]...)
+	front, err := coverSection(files, c, w, h, 0, "")
+	if err != nil {
+		return err
+	}
+	doc = append(append(append([]byte{}, doc[:bodyStart]...), front...), doc[bodyStart:]...)
+	if doc, err = volumeCovers(files, doc, section, volumes, w, h); err != nil {
+		return err
+	}
+	files["word/document.xml"] = doc
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".folio-cover-*.docx")
 	if err != nil {
 		return err
@@ -313,9 +273,138 @@ func CoverDOCX(path string, c Cover) error {
 	return os.Rename(name, path)
 }
 
+// coverSection returns the cover c as a section of its own on a page of
+// w×h twips: the title and subtitle in frames, then the paragraph that
+// anchors the image and ends the section, whose properties start with
+// refs. n tells the covers of a document apart.
+func coverSection(files map[string][]byte, c Cover, w, h, n int, refs string) (string, error) {
+	// The image's box on the page, in twips.
+	x, y, iw, ih := 0.0, 0.0, float64(w), float64(h)
+	drawing := ""
+	if c.Image != "" {
+		var err error
+		if drawing, x, y, iw, ih, err = coverImage(files, c.Image, w, h, n); err != nil {
+			return "", err
+		}
+	}
+	var text strings.Builder
+	for _, t := range []CoverText{c.Title, c.Subtitle} {
+		if t.Text == "" {
+			continue
+		}
+		before := 0
+		if t.Below {
+			// Word joins paragraphs with the same frame into one.
+			t.X, t.Y, t.W, t.Center = c.Title.X, c.Title.Y, c.Title.W, c.Title.Center
+			before = int(math.Round(t.Size * 0.6 * 20))
+		}
+		top := y + t.Y*ih
+		if t.Baseline {
+			// Word sets a line's baseline about its ascent, 0.8 em in most
+			// fonts, below the top of the frame; 1 pt is 20 twips.
+			top -= t.Size * 0.8 * 20
+		}
+		frame := fmt.Sprintf(`<w:framePr w:w="%d" w:wrap="around" w:hAnchor="page" w:vAnchor="page" w:x="%d" w:y="%d"/>`,
+			int(math.Round(t.W*iw)), int(math.Round(x+t.X*iw)), int(math.Round(top)))
+		fmt.Fprintf(&text, `<w:p xmlns:w="%s"><w:pPr>%s<w:spacing w:before="%d" w:after="0"/>`, wordNS, frame, before)
+		if t.Center {
+			text.WriteString(`<w:jc w:val="center"/>`)
+		}
+		text.WriteString(`</w:pPr><w:r><w:rPr>`)
+		if t.Font != "" {
+			f := xmlText(t.Font)
+			fmt.Fprintf(&text, `<w:rFonts w:ascii="%s" w:hAnsi="%s" w:eastAsia="%s" w:cs="%s"/>`, f, f, f, f)
+		}
+		sz := int(math.Round(t.Size * 2))
+		fmt.Fprintf(&text, `<w:color w:val="%02X%02X%02X"/><w:sz w:val="%d"/><w:szCs w:val="%d"/></w:rPr><w:t xml:space="preserve">%s</w:t></w:r></w:p>`,
+			t.Color[0], t.Color[1], t.Color[2], sz, sz, xmlText(t.Text))
+	}
+	bookmark := ""
+	if c.Anchor != "" {
+		// Named as the DOCX writer names a heading's bookmark: the ID's
+		// first 40 characters.
+		name := []rune(c.Anchor)
+		bookmark = fmt.Sprintf(`<w:bookmarkStart w:id="%d" w:name="%s"/><w:bookmarkEnd w:id="%[1]d"/>`, 2147483645-n, xmlText(string(name[:min(len(name), 40)])))
+	}
+	// Local namespaces avoid assumptions about the document root's
+	// prefixes.
+	return text.String() + fmt.Sprintf(`<w:p xmlns:w="%s" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:pPr><w:spacing w:before="0" w:after="0"/><w:sectPr>%s<w:type w:val="nextPage"/><w:pgSz w:w="%d" w:h="%d"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:pPr>%s%s</w:p>`,
+		wordNS, refs, w, h, bookmark, drawing), nil
+}
+
+// pageStart is the attribute of a section's page numbering that restarts
+// it.
+var pageStart = regexp.MustCompile(`\s+w:start="[^"]*"`)
+
+// volumeCovers puts each volume's cover, in order, in place of the next
+// volume mark in doc: the body's section, section, ends before it, its
+// page numbering continued, and the cover's section has blank headers and
+// footers, which it would otherwise take from the section before. The
+// volume's title, which follows, needs no page break of its own. A
+// cover without a mark is an error; a mark without a cover is dropped.
+func volumeCovers(files map[string][]byte, doc, section []byte, volumes []Cover, w, h int) ([]byte, error) {
+	mark := []byte(markdown.VolumeMark)
+	if len(volumes) > 0 {
+		refs, err := blankParts(files)
+		if err != nil {
+			return nil, err
+		}
+		if len(section) == 0 {
+			section = fmt.Appendf(nil, `<w:sectPr><w:pgSz w:w="%d" w:h="%d"/></w:sectPr>`, w, h)
+		}
+		end := `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>` + pageStart.ReplaceAllString(string(section), "") + `</w:pPr></w:p>`
+		for i, v := range volumes {
+			at := bytes.Index(doc, mark)
+			if at < 0 {
+				return nil, fmt.Errorf("%d volume covers for %d volumes", len(volumes), i)
+			}
+			cover, err := coverSection(files, v, w, h, i+1, refs)
+			if err != nil {
+				return nil, err
+			}
+			rest := doc[at+len(mark):]
+			if e := bytes.Index(rest, []byte("</w:pPr>")); e >= 0 {
+				rest = append(bytes.Replace(rest[:e:e], []byte("<w:pageBreakBefore/>"), nil, 1), rest[e:]...)
+			}
+			doc = append(append([]byte{}, doc[:at]...), append([]byte(end+cover), rest...)...)
+		}
+	}
+	return bytes.ReplaceAll(doc, mark, nil), nil
+}
+
+// blankParts adds an empty header and footer to the package and returns
+// the references that give a section them for its default and even
+// pages.
+func blankParts(files map[string][]byte) (string, error) {
+	var refs strings.Builder
+	for _, k := range []struct{ kind, root string }{{"header", "hdr"}, {"footer", "ftr"}} {
+		id, name := "folioBlank"+k.kind, "folio-blank-"+k.kind+".xml"
+		for bytes.Contains(files["word/_rels/document.xml.rels"], []byte(`Id="`+id+`"`)) || files["word/"+name] != nil {
+			id, name = id+"x", "x"+name
+		}
+		files["word/"+name] = fmt.Appendf(nil, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:%s xmlns:w="%s"><w:p/></w:%[1]s>`, k.root, wordNS)
+		rels, err := appendXML(files["word/_rels/document.xml.rels"], fmt.Sprintf(
+			`<Relationship Id="%s" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/%s" Target="%s"/>`, id, k.kind, name))
+		if err != nil {
+			return "", err
+		}
+		files["word/_rels/document.xml.rels"] = rels
+		types, err := appendXML(files["[Content_Types].xml"], fmt.Sprintf(
+			`<Override PartName="/word/%s" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.%s+xml"/>`, name, k.kind))
+		if err != nil {
+			return "", err
+		}
+		files["[Content_Types].xml"] = types
+		for _, t := range []string{"default", "even"} {
+			fmt.Fprintf(&refs, `<w:%sReference w:type="%s" r:id="%s"/>`, k.kind, t, id)
+		}
+	}
+	return refs.String(), nil
+}
+
 // coverImage adds the cover image to the package files and returns the
 // run that anchors it to a page of w×h twips, and its box on the page.
-func coverImage(files map[string][]byte, cover string, w, h int) (run string, x, y, iw, ih float64, err error) {
+func coverImage(files map[string][]byte, cover string, w, h, n int) (run string, x, y, iw, ih float64, err error) {
 	rels, types := files["word/_rels/document.xml.rels"], files["[Content_Types].xml"]
 	id := "qmCover"
 	for bytes.Contains(rels, []byte(`Id="`+id+`"`)) {
@@ -351,8 +440,8 @@ func coverImage(files map[string][]byte, cover string, w, h int) (run string, x,
 	cx := min(int64(math.Round(iw*635)), pageCX)
 	cy := min(int64(math.Round(ih*635)), pageCY)
 	offX, offY := pageCX-cx, pageCY-cy
-	run = fmt.Sprintf(`<w:r><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionV><wp:extent cx="%d" cy="%d"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="2147483646" name="folio cover"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Cover"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`,
-		offX, offY, cx, cy, id, cx, cy)
+	run = fmt.Sprintf(`<w:r><w:drawing><wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>%d</wp:posOffset></wp:positionV><wp:extent cx="%d" cy="%d"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="%d" name="folio cover"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="Cover"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`,
+		offX, offY, cx, cy, 2147483646-n, id, cx, cy)
 	return
 }
 

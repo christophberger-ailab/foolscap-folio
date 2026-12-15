@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/christophberger-ailab/foolscap-folio/internal/markdown"
 	"golang.org/x/image/font/gofont/gomono"
 )
 
@@ -169,4 +170,61 @@ func readDOCX(t *testing.T, path string) map[string]string {
 		got[f.Name] = string(b)
 	}
 	return got
+}
+
+// Each volume of a bundle opens on its book's cover, in a section of its
+// own with blank headers and footers, at the volume marks the DOCX writer
+// leaves; the body's section ends before it, its page numbering not
+// restarted (issue #279).
+func TestCoverDOCXVolumes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "bundle.docx")
+	title := func(s string) string {
+		return markdown.VolumeMark + `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:pageBreakBefore/></w:pPr><w:r><w:t>` + s + `</w:t></w:r></w:p>`
+	}
+	writeDOCX(t, path, `<w:p><w:r><w:t>Front</w:t></w:r></w:p>`+title("User")+`<w:p><w:r><w:t>Text</w:t></w:r></w:p>`+title("Admin")+
+		`<w:sectPr xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:footerReference w:type="default" r:id="rId9"/><w:pgSz w:w="11906" w:h="16838"/><w:pgNumType w:start="1"/></w:sectPr>`)
+	cover := func(s string) Cover { return Cover{Title: CoverText{Text: s, Size: 36, X: 0.1, Y: 0.3, W: 0.8}} }
+	if err := CoverDOCX(path, cover("Superguide"), cover("User Guide"), cover("Admin Guide")); err != nil {
+		t.Fatal(err)
+	}
+	parts := readDOCX(t, path)
+	doc := parts["word/document.xml"]
+	rest := doc
+	for _, want := range []string{">Superguide<", ">Front<", ">User Guide<", "<w:sectPr", ">User<", ">Text<", ">Admin Guide<", "<w:sectPr", ">Admin<"} {
+		i := strings.Index(rest, want)
+		if i < 0 {
+			t.Fatalf("missing %q, or out of order, in:\n%s", want, doc)
+		}
+		rest = rest[i+len(want):]
+	}
+	if n := strings.Count(doc, "<w:sectPr"); n != 6 {
+		t.Errorf("%d sections, want the cover's, two per volume and the body's", n)
+	}
+	if n := strings.Count(doc, `rId9`); n != 3 {
+		t.Errorf("the body's footer in %d sections, want 3", n)
+	}
+	if n := strings.Count(doc, `w:start=`); n != 1 {
+		t.Errorf("page numbering restarted %d times, want once", n)
+	}
+	for _, gone := range []string{markdown.VolumeMark, "<w:pageBreakBefore/>"} {
+		if strings.Contains(doc, gone) {
+			t.Errorf("%s left in:\n%s", gone, doc)
+		}
+	}
+	if n := strings.Count(doc, `<w:headerReference w:type="even"`); n != 2 {
+		t.Errorf("%d volume covers with a blank even-page header, want 2", n)
+	}
+	var blank int
+	for name, s := range parts {
+		if strings.HasPrefix(name, "word/folio-blank-") && strings.Contains(parts["[Content_Types].xml"], `PartName="/`+name+`"`) &&
+			strings.Contains(parts["word/_rels/document.xml.rels"], `Target="`+strings.TrimPrefix(name, "word/")+`"`) && s != "" {
+			blank++
+		}
+	}
+	if blank != 2 {
+		t.Errorf("%d blank header and footer parts, want 2", blank)
+	}
+	if err := CoverDOCX(path, cover("Superguide"), cover("One")); err == nil {
+		t.Error("no error for a cover without a volume")
+	}
 }

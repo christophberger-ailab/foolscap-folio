@@ -1,9 +1,15 @@
 package build
 
 import (
+	"archive/zip"
+	"bytes"
 	"fmt"
+	"image"
+	"image/png"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -97,7 +103,9 @@ func TestRenderBundle(t *testing.T) {
 			t.Fatal(err)
 		}
 		all := strings.Join(log, "\n")
-		if notFound := strings.Contains(all, "not found"); notFound != (tc.missing != "") || !strings.Contains(all, tc.missing) {
+		// The volumes' covers come from meta: coverpage.
+		guide := strings.Join(slices.DeleteFunc(log, func(l string) bool { return !strings.Contains(l, "topic guide:") }), "\n")
+		if notFound := strings.Contains(guide, "not found"); notFound != (tc.missing != "") || !strings.Contains(guide, tc.missing) {
 			t.Errorf("%s: log:\n%s", tc.brand, all)
 		}
 		for _, ext := range []string{"docx", "pdf"} {
@@ -126,5 +134,72 @@ func TestRenderBundleSite(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(dir, topic)); err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+// A bundle's document has the bundle's cover in front and each volume's
+// own cover before the volume: the topic's cover image, or the topic's
+// cover page template of meta: coverpage with the topic's title and
+// subtitle (issue #279).
+func TestRenderBundleVolumeCovers(t *testing.T) {
+	var img bytes.Buffer
+	if err := png.Encode(&img, image.NewGray(image.Rect(0, 0, 21, 29))); err != nil {
+		t.Fatal(err)
+	}
+	color := func(c string) string {
+		return strings.Replace(strings.Replace(templateSVG, "#003366", c, 1), "%s", `<path id="subtitle" fill="#ffffff" d="M21 80 h60 v10 h-60 z"/>`, 1)
+	}
+	sel := bundleProject(t, "  handout: {type: [docx, pdf]}", map[string]string{
+		"folio.yml": "formats:\n  handout: {type: [docx, pdf]}\ntopics:\n  user: {}\n  admin: {cover: assets/admin.png}\n" +
+			"bundles:\n  guide:\n    title: Superguide\n    topics: [user, admin]\n",
+		"user/index.md":                   "---\ntitle: User Guide\nsubtitle: For everyday use\n---\n\nFor users.\n",
+		"assets/admin.png":                img.String(),
+		BrandFile:                         "meta:\n  coverpage: assets/templates/cover.svg\n  bundle-coverpage: assets/templates/bundle.svg\n",
+		"assets/templates/bundle.svg":     color("#003366"),
+		"assets/templates/cover_user.svg": color("#663300"),
+	})[0]
+	var log []string
+	if err := Render(sel, Options{}, func(f string, a ...any) { log = append(log, fmt.Sprintf(f, a...)) }); err != nil {
+		t.Fatal(err)
+	}
+	if all := strings.Join(log, "\n"); strings.Contains(all, "warning") {
+		t.Errorf("log:\n%s", all)
+	}
+	out := filepath.Join(sel.Config.Root, "_output", "handout", "guide")
+	z, err := zip.OpenReader(out + ".docx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	var doc string
+	media := map[string]bool{}
+	for _, f := range z.File {
+		r, _ := f.Open()
+		b, _ := io.ReadAll(r)
+		r.Close()
+		switch {
+		case f.Name == "word/document.xml":
+			doc = string(b)
+		case strings.HasPrefix(f.Name, "word/media/"):
+			media[string(b)] = true
+		}
+	}
+	rest := doc
+	for _, want := range []string{">Superguide<", ">User Guide<", ">For everyday use<", "folio cover", ">User Guide<", ">For users.<", "folio cover", ">Admin Guide<"} {
+		i := strings.Index(rest, want)
+		if i < 0 {
+			t.Fatalf("missing %q, or out of order, in:\n%s", want, doc)
+		}
+		rest = rest[i+len(want):]
+	}
+	if !media[img.String()] || len(media) != 3 {
+		t.Errorf("%d distinct cover images, want the bundle's, the user guide's and admin.png", len(media))
+	}
+	pdf, err := os.ReadFile(out + ".pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(pdf), "/Subtype /Image"); n < 3 {
+		t.Errorf("%d images in the PDF, want the three covers", n)
 	}
 }

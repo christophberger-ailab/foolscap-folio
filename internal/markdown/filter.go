@@ -283,6 +283,10 @@ const SectionClass = "folio-section"
 // preliminaries.
 const VolumeClass = "folio-volume"
 
+// VolumeMark is the XML comment the DOCX writer puts before a volume's
+// title, where the volume's cover goes.
+const VolumeMark = "<!--" + VolumeClass + "-->"
+
 // BookmarkClass is the class of the div a draft puts below the title of
 // a bookmarked page, holding 🔖; the renderers set it in the top right
 // corner of the page the title is on rather than in the text.

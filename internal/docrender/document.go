@@ -31,7 +31,10 @@ type Options struct {
 	Root, Title string
 	// Cover is the page put in front of the document, if any.
 	Cover Cover
-	TOC   bool
+	// Volumes are the covers of a bundle's volumes, in order, each put
+	// before its volume's title.
+	Volumes []Cover
+	TOC     bool
 	// Lang is the document language; it picks the contents heading.
 	Lang string
 	// Markdown is the document to lay out when no Pandoc document is

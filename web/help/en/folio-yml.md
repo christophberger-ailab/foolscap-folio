@@ -155,7 +155,7 @@ bundles:
 | `audiences` | list of names | all | The only audiences this bundle is rendered for. |
 | `vars` | map of strings | none | Variables of this bundle. |
 
-A bundle's document has one table of contents for all its volumes. Each volume opens on a page of its own with its topic's title, set larger than a section's, followed by the topic's index page and then its sections and chapters, numbered as the topic's own book is. Without a `cover`, the cover is drawn from `_brand.yml`'s `meta: bundle-coverpage` template, or else from `meta: coverpage`. A topic that is not for an audience is left out of that audience's bundle.
+A bundle's document has one table of contents for all its volumes. Each volume opens on its topic's cover, as the topic's own document has it: the topic's `cover`, or else the topic's `meta: coverpage` template with the topic's title and subtitle. A page of its own with the topic's title follows, set larger than a section's, followed by the topic's index page and then its sections and chapters, numbered as the topic's own book is. Without the bundle's own `cover`, its front cover is drawn from `_brand.yml`'s `meta: bundle-coverpage` template, or else from `meta: coverpage`. A topic that is not for an audience is left out of that audience's bundle.
 
 A bundle is named like a topic: `folio render superguide` renders it alone, and a format's `topics` list may name it. The variable `{topic}` is the bundle's name, and so is `{bundle}`, so the document is written to `superguide.pdf` by default. A bundle's website goes into `<dir>-<bundle>` beside the project's site, unless the format's `dir` holds a placeholder. A bundle's name must not be a topic's, nor `all`.
 
