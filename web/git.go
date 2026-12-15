@@ -16,9 +16,10 @@ import (
 // changed since the last commit split by whether they are staged, and the
 // outcome of whatever the user last asked for.
 type gitView struct {
-	// Repo says the panel has something to act on: git is installed and
-	// the project is inside a working tree. When it is false, Error says
-	// which of the two is missing and the panel shows nothing else.
+	// Repo says the panel has something to act on: the project is inside
+	// a working tree, which gitrepo works on with git, or with go-git
+	// where git is not installed. When it is false, Error says why and
+	// the panel shows nothing else.
 	Repo     bool
 	Branch   string
 	Upstream string
@@ -50,9 +51,6 @@ func gitStatus(root string, v gitView) gitView {
 	switch {
 	case root == "":
 		v.Error = "no project open"
-		return v
-	case !gitrepo.Available():
-		v.Error = "git is not installed, so the panel has nothing to work with"
 		return v
 	case !gitrepo.IsRepo(root):
 		v.Error = "this project is not inside a Git working tree"

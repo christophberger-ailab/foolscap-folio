@@ -2,9 +2,11 @@
 
 The `Git` tab beside the editor shows the Git pane with the changes since the last commit (see [the panes](panes.md)). It runs the real `git` command, so your hooks, credential helpers, signing, and config apply as in a terminal. No prompts are possible, so anything that needs a terminal will fail with a message.
 
+Without git installed, the pane still works: folio then does the same itself. Hooks, signing and credential helpers do not apply then, and Sync does not merge: when both sides have new commits, it says so and leaves the branch to git.
+
 ## Not a Git project
 
-If the project is not inside a Git working tree, or git is not installed, the pane says so instead of offering operations.
+If the project is not inside a Git working tree, the pane says so instead of offering operations.
 
 ## What you see
 

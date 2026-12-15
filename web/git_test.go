@@ -44,7 +44,7 @@ func TestOpenRefreshesTheGitPane(t *testing.T) {
 }
 
 // A project that is not a working tree gets an explanation instead of a
-// list of changes; the same route is what says so when git is missing.
+// list of changes.
 func TestGitOutsideARepository(t *testing.T) {
 	srv, _ := testServer(t)
 	rec := get(t, srv, "/git")
@@ -528,5 +528,38 @@ for (const [path, failed] of [["/git/stage", false], ["/git/unstage", false], ["
 	want := strings.Repeat(`"Fix typo"`+"\n", 6) + `""` + "\n"
 	if out := runNode(t, script); out != want {
 		t.Errorf("gitMessageAfter:\n%s\nwant:\n%s", out, want)
+	}
+}
+
+// Without git installed, the panel still works on the project's working
+// tree, through go-git: it lists the changes, shows their diff, stages and
+// commits them, and the tree's marks follow (#270).
+func TestGitPaneWithoutGit(t *testing.T) {
+	srv, root := gitProject(t)
+	t.Setenv("PATH", t.TempDir())
+	writeFile(t, root, "chapter2/second.qmd", "---\ntitle: Second\norder: 1\n---\n# Edited\n")
+
+	body := get(t, srv, "/git").Body.String()
+	if !strings.Contains(body, "chapter2/second.qmd") || strings.Contains(body, "not installed") {
+		t.Fatalf("change not listed without git:\n%s", body)
+	}
+	body = get(t, srv, "/git/diff?path=chapter2/second.qmd").Body.String()
+	if !strings.Contains(body, `class="git-dl git-dl-add"`) || !strings.Contains(body, "# Edited") {
+		t.Errorf("no diff without git:\n%s", body)
+	}
+	if rec := get(t, srv, "/watch"); rec.Code != 200 || !modifiedRow(t, rec.Body.String(), "chapter2/second.qmd") {
+		t.Errorf("edited page not marked without git: %d", rec.Code)
+	}
+
+	post(t, srv, "/git/stage", url.Values{"all": {"1"}})
+	// go-git's commit leaves the index and HEAD as they were and keeps no
+	// log; the branch it moves is what says the status changed.
+	get(t, srv, "/watch")
+	body = post(t, srv, "/git/commit", url.Values{"message": {"edit second"}}).Body.String()
+	if !strings.Contains(body, "No changes since the last commit.") {
+		t.Errorf("tree not clean after the commit:\n%s", body)
+	}
+	if rec := get(t, srv, "/watch"); rec.Code != 200 || modifiedRow(t, rec.Body.String(), "chapter2/second.qmd") {
+		t.Errorf("committed page still marked without git: %d", rec.Code)
 	}
 }
