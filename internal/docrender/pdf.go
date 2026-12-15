@@ -413,18 +413,18 @@ func (w *pdfWriter) callout(b Block) error {
 	w.left, w.right = left+calloutBar+calloutPad, right-calloutPad
 	headerH := 0.0
 	if len(c.Title) > 0 {
-		y := w.y
-		w.dry = true
-		for _, t := range c.Title {
-			if err := w.paragraph(t.Runs, 11, w.left, w.right-w.left); err != nil {
-				w.dry = false
+		for i, t := range c.Title {
+			h, err := w.measureParagraph(t.Runs, 11, w.right-w.left)
+			if err != nil {
 				return err
 			}
+			if i > 0 {
+				h += 7
+			}
+			headerH += h
 		}
-		w.dry = false
-		// paragraph leaves 7pt below; the header pads its text evenly.
-		headerH = w.y - y - 7 + 2*calloutPad
-		w.y = y
+		// The header pads its text evenly.
+		headerH += 2 * calloutPad
 	}
 	w.y += 3
 	w.ensure(headerH + 2*calloutPad + 11*1.35)
@@ -574,6 +574,16 @@ func (w *pdfWriter) draw(r Run, size, x, baseline float64) error {
 		x += sw
 	}
 	return nil
+}
+
+// measureParagraph returns the height paragraph takes to lay out runs,
+// less the 7pt it leaves below, without drawing them.
+func (w *pdfWriter) measureParagraph(runs []Run, size, width float64) (float64, error) {
+	y, dry := w.y, w.dry
+	defer func() { w.y, w.dry = y, dry }()
+	w.dry = true
+	err := w.paragraph(runs, size, w.left, width)
+	return w.y - y - 7, err
 }
 
 func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
@@ -735,10 +745,15 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 			if err != nil {
 				return err
 			}
-			// A caption's first line stays on the image's page.
+			// The caption stays whole on the image's page.
 			capSize, need := size*0.9, ih+10
+			caption := []Run{{Text: r.Caption, Italic: true}}
 			if r.Caption != "" {
-				need = ih + 4 + capSize*1.35
+				capH, err := w.measureParagraph(caption, capSize, width)
+				if err != nil {
+					return err
+				}
+				need = ih + 4 + capH
 			}
 			w.ensure(need)
 			if !w.dry {
@@ -751,7 +766,7 @@ func (w *pdfWriter) paragraph(runs []Run, size, left, width float64) error {
 				continue
 			}
 			w.y += ih + 4
-			if err = w.paragraph([]Run{{Text: r.Caption, Italic: true}}, capSize, left, width); err != nil {
+			if err = w.paragraph(caption, capSize, left, width); err != nil {
 				return err
 			}
 			continue

@@ -303,7 +303,7 @@ func (w *writer) paragraph(n ast.Node, c ctx) {
 	w.para(pp, content.String())
 	if figure {
 		cp := w.paraProps(c)
-		cp.style, cp.jc = w.styles.imageCaption(), "center"
+		cp.style, cp.jc, cp.keepLines = w.styles.imageCaption(), "center", true
 		w.para(cp, w.run(runProps{}, caption))
 	}
 }
@@ -354,7 +354,8 @@ type pPr struct {
 	pageBreak bool // the paragraph opens a page
 	corner    bool // a frame at the right margin, in the top margin of its page
 	keepNext  bool
-	numID     int // 0: not numbered
+	keepLines bool // the paragraph is not split across pages
+	numID     int  // 0: not numbered
 	ilvl      int
 	border    bool // bottom rule
 	shade     string
@@ -373,6 +374,9 @@ func (p pPr) String() string {
 	}
 	if p.keepNext {
 		b.WriteString(`<w:keepNext/>`)
+	}
+	if p.keepLines {
+		b.WriteString(`<w:keepLines/>`)
 	}
 	if p.pageBreak { // after keepNext and keepLines, as the schema orders them
 		b.WriteString(`<w:pageBreakBefore/>`)

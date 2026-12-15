@@ -300,3 +300,27 @@ func TestMarkdownDiagram(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A caption of several lines stays whole on its image's page: where the
+// image and the caption's first line would fit but not the rest, both move
+// to the next page.
+func TestSoleImageKeepsWholeCaption(t *testing.T) {
+	w := testWriter(t)
+	var pages []int
+	w.trace = func([]piece) { pages = append(pages, w.page) }
+	caption := strings.Repeat("A caption that runs over several lines. ", 6)
+	capH := 11 * 0.9 * 1.35
+	w.y = w.bottom() - (50 + 4 + 2*capH)
+	first := w.page
+	if err := w.paragraph([]Run{{Image: coverPNG(t), ImageHeight: "50pt", Caption: caption}}, 11, margin, 200); err != nil {
+		t.Fatal(err)
+	}
+	if len(pages) < 3 {
+		t.Fatalf("caption took %d lines, want several", len(pages))
+	}
+	for _, p := range pages {
+		if p != first+1 {
+			t.Fatalf("caption lines on pages %v, want all on page %d", pages, first+1)
+		}
+	}
+}

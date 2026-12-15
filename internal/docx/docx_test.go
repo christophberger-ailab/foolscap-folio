@@ -646,14 +646,15 @@ func TestMissingTemplate(t *testing.T) {
 }
 
 // An image alone in its paragraph gets its alt text as a caption paragraph
-// below it, kept with the picture; an inline image gets none.
+// below it, kept with the picture and whole on its page; an inline image
+// gets none.
 func TestImageCaption(t *testing.T) {
 	root := t.TempDir()
 	writePNG(t, filepath.Join(root, "a.png"), 20, 10)
 	p := build(t, "![A fine view](a.png)\n\nSee ![icon](a.png) here.\n\n![](a.png)\n", Options{Root: root})
 	doc := p["word/document.xml"]
 	has(t, doc, `<w:keepNext/>`, `<w:t xml:space="preserve">A fine view</w:t>`)
-	caption := regexp.MustCompile(`<w:p><w:pPr><w:pStyle w:val="Caption"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">([^<]*)</w:t></w:r></w:p>`)
+	caption := regexp.MustCompile(`<w:p><w:pPr><w:pStyle w:val="Caption"/><w:keepLines/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">([^<]*)</w:t></w:r></w:p>`)
 	if got := caption.FindAllStringSubmatch(doc, -1); len(got) != 1 || got[0][1] != "A fine view" {
 		t.Errorf("captions %q, want one, \"A fine view\":\n%s", got, abbreviate(doc))
 	}
