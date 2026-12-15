@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 
@@ -32,10 +33,8 @@ func cloneNoGit(url, dest, branch, proxy string) (string, error) {
 		Progress:     &out,
 		ProxyOptions: transport.ProxyOptions{URL: proxy},
 	}
-	if t := token(Origin(url)); t != "" {
-		// The same credentials authEnv hands git: GitHub, Azure DevOps
-		// and GitLab all take a token as the password of any user.
-		opts.Auth = &githttp.BasicAuth{Username: "x-access-token", Password: t}
+	if a := authFor(url); a != nil {
+		opts.Auth = a
 	}
 	if branch != "" {
 		opts.ReferenceName = plumbing.NewBranchReferenceName(branch)
@@ -52,12 +51,23 @@ func cloneNoGit(url, dest, branch, proxy string) (string, error) {
 	return out.String(), err
 }
 
-// token is the token for origin, "" for none.
-func token(origin string) string {
+// authFor is what go-git authenticates with at url: the header authEnv
+// hands git for its origin, or nil for none.
+func authFor(url string) githttp.AuthMethod {
 	tokens.Lock()
 	defer tokens.Unlock()
-	return tokens.m[origin]
+	if h, ok := tokens.m[Origin(url)]; ok {
+		return headerAuth(h)
+	}
+	return nil
 }
+
+// headerAuth sends an Authorization header as it stands.
+type headerAuth string
+
+func (h headerAuth) SetAuth(r *http.Request) { r.Header.Set("Authorization", string(h)) }
+func (h headerAuth) Name() string            { return "http-header-auth" }
+func (h headerAuth) String() string          { return "http-header-auth - <redacted>" }
 
 // openNoGit opens the repository dir is in, looking upwards for it as git
 // does.

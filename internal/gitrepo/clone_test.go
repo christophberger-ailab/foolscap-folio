@@ -2,6 +2,7 @@ package gitrepo
 
 import (
 	"encoding/base64"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -312,5 +313,33 @@ func TestProxyConfigured(t *testing.T) {
 	os.WriteFile(global, []byte("[http]\n\tproxy = http://p:1\n"), 0o644)
 	if !ProxyConfigured() {
 		t.Error("http.proxy not seen")
+	}
+}
+
+// A sign-in that hands out OAuth tokens is sent the way its host takes
+// them: Entra ID's as a bearer token, GitLab's as the password of the
+// user oauth2.
+func TestAuthEnvSchemes(t *testing.T) {
+	SetBearerToken("https://dev.azure.com/", "entra")
+	SetUserToken("https://gitlab.com/", "oauth2", "gl")
+	t.Cleanup(func() { SetToken("https://dev.azure.com/", ""); SetToken("https://gitlab.com/", "") })
+	env := authEnv(nil)
+	want := []string{
+		"GIT_CONFIG_COUNT=2",
+		"GIT_CONFIG_KEY_0=http.https://dev.azure.com/.extraheader", "GIT_CONFIG_VALUE_0=Authorization: Bearer entra",
+		"GIT_CONFIG_KEY_1=http.https://gitlab.com/.extraheader",
+		"GIT_CONFIG_VALUE_1=Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte("oauth2:gl")),
+	}
+	if !slices.Equal(env, want) {
+		t.Errorf("env = %v\nwant %v", env, want)
+	}
+	// go-git sends the same header.
+	req, _ := http.NewRequest(http.MethodGet, "https://dev.azure.com/org/_git/book", nil)
+	authFor("https://dev.azure.com/org/_git/book").SetAuth(req)
+	if got := req.Header.Get("Authorization"); got != "Bearer entra" {
+		t.Errorf("go-git header = %q", got)
+	}
+	if authFor("https://example.com/x.git") != nil {
+		t.Error("auth for a host without a token")
 	}
 }
