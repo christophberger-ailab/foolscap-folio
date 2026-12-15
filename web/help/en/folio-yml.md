@@ -75,6 +75,7 @@ publish:
 | `formats` | map | `web: {type: html}` | The output formats; see [formats](#formats). |
 | `audiences` | map | `all: {}` | The audiences; see [audiences](#audiences). |
 | `topics` | map | one per content folder | The topics; see [topics](#topics). |
+| `bundles` | map | none | Topics rendered together as one book; see [bundles](#bundles). |
 | `web` | map | `localhost`, port 8199 | Where `folio web` listens; see [web and preview](#web-and-preview). |
 | `preview` | map | `localhost`, port 8198 | Where `folio preview` listens. |
 | `publish` | map | none | Where `folio publish` copies the output to; see [publish](#publish). |
@@ -131,6 +132,32 @@ Each entry of `topics` is a content folder that renders into a book of its own. 
 | `vars` | map of strings | none | Variables of this topic. |
 
 **The topic `all`.** A topic named `all` is not a folder. Declared in `folio.yml`, with its own `formats` and `audiences`, it puts every topic into each website it takes part in, whatever the single topics restrict themselves to. On the command line, `--topic all` means every topic.
+
+## bundles
+
+Each entry of `bundles` renders several topics as one, keyed by a name you choose: in a document format, one DOCX or PDF with each topic as a volume; in a website format, one site of those topics alone. A user guide and an admin guide, say, become one book:
+
+```yaml
+bundles:
+  superguide:
+    title: Superguide
+    subtitle: All you need to know
+    topics: [user, admin]
+```
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `topics` | list of names | required | The topics, in the order of their volumes. |
+| `title` | string | the name | The title on the document's cover, and the website's title. |
+| `subtitle` | string | none | The subtitle on the document's cover. |
+| `cover` | path | none | An image put in front of the document as its cover. Placeholders allowed. |
+| `formats` | list of names | all | The only formats this bundle is rendered in. |
+| `audiences` | list of names | all | The only audiences this bundle is rendered for. |
+| `vars` | map of strings | none | Variables of this bundle. |
+
+A bundle's document has one table of contents for all its volumes. Each volume opens on a page of its own with its topic's title, set larger than a section's, followed by the topic's index page and then its sections and chapters, numbered as the topic's own book is. Without a `cover`, the cover is drawn from `_brand.yml`'s `meta: bundle-coverpage` template, or else from `meta: coverpage`. A topic that is not for an audience is left out of that audience's bundle.
+
+A bundle is named like a topic: `folio render superguide` renders it alone, and a format's `topics` list may name it. The variable `{topic}` is the bundle's name, and so is `{bundle}`, so the document is written to `superguide.pdf` by default. A bundle's website goes into `<dir>-<bundle>` beside the project's site, unless the format's `dir` holds a placeholder. A bundle's name must not be a topic's, nor `all`.
 
 ## Conditional content
 

@@ -14,6 +14,7 @@
 package build
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -112,6 +113,9 @@ func Render(sel config.Selection, o Options, log Logf) error {
 	}
 	brand, err := loadBrand(sel.Config.Root, sel.Config.UserBrand)
 	if err == nil {
+		if sel.Bundle != nil && brand != nil {
+			brand.Meta.Coverpage = cmp.Or(brand.Meta.BundleCoverpage, brand.Meta.Coverpage)
+		}
 		err = brand.interpolate(sel.Vars())
 	}
 	if err != nil {
@@ -341,8 +345,29 @@ func dropTitle(doc *markdown.Document, id string) {
 
 // Flatten returns a document selection's Markdown — the topic folder
 // flattened, shortcodes resolved — and its book's title, subtitle and
-// title ID, the variables in them not resolved.
+// title ID, the variables in them not resolved. A bundle's Markdown is the
+// contents marker and then each of its topics, flattened as a volume; its
+// book is the bundle's.
 func Flatten(sel config.Selection, log Logf) (string, Book, error) {
+	if sel.Bundle == nil {
+		return flatten(sel, log, false)
+	}
+	parts := []string{"::: " + markdown.TOCClass + "\n:::"}
+	for _, t := range sel.Topics {
+		ts := sel
+		ts.Topic, ts.Topics, ts.Bundle = t, nil, nil
+		text, _, err := flatten(ts, log, true)
+		if err != nil {
+			return "", Book{}, err
+		}
+		parts = append(parts, text)
+	}
+	return strings.Join(parts, "\n\n"), Book{Title: sel.Bundle.Title, Subtitle: sel.Bundle.Subtitle}, nil
+}
+
+// flatten returns a topic's Markdown and book, as Flatten does, or the
+// Markdown of a bundle's volume.
+func flatten(sel config.Selection, log Logf, volume bool) (string, Book, error) {
 	log = log.or()
 	root := sel.Config.Root
 	tree, err := loadTopic(sel.Config, sel.Topic)
@@ -367,6 +392,7 @@ func Flatten(sel config.Selection, log Logf) (string, Book, error) {
 		ChaptersPerPart: sel.Format.ChaptersPerPart,
 		Draft:           sel.Draft,
 		PageMarkers:     true,
+		Volume:          volume,
 	})
 	if err != nil {
 		return "", Book{}, err
@@ -496,6 +522,10 @@ func renderSite(sel config.Selection, dir string, dryRun bool, log Logf) error {
 		log("note: %s", n)
 	}
 	exp := Expander(sel, log)
+	title := sel.Config.Title
+	if sel.Bundle != nil {
+		title = sel.Bundle.Title
+	}
 	err = site.Build(site.Options{
 		Footer:        footer(sel, log),
 		BrandCSS:      brandCSS,
@@ -504,7 +534,7 @@ func renderSite(sel config.Selection, dir string, dryRun bool, log Logf) error {
 		SidebarLogo:   sideLogo,
 		Root:          sel.Config.Root,
 		OutDir:        dir,
-		Title:         sel.Config.Title,
+		Title:         title,
 		Lang:          sel.Config.Lang,
 		CalloutTitles: sel.Config.CalloutTitles,
 		Topics:        topics,

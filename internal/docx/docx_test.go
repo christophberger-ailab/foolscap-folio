@@ -646,14 +646,15 @@ func TestMissingTemplate(t *testing.T) {
 }
 
 // An image alone in its paragraph gets its alt text as a caption paragraph
-// below it, kept with the picture; an inline image gets none.
+// below it, kept with the picture and whole on its page; an inline image
+// gets none.
 func TestImageCaption(t *testing.T) {
 	root := t.TempDir()
 	writePNG(t, filepath.Join(root, "a.png"), 20, 10)
 	p := build(t, "![A fine view](a.png)\n\nSee ![icon](a.png) here.\n\n![](a.png)\n", Options{Root: root})
 	doc := p["word/document.xml"]
 	has(t, doc, `<w:keepNext/>`, `<w:t xml:space="preserve">A fine view</w:t>`)
-	caption := regexp.MustCompile(`<w:p><w:pPr><w:pStyle w:val="Caption"/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">([^<]*)</w:t></w:r></w:p>`)
+	caption := regexp.MustCompile(`<w:p><w:pPr><w:pStyle w:val="Caption"/><w:keepLines/><w:jc w:val="center"/></w:pPr><w:r><w:t xml:space="preserve">([^<]*)</w:t></w:r></w:p>`)
 	if got := caption.FindAllStringSubmatch(doc, -1); len(got) != 1 || got[0][1] != "A fine view" {
 		t.Errorf("captions %q, want one, \"A fine view\":\n%s", got, abbreviate(doc))
 	}
@@ -991,4 +992,16 @@ func TestCalloutColors(t *testing.T) {
 	doc := build(t, "::: {.callout-note title=T color=red background-color=gold}\nA\n:::\n\n::: {.callout background-color=#ffd}\nB\n:::\n", Options{})["word/document.xml"]
 	has(t, doc, border("left", "single", 24, "FF0000"), `w:fill="FFD700"`, `w:fill="FFFFDD"`)
 	lacks(t, doc, `w:color="0D6EFD"`)
+}
+
+// A volume's title opens a page and is set a third larger than a
+// section's; the headings of its preliminaries are not listed (issue #273).
+func TestVolumeTitle(t *testing.T) {
+	md := "::: folio-toc\n:::\n\n:::: folio-volume\n# User {#u}\n\n## Welcome {#w}\n::::\n\n# Chapter One {#c}\n"
+	doc := build(t, md, Options{TOC: true})["word/document.xml"]
+	// The fallback Heading 1 is 16pt, so the title is 28.4pt (57 half-points).
+	has(t, doc, `<w:pStyle w:val="Heading1"/><w:pageBreakBefore/>`,
+		`<w:sz w:val="57"/><w:szCs w:val="57"/></w:rPr><w:t xml:space="preserve">User</w:t>`)
+	lacks(t, doc, `<w:pStyle w:val="Heading2"/>`)
+	lacks(t, doc, `w:anchor="w"`)
 }

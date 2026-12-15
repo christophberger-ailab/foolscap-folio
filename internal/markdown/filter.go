@@ -278,6 +278,11 @@ func IsPageBreak(d *Div) bool { return d.Attrs.Has("pagebreak") || d.Attrs.Has("
 // a book, whose headings the renderers set in the section's fonts.
 const SectionClass = "folio-section"
 
+// VolumeClass is the class of the div that holds the index page of a
+// bundle's volume: its title, which opens the volume, and its
+// preliminaries.
+const VolumeClass = "folio-volume"
+
 // BookmarkClass is the class of the div a draft puts below the title of
 // a bookmarked page, holding 🔖; the renderers set it in the top right
 // corner of the page the title is on rather than in the text.

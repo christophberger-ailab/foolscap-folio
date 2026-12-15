@@ -58,6 +58,11 @@ type Options struct {
 	// the pages of the book apart.
 	PageMarkers bool
 
+	// Volume flattens the book as a volume of a bundle: its index page
+	// goes into a VolumeClass div, and the contents are the bundle's, so
+	// the book marks no place for them.
+	Volume bool
+
 	// site renders a page for a website, which keeps its headings as
 	// written. PageMarkdown sets it.
 	site bool
@@ -66,6 +71,10 @@ type Options struct {
 // SectionClass is the class of the div a section's page is wrapped in, so
 // that the renderers can set it apart from the chapters.
 const SectionClass = markdown.SectionClass
+
+// VolumeClass is the class of the div a volume's index page is wrapped
+// in (see Options.Volume).
+const VolumeClass = markdown.VolumeClass
 
 // TOCClass is the class of the empty div that marks where the contents
 // go: after the book's preliminaries, before its first section.
@@ -150,13 +159,17 @@ func renderNode(n *Node, parentAudience string, targets linkTargets, opts Option
 	if page != "" && opts.PageMarkers {
 		page = pageMarker(n) + "\n\n" + page
 	}
-	if page != "" && n.Depth == 1 {
+	switch {
+	case page == "":
+	case n.Depth == 1:
 		page = wrapInDiv(page, SectionClass)
+	case n.bookRoot && opts.Volume:
+		page = wrapInDiv(page, VolumeClass)
 	}
 	if page != "" {
 		bookBlocks = append(bookBlocks, page)
 	}
-	if n.bookRoot {
+	if n.bookRoot && !opts.Volume {
 		bookBlocks = append(bookBlocks, "::: "+TOCClass+"\n:::")
 	}
 	if pageSlides != "" {

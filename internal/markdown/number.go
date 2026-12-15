@@ -25,11 +25,12 @@ type Numbering struct {
 // level up. The preliminaries before the contents marker, the sections'
 // titles and the headings with the class `unnumbered` get no number. A book
 // without chapters numbers its sections instead. A title whose prefix
-// numbers it already, as n says, keeps it alone.
+// numbers it already, as n says, keeps it alone. Each volume of a bundle
+// is numbered as a book of its own; its index page gets no number.
 func NumberHeadings(d *Document, n Numbering) {
 	type heading struct {
-		h       *ast.Heading
-		section bool
+		h               *ast.Heading
+		section, volume bool
 	}
 	var hs []heading
 	chapters := false
@@ -44,9 +45,9 @@ func NumberHeadings(d *Document, n Numbering) {
 		}
 		if h, ok := n.(*ast.Heading); ok {
 			if listing {
-				s := InSection(h)
-				chapters = chapters || h.Level == 1 && !s
-				hs = append(hs, heading{h, s})
+				s, v := InSection(h), InVolume(h)
+				chapters = chapters || h.Level == 1 && !s && !v
+				hs = append(hs, heading{h, s, v})
 			}
 			return ast.WalkSkipChildren, nil
 		}
@@ -61,6 +62,13 @@ func NumberHeadings(d *Document, n Numbering) {
 	part := 0
 	for _, x := range hs {
 		level := x.h.Level
+		if x.volume {
+			if level <= 1 {
+				part = 0
+				clear(count[:])
+			}
+			continue
+		}
 		if x.section && chapters {
 			if level <= 1 {
 				if perPart {
@@ -201,9 +209,15 @@ func TOCMarker(root ast.Node) ast.Node {
 }
 
 // InSection reports whether n is part of a section's own page.
-func InSection(n ast.Node) bool {
+func InSection(n ast.Node) bool { return in(n, SectionClass) }
+
+// InVolume reports whether n is part of a volume's index page.
+func InVolume(n ast.Node) bool { return in(n, VolumeClass) }
+
+// in reports whether n is inside a div of the class.
+func in(n ast.Node, class string) bool {
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if d, ok := p.(*Div); ok && d.Attrs.Has(SectionClass) {
+		if d, ok := p.(*Div); ok && d.Attrs.Has(class) {
 			return true
 		}
 	}
