@@ -18,12 +18,13 @@ var DefaultIgnore = []string{"_*", ".*"}
 
 // Ignore says which paths of a project folio leaves out of renders,
 // previews and folio web: those that match the project's ignore patterns,
-// which follow the rules of .gitignore, and always the renders' output,
-// _build and .git. The zero value leaves out _build and .git alone.
+// which follow the rules of .gitignore, and always the renders' output
+// (the output folder and every format's own), _build and .git. The zero
+// value leaves out _build and .git alone.
 // It also knows the project's asset folders (see Asset).
 type Ignore struct {
 	patterns []pattern
-	output   string
+	outputs  []string
 	assets   []string
 }
 
@@ -37,7 +38,8 @@ type pattern struct {
 // NewIgnore reads the gitignore patterns lines; output is the directory
 // the renders write below, project-relative.
 func NewIgnore(lines []string, output string) (Ignore, error) {
-	ig := Ignore{output: strings.Trim(path.Clean("/"+output), "/")}
+	var ig Ignore
+	ig.addOutput(output)
 	for _, l := range lines {
 		l = strings.TrimSpace(l)
 		if l == "" || l[0] == '#' {
@@ -64,10 +66,22 @@ func NewIgnore(lines []string, output string) (Ignore, error) {
 	return ig, nil
 }
 
+// addOutput leaves out dir, a project-relative folder the renders write
+// below; the project root itself is never left out.
+func (ig *Ignore) addOutput(dir string) {
+	if dir = strings.Trim(path.Clean("/"+dir), "/"); dir != "" && !slices.Contains(ig.outputs, dir) {
+		ig.outputs = append(ig.outputs, dir)
+	}
+}
+
 // ReadIgnore is the Ignore of the project at root, read from its
-// configuration file alone; it leaves out only what is always left out
-// when the file has no valid setting.
+// configuration file. When the project does not load, it falls back to
+// the file's ignore and output settings alone, and leaves out only what is
+// always left out when these are not valid either.
 func ReadIgnore(root string) Ignore {
+	if c, err := Load(root); err == nil {
+		return c.Skip
+	}
 	var c struct {
 		Ignore []string `yaml:"ignore"`
 		Output string   `yaml:"output"`
@@ -102,9 +116,10 @@ func (ig Ignore) Match(rel string, dir bool) bool {
 	if rel == "" {
 		return false
 	}
-	if rel == "_build" || strings.HasPrefix(rel, "_build/") ||
-		ig.output != "" && (rel == ig.output || strings.HasPrefix(rel, ig.output+"/")) {
-		return true
+	for _, out := range append([]string{"_build"}, ig.outputs...) {
+		if rel == out || strings.HasPrefix(rel, out+"/") {
+			return true
+		}
 	}
 	parts := strings.Split(rel, "/")
 	for i := range parts {

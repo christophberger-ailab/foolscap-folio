@@ -562,6 +562,12 @@ func (c *Config) complete() error {
 			return err
 		}
 	}
+	// What the formats write is left out like the output folder is.
+	for _, d := range c.OutputDirs()[1:] {
+		if rel, err := filepath.Rel(c.Root, d); err == nil && filepath.IsLocal(rel) {
+			c.Skip.addOutput(filepath.ToSlash(rel))
+		}
+	}
 	return nil
 }
 
@@ -569,7 +575,7 @@ func (c *Config) complete() error {
 // topic folders: the whole tree is then one topic, named after the root
 // folder, rendered to a website, a DOCX and a PDF.
 func (c *Config) looseTree() error {
-	folders, err := ContentFolders(c.Root, Ignore{output: "_output"})
+	folders, err := ContentFolders(c.Root, Ignore{outputs: []string{"_output"}})
 	if err != nil {
 		return err
 	}

@@ -668,7 +668,8 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
   of `.gitignore`: `_*/` is every folder whose name starts with `_`, at any
   depth; `/notes.md` is that file in the project root alone; `**/OLD/` is
   every folder named `OLD`; `!_keep/` takes a folder back in. Without the
-  key nothing is left out but the output directory, `_build` and `.git`, so
+  key nothing is left out but what the renders write (the output directory
+  and every format's `dir`), `_build` and `.git`, so
   a Markdown tree that was not laid out for folio renders whole. `folio init`
   and `folio migrate` write `ignore: ["_*", ".*"]`, the rule of Quarto and
   of earlier versions of folio: names starting with `_` or `.` are invisible.

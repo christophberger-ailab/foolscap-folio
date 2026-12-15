@@ -510,3 +510,21 @@ func TestSearchFreshRereadsTheProject(t *testing.T) {
 		t.Errorf("search for kumquat after a fresh run found %v, want fruit.qmd twice", found)
 	}
 }
+
+// Search leaves out what the renders write, wherever the formats put it
+// (issue #271).
+func TestSearchSkipsRenderOutput(t *testing.T) {
+	srv, root := testServer(t)
+	writeConfig(t, root, "output: build\nformats:\n  web: {dir: docs}\n  docx: {type: docx}\naudiences: [std]\ntopics:\n  chapter2:\n")
+	for _, name := range []string{"build/docx/x.md", "docs/chapter2/x.md", "chapter2/found.qmd"} {
+		p := filepath.Join(root, name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte("zebracrossing\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get(t, srv, "/")
+	if found := hits(t, searchFor(t, srv, "zebracrossing")); len(found) != 1 || found["chapter2/found.qmd"] == "" {
+		t.Errorf("search found %v, want only chapter2/found.qmd", found)
+	}
+}
