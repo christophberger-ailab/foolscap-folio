@@ -112,6 +112,7 @@ constraints:
       10: A bundle's document is its contents marker followed by each of its topics flattened as a book, in the bundle's order, each a volume; it has one table of contents (issue #273)
       10-1: 'A volume''s title, its topic''s book title, starts a new page and is set a third larger than a section''s title (9-0), in the section''s fonts; the contents list it, and neither list nor number the headings of the topic''s index page, which follow it as the volume''s preliminaries'
       10-2: 'Each volume is numbered as its topic''s own book: the prefixes (9), `numbered_headings` (9-2) and `chapters_per_part` (9-5) start again in each volume'
+      10-3: 'Each volume opens on its topic''s cover, before its title, in the DOCX and the PDF: the cover the topic''s own document has (5 to 5-7, the topic''s `cover:`, else `meta: coverpage:` with the topic''s title and subtitle, never `bundle-coverpage`); the cover page has no page number or footer, and in the DOCX it is a section of its own with blank headers and footers, the body''s page numbering continued (issue #279)'
 
   XREF:
     description: >

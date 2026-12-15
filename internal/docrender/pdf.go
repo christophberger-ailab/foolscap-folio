@@ -53,6 +53,11 @@ type pdfWriter struct {
 	// noteBottom is where the last note on the page ends, so the next
 	// one is set below it.
 	noteBottom float64
+	// volumes are the covers of the volumes still to come; covers are the
+	// pages volume covers are drawn on, which have no page number or
+	// footer.
+	volumes []Cover
+	covers  map[int]bool
 }
 
 // noteCol is the width of the column a draft's notes take from the text,
@@ -111,7 +116,8 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 	if err = fonts.register(p); err != nil {
 		return err
 	}
-	w := &pdfWriter{p: p, root: o.Root, ctx: ctx, fonts: fonts, colors: newPalette(o.Colors), sizes: o.Sizes, left: margin, right: pageW - margin, warn: o.Warn}
+	w := &pdfWriter{p: p, root: o.Root, ctx: ctx, fonts: fonts, colors: newPalette(o.Colors), sizes: o.Sizes, left: margin, right: pageW - margin, warn: o.Warn,
+		volumes: o.Volumes}
 	if hasNotes(bb) {
 		w.right -= noteCol
 	}
@@ -119,6 +125,7 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 		p.SetInfo(gopdf.PdfInfo{Title: o.Title})
 	}
 	if !o.Cover.empty() {
+		w.newPage()
 		if err = w.cover(o.Cover); err != nil {
 			return err
 		}
@@ -157,6 +164,9 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 	if err = w.body(bb); err != nil {
 		return err
 	}
+	if len(w.volumes) > 0 {
+		return fmt.Errorf("%d volume covers left over: more covers than volumes", len(w.volumes))
+	}
 	last := w.page
 	if tocPages > 0 {
 		// Fill numbers at the positions recorded during the actual text layout.
@@ -183,6 +193,9 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 		first = 2
 	}
 	for page := first; page <= last; page++ {
+		if w.covers[page] {
+			continue
+		}
 		if err = p.SetPage(page); err != nil {
 			return err
 		}
@@ -228,6 +241,9 @@ func (w *pdfWriter) footer(bb []Block, first, last int) error {
 	w.inset = -pageH // the footer never breaks the page
 	w.center = true
 	for page := first; page <= last; page++ {
+		if w.covers[page] {
+			continue
+		}
 		if err := w.p.SetPage(page); err != nil {
 			return err
 		}
@@ -295,6 +311,25 @@ func (w *pdfWriter) ensure(h float64) {
 	}
 }
 
+// volumeCover draws the next volume's cover, if there is one left, on the
+// page the volume's title would open, and opens the title a page after it.
+func (w *pdfWriter) volumeCover() error {
+	if len(w.volumes) == 0 {
+		return nil
+	}
+	c := w.volumes[0]
+	w.volumes = w.volumes[1:]
+	if w.covers == nil {
+		w.covers = map[int]bool{}
+	}
+	w.covers[w.page] = true
+	if err := w.cover(c); err != nil {
+		return err
+	}
+	w.newPage()
+	return nil
+}
+
 // top and bottom bound the text on a page.
 func (w *pdfWriter) top() float64    { return margin + w.inset }
 func (w *pdfWriter) bottom() float64 { return pageH - margin - w.inset }
@@ -342,6 +377,11 @@ func (w *pdfWriter) body(bb []Block) error {
 				// A section's title opens a page, as a book's part does.
 				if b.Level == 1 && w.y > w.top() {
 					w.newPage()
+				}
+			}
+			if b.Volume && b.Level == 1 {
+				if err := w.volumeCover(); err != nil {
+					return err
 				}
 			}
 			w.y += 12
@@ -451,6 +491,9 @@ func (w *pdfWriter) callout(b Block) error {
 	// The last block's spacing below closes the box.
 	end, last := w.y, w.page
 	for page := first; page <= last; page++ {
+		if w.covers[page] {
+			continue
+		}
 		if err := w.p.SetPage(page); err != nil {
 			return err
 		}

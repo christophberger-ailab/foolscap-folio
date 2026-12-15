@@ -269,6 +269,10 @@ func (w *writer) heading(n *ast.Heading, c ctx) {
 	if id != "" {
 		fmt.Fprintf(&content, `<w:bookmarkEnd w:id="%d"/>`, w.bmID)
 	}
+	if volume && title {
+		// Where the volume's cover goes (docrender.CoverDOCX).
+		w.out.WriteString(markdown.VolumeMark)
+	}
 	w.para(pPr{style: style, pageBreak: title}, content.String())
 }
 

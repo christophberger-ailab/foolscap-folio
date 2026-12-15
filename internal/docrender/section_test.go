@@ -2,7 +2,9 @@ package docrender
 
 import (
 	"context"
+	"maps"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -219,5 +221,51 @@ func TestVolumeTitle(t *testing.T) {
 	}
 	if v, s := sizes["User"], sizes["Part One"]; math.Abs(v-s*sectionScale) > 1e-9 {
 		t.Errorf("volume title in %vpt, section title in %vpt", v, s)
+	}
+}
+
+// Each volume of a bundle opens on its book's cover, a page of its own
+// without page number or footer, before the volume's title (issue #279).
+func TestVolumeCovers(t *testing.T) {
+	d := markdown.Parse([]byte(":::: folio-volume\n# User {#u}\n\n## Welcome {#w}\n::::\n\n" +
+		":::: folio-section\n# Part One {#p}\n::::\n\n# Chapter One {#c}\n\n:::: folio-volume\n# Admin {#a}\n::::\n"))
+	d.Prepare(markdown.Options{})
+	bb, err := FromMarkdown(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := testWriter(t)
+	w.volumes = []Cover{
+		{Title: CoverText{Text: "User Guide", Size: 36, X: 0.1, Y: 0.3, W: 0.8}},
+		{Title: CoverText{Text: "Admin Guide", Size: 36, X: 0.1, Y: 0.3, W: 0.8}},
+	}
+	if err := w.body(bb); err != nil {
+		t.Fatal(err)
+	}
+	pages := map[string]int{}
+	for _, h := range w.headings {
+		pages[h.title] = h.page
+	}
+	if pages["User"] != 2 || pages["Part One"] != 3 || pages["Chapter One"] != 3 || pages["Admin"] != 5 {
+		t.Errorf("pages %v, want each volume after its cover", pages)
+	}
+	if !maps.Equal(w.covers, map[int]bool{1: true, 4: true}) {
+		t.Errorf("cover pages %v, want 1 and 4", w.covers)
+	}
+	if len(w.volumes) != 0 {
+		t.Errorf("%d covers left over", len(w.volumes))
+	}
+
+	out := filepath.Join(t.TempDir(), "bundle.pdf")
+	covers := []Cover{{Title: CoverText{Text: "User Guide", Size: 36}}, {Title: CoverText{Text: "Admin Guide", Size: 36}}}
+	if err := PDF(out, nil, Options{Markdown: d, Volumes: covers}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(out)
+	if n := strings.Count(string(b), "/Type /Page\n"); n != 5 {
+		t.Errorf("%d pages, want 5", n)
+	}
+	if err := PDF(out, nil, Options{Markdown: d, Volumes: append(covers, covers[0])}); err == nil {
+		t.Error("no error for a cover without a volume")
 	}
 }

@@ -23,6 +23,8 @@ import (
 // which in-book links to the index page lead to.
 type Book struct {
 	Title, Subtitle, Anchor string
+	// Volumes are the books of a bundle's volumes, whose covers open them.
+	Volumes []Book
 }
 
 // The cover's default font sizes in pt, and text color.

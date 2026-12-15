@@ -107,40 +107,15 @@ func Render(sel config.Selection, o Options, log Logf) error {
 	if err != nil {
 		return err
 	}
-	cover, err := sel.Cover()
+	brand, err := selBrand(sel)
 	if err != nil {
 		return err
 	}
-	brand, err := loadBrand(sel.Config.Root, sel.Config.UserBrand)
-	if err == nil {
-		if sel.Bundle != nil && brand != nil {
-			brand.Meta.Coverpage = cmp.Or(brand.Meta.BundleCoverpage, brand.Meta.Coverpage)
-		}
-		err = brand.interpolate(sel.Vars())
-	}
+	cover, done, err := coverImage(sel, brand, dryRun, log)
 	if err != nil {
 		return err
 	}
-	if _, statErr := os.Stat(cover); cover != "" && errors.Is(statErr, fs.ErrNotExist) {
-		if brand != nil && brand.Meta.Coverpage != "" {
-			log("warning: topic %s: cover %s not found; %s's cover page %s stands in for it",
-				sel.Topic.Name, rel(sel.Config.Root, cover), BrandFile, brand.Meta.Coverpage)
-			cover = ""
-		} else {
-			log("warning: topic %s: cover %s not found; the placeholder stands in for it",
-				sel.Topic.Name, rel(sel.Config.Root, cover))
-		}
-		if cover != "" && !dryRun {
-			if cover, err = placeholderCover(sel.Config.Root); err != nil {
-				return fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
-			}
-			defer os.Remove(cover)
-		}
-	} else if cover != "" {
-		if err := docrender.ValidateCover(cover); err != nil {
-			return fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
-		}
-	}
+	defer done()
 	template, err := sel.Template()
 	if err != nil {
 		return err
@@ -171,6 +146,14 @@ func Render(sel config.Selection, o Options, log Logf) error {
 		return fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
 	}
 	defer done()
+	volumes := make([]docrender.Cover, len(book.Volumes))
+	for i, v := range book.Volumes {
+		var done func()
+		if volumes[i], done, err = volumeCover(volume(sel, sel.Topics[i]), v, log); err != nil {
+			return err
+		}
+		defer done()
+	}
 	headings, section, sizes := brand.headings()
 	foot := footerDoc(sel, log)
 	for _, t := range sel.Format.Type {
@@ -183,7 +166,7 @@ func Render(sel config.Selection, o Options, log Logf) error {
 				Margins: resolveXML(variables(sel, log, nil), "template "+rel(sel.Config.Root, template), log),
 			})
 			if err == nil {
-				err = docrender.CoverDOCX(out, page)
+				err = docrender.CoverDOCX(out, page, volumes...)
 			}
 			if err == nil && sel.Format.TOC && o.UpdateTOC {
 				// The cover is a page too, so the pages are counted last.
@@ -203,7 +186,7 @@ func Render(sel config.Selection, o Options, log Logf) error {
 			}
 			if err == nil {
 				err = docrender.RunPDF(context.Background(), pdfTimeout, out, nil, docrender.Options{
-					Root: sel.Config.Root, Cover: page, Title: book.Title, TOC: sel.Format.TOC, Lang: lang, Fonts: fonts, Sizes: sizes,
+					Root: sel.Config.Root, Cover: page, Volumes: volumes, Title: book.Title, TOC: sel.Format.TOC, Lang: lang, Fonts: fonts, Sizes: sizes,
 					Colors:   docrender.Colors{Text: look.Color, Heading: look.HeadingColor, Link: look.LinkColor},
 					Markdown: doc, Footer: foot, Warn: warn(log),
 				})
@@ -215,6 +198,72 @@ func Render(sel config.Selection, o Options, log Logf) error {
 		log("wrote %s", rel(sel.Config.Root, out))
 	}
 	return nil
+}
+
+// selBrand returns the brand of a selection, its meta fields' variables
+// resolved; a bundle's cover page template is meta.bundle-coverpage, if
+// it has one. It is nil for none.
+func selBrand(sel config.Selection) (*brand, error) {
+	b, err := loadBrand(sel.Config.Root, sel.Config.UserBrand)
+	if err != nil || b == nil {
+		return nil, err
+	}
+	if sel.Bundle != nil {
+		b.Meta.Coverpage = cmp.Or(b.Meta.BundleCoverpage, b.Meta.Coverpage)
+	}
+	return b, b.interpolate(sel.Vars())
+}
+
+// coverImage returns the selection's cover image, the topic's `cover:`:
+// "" for none, and for one that is not there, the brand's cover page
+// template or the placeholder in its place. done removes a placeholder.
+func coverImage(sel config.Selection, brand *brand, dryRun bool, log Logf) (cover string, done func(), err error) {
+	done = func() {}
+	if cover, err = sel.Cover(); err != nil {
+		return "", done, err
+	}
+	if _, statErr := os.Stat(cover); cover != "" && errors.Is(statErr, fs.ErrNotExist) {
+		if brand != nil && brand.Meta.Coverpage != "" {
+			log("warning: topic %s: cover %s not found; %s's cover page %s stands in for it",
+				sel.Topic.Name, rel(sel.Config.Root, cover), BrandFile, brand.Meta.Coverpage)
+			cover = ""
+		} else {
+			log("warning: topic %s: cover %s not found; the placeholder stands in for it",
+				sel.Topic.Name, rel(sel.Config.Root, cover))
+		}
+		if cover != "" && !dryRun {
+			if cover, err = placeholderCover(sel.Config.Root); err != nil {
+				return "", done, fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
+			}
+			done = func() { os.Remove(cover) }
+		}
+	} else if cover != "" {
+		if err := docrender.ValidateCover(cover); err != nil {
+			return "", done, fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
+		}
+	}
+	return cover, done, nil
+}
+
+// volumeCover returns the cover of a bundle's volume, sel the volume's
+// topic's selection, as the topic's own document has it. done removes
+// the files it was drawn into.
+func volumeCover(sel config.Selection, book Book, log Logf) (c docrender.Cover, done func(), err error) {
+	done = func() {}
+	brand, err := selBrand(sel)
+	if err != nil {
+		return c, done, err
+	}
+	image, rm, err := coverImage(sel, brand, false, log)
+	if err != nil {
+		return c, done, err
+	}
+	c, drawn, err := coverPage(sel, brand, book, image, log)
+	if err != nil {
+		rm()
+		return c, done, fmt.Errorf("topic %s: cover: %w", sel.Topic.Name, err)
+	}
+	return c, func() { drawn(); rm() }, nil
 }
 
 // footerDoc returns the parsed page footer of a document selection, nil
@@ -311,6 +360,16 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 		Href:  func(t markdown.Target) string { return "#" + t.ID },
 		Warn:  warn(log),
 	}.Resolve(doc)
+	interpolate(sel, &book, log)
+	for i := range book.Volumes {
+		interpolate(volume(sel, sel.Topics[i]), &book.Volumes[i], log)
+	}
+	return doc, book, nil
+}
+
+// interpolate resolves the variables in the book's title and subtitle
+// against the selection's; one that cannot be is shown as written.
+func interpolate(sel config.Selection, book *Book, log Logf) {
 	vars := variables(sel, log, nil)
 	for _, f := range []struct {
 		name string
@@ -322,7 +381,6 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 			*f.text = s
 		}
 	}
-	return doc, book, nil
 }
 
 // dropTitle removes the document's first heading if it is the book's
@@ -353,16 +411,24 @@ func Flatten(sel config.Selection, log Logf) (string, Book, error) {
 		return flatten(sel, log, false)
 	}
 	parts := []string{"::: " + markdown.TOCClass + "\n:::"}
+	book := Book{Title: sel.Bundle.Title, Subtitle: sel.Bundle.Subtitle}
 	for _, t := range sel.Topics {
-		ts := sel
-		ts.Topic, ts.Topics, ts.Bundle = t, nil, nil
-		text, _, err := flatten(ts, log, true)
+		text, v, err := flatten(volume(sel, t), log, true)
 		if err != nil {
 			return "", Book{}, err
 		}
+		// The volume's title keeps its heading, which links lead to.
+		v.Anchor = ""
 		parts = append(parts, text)
+		book.Volumes = append(book.Volumes, v)
 	}
-	return strings.Join(parts, "\n\n"), Book{Title: sel.Bundle.Title, Subtitle: sel.Bundle.Subtitle}, nil
+	return strings.Join(parts, "\n\n"), book, nil
+}
+
+// volume returns the selection of a bundle's topic t.
+func volume(sel config.Selection, t config.Topic) config.Selection {
+	sel.Topic, sel.Topics, sel.Bundle = t, nil, nil
+	return sel
 }
 
 // flatten returns a topic's Markdown and book, as Flatten does, or the
