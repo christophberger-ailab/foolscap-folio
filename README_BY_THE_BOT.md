@@ -297,7 +297,7 @@ preview: {port: 9001}
 
 writes the output elsewhere and moves `folio web` and `folio preview` to other ports, and keeps the `baseurl`s and everything else from `folio.yml`. A list or a single value in the local file replaces the one in `folio.yml` whole.
 
-In `folio web`, Config → Configuration files → folio.yml lists every one of these files the project has and edits the one picked; a file folio does not read, because another comes first, says so, and a local file is checked laid over the main one before it is saved.
+In `folio web`, Config → Configuration files → folio.yml lists every one of these files the project has and edits the one picked; a file folio does not read, because another comes first, says so, and a local file is checked laid over the main one before it is saved. In its YAML editors, a block pasted onto a line holding only carried-over indentation keeps its own indentation, and Tab indents with spaces.
 
 Top level keys:
 

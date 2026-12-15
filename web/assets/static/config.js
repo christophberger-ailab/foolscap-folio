@@ -11,10 +11,15 @@ function initFileEditor() {
     return;
   }
 
+  var yaml = area.dataset.mode === 'yaml';
   var editor = CodeMirror.fromTextArea(area, {
     mode: area.dataset.mode || null,
-    lineWrapping: true
+    lineWrapping: true,
+    extraKeys: yaml ? {Tab: yamlTab} : null
   });
+  if (yaml) {
+    editor.on('beforeChange', keepPastedIndent);
+  }
 
   if (area.form) {
     area.form.addEventListener('submit', function () {
@@ -22,6 +27,25 @@ function initFileEditor() {
     });
   }
   makeResizable(editor);
+}
+
+// In YAML, indentation is meaning (issue #277). A block pasted onto a line
+// that holds nothing but the indentation Enter carried over keeps its own:
+// it starts at the line's start, not after the carried-over spaces, which
+// would set its first line apart from the rest.
+function keepPastedIndent(cm, change) {
+  var from = change.from;
+  if (change.origin !== 'paste' || change.text.length < 2 || from.ch === 0 ||
+      /\S/.test(cm.getLine(from.line).slice(0, from.ch))) {
+    return;
+  }
+  change.update({line: from.line, ch: 0}, change.to, change.text);
+}
+
+// YAML takes no tabs for indentation, so Tab indents with spaces: a
+// selection is indented, else spaces are inserted.
+function yamlTab(cm) {
+  cm.execCommand(cm.somethingSelected() ? 'indentMore' : 'insertSoftTab');
 }
 
 // The stylesheet editor's frame can be dragged taller or shorter by its
