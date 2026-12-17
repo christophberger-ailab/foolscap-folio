@@ -30,9 +30,32 @@ func TestTopBarShowsFolioTitle(t *testing.T) {
 	}
 }
 
-// Without a title, the folio is named by its folder.
+// Without a title in folio.yml, the folio is named by the title of its
+// top-level index page: index.md, else index.qmd.
+func TestTopBarTitleFallsBackToIndexTitle(t *testing.T) {
+	srv, root := testServer(t)
+	if err := os.WriteFile(filepath.Join(root, "index.md"), []byte("---\ntitle: Index Title\n---\n\nText\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	body := get(t, srv, "/").Body.String()
+	if !strings.Contains(body, `title="`+root+`">Index Title</span>`) {
+		t.Errorf("top bar does not show index.md's title:\n%s", body)
+	}
+	if err := os.Remove(filepath.Join(root, "index.md")); err != nil {
+		t.Fatal(err)
+	}
+	body = get(t, srv, "/").Body.String()
+	if !strings.Contains(body, `title="`+root+`">Home</span>`) {
+		t.Errorf("top bar does not show index.qmd's title:\n%s", body)
+	}
+}
+
+// Without any title, the folio is named by its folder.
 func TestTopBarTitleDefaultsToFolderName(t *testing.T) {
 	srv, root := testServer(t)
+	if err := os.Remove(filepath.Join(root, "index.qmd")); err != nil {
+		t.Fatal(err)
+	}
 	body := get(t, srv, "/").Body.String()
 	if !strings.Contains(body, `title="`+root+`">`+filepath.Base(root)+`</span>`) {
 		t.Errorf("top bar does not show the folder name %q:\n%s", filepath.Base(root), body)
@@ -146,7 +169,7 @@ func TestOpenRefreshesTheTitle(t *testing.T) {
 	if !strings.Contains(body, `hx-swap-oob="innerHTML:#open-panel"`) {
 		t.Errorf("open does not refresh the top bar:\n%s", body)
 	}
-	if !strings.Contains(body, `title="`+other+`">`+filepath.Base(other)+`</span>`) {
+	if !strings.Contains(body, `title="`+other+`">Home</span>`) {
 		t.Errorf("refreshed title does not name %q:\n%s", other, body)
 	}
 }

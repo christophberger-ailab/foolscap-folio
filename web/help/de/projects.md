@@ -28,7 +28,7 @@ folio web --browser          # and open the app in your browser
 
 Die obere Leiste zeigt den Titel des offenen Projekts, dann `Open`, dann `↻ Reload`.
 
-- Der Titel ist der `title` aus der `folio.yml` des Projekts. Ohne ihn ist es der Ordnername des Projekts. Fahre mit der Maus darüber, um den vollen Pfad zu sehen.
+- Der Titel ist der `title` aus der `folio.yml` des Projekts. Ohne ihn ist es der `title` der obersten `index.md` (oder `index.qmd`) des Projekts, und ohne diesen der Ordnername des Projekts. Fahre mit der Maus darüber, um den vollen Pfad zu sehen.
 - `Open` zeigt einen Ordnerdialog. Er beginnt in dem Ordner, aus dem du zuletzt ein Projekt geöffnet hast, mit diesem Projekt ausgewählt. Beim ersten Mal beginnt er im aktuellen Verzeichnis.
 - Ordner, die Projekte sind (sie enthalten eine `folio.yml`), sind mit 📘 und fett dargestellt.
 - Ein Klick wählt einen Ordner aus. Ein Doppelklick oder `Enter` wechselt hinein; bei einem Projekt öffnet es das Projekt. `↑` oder `Backspace` geht einen Ordner nach oben.

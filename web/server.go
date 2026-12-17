@@ -265,7 +265,7 @@ type state struct {
 type openView struct {
 	// Path is the full path of the open project, "" when none is open.
 	Path string
-	// Title is the folio's title from its folio.yml, else its folder name.
+	// Title is the folio's title, see folioTitle.
 	Title string
 }
 
@@ -292,13 +292,27 @@ func pathLabel(p string) string {
 // openViewFor assembles the top bar's view of the open project. The caller
 // must hold s.mu.
 func (s *server) openViewFor() openView {
-	v := openView{Path: s.root, Title: pathLabel(s.root)}
-	if s.root != "" {
-		if cfg, err := config.Load(s.root); err == nil && cfg.Title != "" {
-			v.Title = cfg.Title
+	return openView{Path: s.root, Title: folioTitle(s.root)}
+}
+
+// folioTitle names the folio at root: by the title its folio.yml gives it,
+// else by the title of its top-level index page (index.md, else index.qmd),
+// else by its folder.
+func folioTitle(root string) string {
+	if root == "" {
+		return ""
+	}
+	if cfg, err := config.Load(root); err == nil && cfg.Title != "" {
+		return cfg.Title
+	}
+	for _, name := range []string{"index.md", "index.qmd"} {
+		if src, err := os.ReadFile(filepath.Join(root, name)); err == nil {
+			if t := project.ParseFrontmatter(src).Title; t != "" {
+				return t
+			}
 		}
 	}
-	return v
+	return pathLabel(root)
 }
 
 // recentPaths are the projects opened before, most recent first. The
