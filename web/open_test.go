@@ -30,6 +30,24 @@ func TestTopBarShowsFolioTitle(t *testing.T) {
 	}
 }
 
+// A folio.yml that does not load -- an unknown key, a topic whose folder is
+// missing -- still names the folio by its title.
+func TestTopBarTitleFromBrokenConfig(t *testing.T) {
+	srv, root := testServer(t)
+	for _, cfg := range []string{
+		"title: The Handbook\nunknown: 1\n" + testConfig,
+		"title: The Handbook\ntopics:\n  nosuchfolder:\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, "folio.yml"), []byte(cfg), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		body := get(t, srv, "/").Body.String()
+		if !strings.Contains(body, `title="`+root+`">The Handbook</span>`) {
+			t.Errorf("top bar does not show the title of\n%s", cfg)
+		}
+	}
+}
+
 // Without a title in folio.yml, the folio is named by the title of its
 // top-level index page: index.md, else index.qmd.
 func TestTopBarTitleFallsBackToIndexTitle(t *testing.T) {

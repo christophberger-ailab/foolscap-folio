@@ -22,6 +22,7 @@ import (
 	"github.com/christophberger-ailab/foolscap-folio/internal/project"
 	"github.com/christophberger-ailab/foolscap-folio/internal/site"
 	"github.com/christophberger-ailab/foolscap-folio/internal/svgimage"
+	"go.yaml.in/yaml/v4"
 )
 
 //go:embed assets
@@ -302,8 +303,8 @@ func folioTitle(root string) string {
 	if root == "" {
 		return ""
 	}
-	if cfg, err := config.Load(root); err == nil && cfg.Title != "" {
-		return cfg.Title
+	if t := configTitle(root); t != "" {
+		return t
 	}
 	for _, name := range []string{"index.md", "index.qmd"} {
 		if src, err := os.ReadFile(filepath.Join(root, name)); err == nil {
@@ -313,6 +314,23 @@ func folioTitle(root string) string {
 		}
 	}
 	return pathLabel(root)
+}
+
+// configTitle is the title the folio.yml in root gives. A file that does
+// not load -- say, a key this folio does not know -- still has its title
+// read, so that the top bar names the folio while the Config page tells
+// what is wrong.
+func configTitle(root string) string {
+	if cfg, err := config.Load(root); err == nil {
+		return cfg.Title
+	}
+	var c struct {
+		Title string `yaml:"title"`
+	}
+	if src, err := os.ReadFile(config.Find(root)); err == nil {
+		yaml.Unmarshal(src, &c)
+	}
+	return c.Title
 }
 
 // recentPaths are the projects opened before, most recent first. The
