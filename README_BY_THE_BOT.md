@@ -104,7 +104,7 @@ folio render --draft                      # a draft for review: todos, comments,
 
 Positional arguments name topics and are added to `--topic`. `--topic`, `--format` and `--audience` take comma-separated lists; a name `folio.yml` does not define is an error. Without them every topic, format and audience the project offers is rendered, cut down to what each topic and format declares (see [`folio.yml`](#folioyml)).
 
-A **website** format covers all selected topics in one site, one site per selected audience. A **document** format (DOCX, PDF) is written per topic and audience. The topic `all` has no folder: `--topic=all` selects every topic, and a topic `all` declared in `folio.yml` puts every topic into the websites it takes part in (`all: {formats: [website]}`), whatever the topics restrict themselves to. A **bundle** (`bundles:` in `folio.yml`) renders several topics as one: a DOCX or PDF with each topic as a volume, and a website of those topics alone. It is named like a topic, so `folio render superguide` renders the bundle `superguide` alone, and a render of everything renders the bundles too. A failing combination does not stop the others; the command reports how many failed and exits non-zero. `--clean` empties each selected format's output directory once, before the first render; it refuses a directory that is not below the output directory. `--dry-run` prints the files that would be written.
+A **website** format covers all selected topics in one site, one site per selected audience. A **document** format (DOCX, PDF) is written per topic and audience. The topic `all` has no folder: `--topic=all` selects every topic, and a topic `all` declared in `folio.yml` puts every topic into the websites it takes part in (with `formats` listing `website`), whatever the topics restrict themselves to. A **bundle** (`bundles:` in `folio.yml`) renders several topics as one: a DOCX or PDF with each topic as a volume, and a website of those topics alone. It is named like a topic, so `folio render superguide` renders the bundle `superguide` alone, and a render of everything renders the bundles too. A failing combination does not stop the others; the command reports how many failed and exits non-zero. `--clean` empties each selected format's output directory once, before the first render; it refuses a directory that is not below the output directory. `--dry-run` prints the files that would be written.
 
 A page whose front matter says `draft: true` is left out of a render. `--draft` renders a draft for the people who review the text instead, in every format. It keeps the draft pages and shows what the pages still need:
 
@@ -126,7 +126,7 @@ folio web --addr :9000       # listen elsewhere
 folio web --browser          # and open it in the default browser
 ```
 
-A project can name its own address in its `folio.yml` (`web: {baseurl: localhost, port: 8200}`, see [`folio.yml`](#folioyml)); `--addr` still wins over it.
+A project can name its own address in its `folio.yml` (`baseurl` and `port` under `web:`, see [`folio.yml`](#folioyml)); `--addr` still wins over it.
 
 The UI shows the project's page tree, reorders pages by drag and drop (which rewrites the `order:` front matter and renames files, and leaves the page's headings alone), creates (from a template marked `status: new`), edits and deletes pages with a live Markdown preview, searches the whole project, and runs renders in the background from the same flow `folio render` uses. The render selection and the page last open are remembered per project in the settings file (below).
 
@@ -168,8 +168,18 @@ folio publish MyLocalFolder MySite        # publish to those two destinations
 
 ```yaml
 publish:
-  MyLocalFolder: {type: folder, path: /mnt/share/handbook, formats: [pdf, docx]}
-  MySite: {type: ssh, host: me@example.com, path: /var/www/handbook, formats: [web]}
+  MyLocalFolder:
+    type: folder
+    path: /mnt/share/handbook
+    formats:
+      - pdf
+      - docx
+  MySite:
+    type: ssh
+    host: me@example.com
+    path: /var/www/handbook
+    formats:
+      - web
 ```
 
 A `folder` destination is a local folder; a relative `path` is relative to the project. An `ssh` destination is a folder on a host that `ssh` reaches: `host` is what you would type after `ssh` (`me@example.com`, or an alias from `~/.ssh/config`). `formats` names the formats of `folio.yml` the destination takes, so the website goes to the web server and the documents to the shared folder; without it, every format. Each format's output folder lands at the same place below `path` as below the output directory: `_output/web` becomes `/var/www/handbook/web`, so point `dir` of the format, or `path`, where the files belong. A format whose `dir` lies outside the output directory is not published.
@@ -189,7 +199,7 @@ folio preview --addr :9000          # listen elsewhere
 folio preview --draft               # the site as `folio render --draft` renders it
 ```
 
-A project can name its own preview address in its `folio.yml` (`preview: {baseurl: localhost, port: 8300}`, see [`folio.yml`](#folioyml)); `--addr` still wins over it, and a taken port is searched up from as with the default.
+A project can name its own preview address in its `folio.yml` (`baseurl` and `port` under `preview:`, see [`folio.yml`](#folioyml)); `--addr` still wins over it, and a taken port is searched up from as with the default.
 
 `folio preview` renders the website the way `folio render` does, serves it, and watches the project folder. When a page, an image, a stylesheet or `folio.yml` changes, the whole site is rendered again and every open page reloads itself. A render that fails leaves the last good site in place and shows the error as a banner at the bottom of the page, which goes away with the next good render. Pages answer to pretty URLs too, as on most web hosts: `/guide/page` serves `guide/page.html`, and `/guide` redirects to `/guide/`, the folder's `index.html`.
 
@@ -291,8 +301,10 @@ A second file beside it, `folio-local.yml` (or `_folio-local.yml`, `folio-local.
 
 ```yaml
 output: /home/me/www/handbook
-web: {port: 9000}
-preview: {port: 9001}
+web:
+  port: 9000
+preview:
+  port: 9001
 ```
 
 writes the output elsewhere and moves `folio web` and `folio preview` to other ports, and keeps the `baseurl`s and everything else from `folio.yml`. A list or a single value in the local file replaces the one in `folio.yml` whole.
@@ -353,16 +365,23 @@ formats:
   web:
     type: html
   handout:
-    type: [docx, pdf]
+    type:
+      - docx
+      - pdf
     toc: true
     template: assets/templates/Template.docx
-    show: [explanation]
-    topics: [onboarding, operations]
+    show:
+      - explanation
+    topics:
+      - onboarding
+      - operations
   handbook:
     type: docx
     toc: true
     template: assets/templates/Template{suffix}.docx
-    show: [explanation, tutorial]
+    show:
+      - explanation
+      - tutorial
     dir: _output/handbook
     file: "{topic}{suffix}"
 audiences:
@@ -370,12 +389,16 @@ audiences:
     title: Standard
   admin:
     title: Admins
-    show: [admin]
-    vars: {suffix: _ADMIN}
+    show:
+      - admin
+    vars:
+      suffix: _ADMIN
   dev:
     title: Developers
-    show: [dev]
-    vars: {suffix: _DEV}
+    show:
+      - dev
+    vars:
+      suffix: _DEV
 topics:
   onboarding:
     cover: "assets/covers/onboarding{suffix}.png"
@@ -384,7 +407,8 @@ topics:
   sysadmin:
     folder: systemadministration
     title: Systemadministration
-    audiences: [std]
+    audiences:
+      - std
 ```
 
 (`suffix` is an example variable: it means something only because `template`, `file` and `cover` use it. The project-level default keeps `{suffix}` defined for the audience `std`, which sets none.)
@@ -402,7 +426,9 @@ The website's `footer`, the cover's title and subtitle and `{{name}}` also know 
 
 ```yaml
 footer: "© {owner} · {topic} · version {{version}} as of {date}"
-vars: {owner: Acme, date_format: "MON D, YYYY"}
+vars:
+  owner: Acme
+  date_format: "MON D, YYYY"
 ```
 
 ### Bundles
@@ -414,7 +440,9 @@ bundles:
   superguide:
     title: Superguide
     subtitle: All you need to know
-    topics: [user, admin]
+    topics:
+      - user
+      - admin
 ```
 
 The document (`superguide.pdf`, `superguide.docx`) has the bundle's title and subtitle on its cover and one table of contents. Each volume opens on its topic's cover, as the topic's own document has it: the topic's `cover`, or else the topic's `meta: coverpage` template with the topic's title and subtitle. A page of its own with the topic's title follows, set a third larger than a section's title in a section's fonts, followed by the topic's index page, unnumbered, and then the topic's sections and chapters, numbered as in the topic's own book. Without a `cover:` of the bundle, its front cover's template is `_brand.yml`'s `meta: bundle-coverpage`, or else `meta: coverpage`. In a website format, the bundle is a site of its topics alone, titled as the bundle, in `<dir>-<bundle>` beside the project's site. `formats`, `audiences` and `vars` work as for a topic, and a topic that is not for an audience is left out of that audience's bundle. `{topic}` and `{bundle}` are the bundle's name. The reference: [docs/folio-yml.md](docs/folio-yml.md#bundles).
@@ -535,10 +563,15 @@ Callouts, tables, footnotes, definition lists and images are drawn by the site's
 formats:
   website-full:
     type: html
-    audiences: [all]
-    css: [assets/styles/profile-highlighting.scss]
+    audiences:
+      - all
+    css:
+      - assets/styles/profile-highlighting.scss
 audiences:
-  all: {show: [admin, dev]}
+  all:
+    show:
+      - admin
+      - dev
 ```
 
 A page lists its subpages where it holds a `subpages` block:
@@ -615,12 +648,20 @@ Without a `cover:`, a document gets a cover page with the book's title and subti
 ```yaml
 meta:
   fonts:
-    title:    {font: "Aptos Display", size: 36pt}
-    subtitle: {font: "Aptos", size: 20pt}
-    h1:       {size: 24pt}          # h1 to h6 set the headings likewise
+    title:
+      font: "Aptos Display"
+      size: 36pt
+    subtitle:
+      font: "Aptos"
+      size: 20pt
+    h1:                             # h1 to h6 set the headings likewise
+      size: 24pt
     section:                        # the headings of a section's page in a document
-      h1: {font: "Aptos Display", size: 24pt}
-      h2: {size: 16pt}
+      h1:
+        font: "Aptos Display"
+        size: 24pt
+      h2:
+        size: 16pt
   coverpage: /assets/templates/cover.svg
   bundle-coverpage: /assets/templates/bundle.svg   # a bundle's cover, else coverpage's
 ```
@@ -686,7 +727,7 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
   key nothing is left out but what the renders write (the output directory
   and every format's `dir`), `_build` and `.git`, so
   a Markdown tree that was not laid out for folio renders whole. `folio init`
-  and `folio migrate` write `ignore: ["_*", ".*"]`, the rule of Quarto and
+  and `folio migrate` write `"_*"` and `".*"` under `ignore:`, the rule of Quarto and
   of earlier versions of folio: names starting with `_` or `.` are invisible.
   A project that relies on that rule and has a `folio.yml` without `ignore`
   needs the line added.
@@ -713,7 +754,7 @@ The old `_quarto*.yml` files are **not read anymore** by `folio` itself. Delete 
   div is conditional like any other: it is kept for the audience of that name
   or one that lists the class under `show:`.
 - A file or folder whose name ends in an audience's `audience-template`
-  variable (say `chapter1_DEV` for `dev: {vars: {audience-template: _DEV}}`)
+  variable (say `chapter1_DEV` when the `vars` of `dev` say `audience-template: _DEV`)
   belongs to that audience: a render for any other audience leaves it out,
   with everything below it.
 - Pages can be written as `.qmd` or `.md`.

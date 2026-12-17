@@ -302,14 +302,24 @@ title: %s
 
 # The paths renders, previews and folio web leave out, as in a .gitignore.
 # Without this list, folio leaves out nothing but its output and .git.
-ignore: [%s]
-`, quote(title), quoteList(config.DefaultIgnore))
+ignore:
+%s`, quote(title), quoteList(config.DefaultIgnore))
 	if demo {
 		b.WriteString(`
 # The website shows the "explanation" blocks, the handout does not.
 formats:
-  web: {type: html, show: [explanation], numbered_figures: true}
-  handout: {type: [docx, pdf], toc: true, numbered_headings: true, numbered_figures: true}
+  web:
+    type: html
+    show:
+      - explanation
+    numbered_figures: true
+  handout:
+    type:
+      - docx
+      - pdf
+    toc: true
+    numbered_headings: true
+    numbered_figures: true
 
 # A block or span with the class "experts" is for the experts alone.
 audiences:
@@ -323,12 +333,22 @@ vars:
 	} else {
 		b.WriteString(`
 formats:
-  web: {type: html}
-  # handout: {type: [docx, pdf], toc: true, template: assets/Template.docx}
+  web:
+    type: html
+  # handout:
+  #   type:
+  #     - docx
+  #     - pdf
+  #   toc: true
+  #   template: assets/Template.docx
 
 # audiences:
 #   std: {}
-#   admin: {show: [admin], vars: {suffix: _ADMIN}}
+#   admin:
+#     show:
+#       - admin
+#     vars:
+#       suffix: _ADMIN
 `)
 	}
 	b.WriteString(`
@@ -357,13 +377,14 @@ preview:
 	return b.String()
 }
 
-// quoteList renders l as the items of a YAML flow sequence, each quoted.
+// quoteList renders l as the items of a YAML block sequence, each quoted
+// and on a line of its own.
 func quoteList(l []string) string {
-	q := make([]string, len(l))
-	for i, s := range l {
-		q[i] = strconv.Quote(s)
+	var b strings.Builder
+	for _, s := range l {
+		fmt.Fprintf(&b, "  - %s\n", strconv.Quote(s))
 	}
-	return strings.Join(q, ", ")
+	return b.String()
 }
 
 // quote renders s as a YAML scalar, quoted only where it needs to be.

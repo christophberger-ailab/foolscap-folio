@@ -101,8 +101,18 @@ The publish pane lists the destinations of the project's `folio.yml`, under `pub
 
 ```yaml
 publish:
-  MySite: {type: ssh, host: me@example.com, path: /var/www/docs, formats: [web]}
-  Share: {type: folder, path: /mnt/share/docs, formats: [pdf, docx]}
+  MySite:
+    type: ssh
+    host: me@example.com
+    path: /var/www/docs
+    formats:
+      - web
+  Share:
+    type: folder
+    path: /mnt/share/docs
+    formats:
+      - pdf
+      - docx
 ```
 
 Tick the ones you want and click `Publish`. It copies what the last [render](render.md) wrote. If nothing is rendered yet for a ticked destination, the pane shows the render choices instead, with the formats that destination takes ticked: pick the topics, audiences and formats and click `Render and publish`. `formats` picks the formats a destination takes, the website for the web server and the documents for the share above; without it, every format goes. Each format's folder keeps its name: `_output/web` lands in `/var/www/docs/web`. A destination of type `ssh` is reached with your system's `ssh`, set up as for a terminal. When ssh asks for a password, a key's passphrase, or whether to trust a new host, the question shows in the pane: type the answer and click `Send`, or `Cancel` to skip that destination. `folio publish MySite` does the same in a terminal.

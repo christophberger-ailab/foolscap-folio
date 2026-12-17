@@ -2,7 +2,9 @@ package web
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -231,6 +233,38 @@ func TestHelpCoversTheFeatures(t *testing.T) {
 	for _, lang := range helpLanguages() {
 		if page, _ := helpPage(lang.Code, "tree.md"); strings.Contains(string(page), "todo: true") {
 			t.Errorf("%s/tree.md names todo: true, which marks nothing", lang.Code)
+		}
+	}
+}
+
+// The YAML the help shows is block style, as folio writes it (issue #285):
+// users copy it into their files. config-cue.md shows CUE, not YAML.
+func TestHelpYAMLIsBlockStyle(t *testing.T) {
+	flow := regexp.MustCompile(`(:|^\s*#?\s*-)\s*[\[{][^\]}]`)
+	yamlKey := regexp.MustCompile(`^[a-z][\w-]*: `)
+	span := regexp.MustCompile("`([^`]+)`")
+	pages, _ := fs.Glob(helpFS, "help/*/*.md")
+	for _, p := range pages {
+		if path.Base(p) == "config-cue.md" {
+			continue
+		}
+		b, _ := helpFS.ReadFile(p)
+		fence := ""
+		for i, l := range strings.Split(string(b), "\n") {
+			if f, ok := strings.CutPrefix(strings.TrimSpace(l), "```"); ok {
+				fence = map[bool]string{true: "", false: f}[fence != ""]
+				continue
+			}
+			switch {
+			case fence == "yaml" && flow.MatchString(l):
+				t.Errorf("%s:%d: flow style in YAML: %s", p, i+1, l)
+			case fence == "":
+				for _, m := range span.FindAllStringSubmatch(l, -1) {
+					if yamlKey.MatchString(m[1]) && flow.MatchString(m[1]) {
+						t.Errorf("%s:%d: flow style in YAML: `%s`", p, i+1, m[1])
+					}
+				}
+			}
 		}
 	}
 }

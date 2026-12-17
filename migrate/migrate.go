@@ -361,7 +361,7 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 	}
 	// Quarto leaves out what starts with "_" or ".", and the project is
 	// laid out for that; folio leaves out only what folio.yml says.
-	ign := flow(config.DefaultIgnore)
+	ign := seq(config.DefaultIgnore)
 	for _, n := range ign.Content {
 		n.Style = yaml.DoubleQuotedStyle
 	}
@@ -378,7 +378,7 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 		e := &yaml.Node{Kind: yaml.MappingNode}
 		add(e, "type", typeNode(fi.types))
 		if len(fi.show) > 0 {
-			add(e, "show", flow(fi.show))
+			add(e, "show", seq(fi.show))
 		}
 		if fi.toc {
 			add(e, "toc", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
@@ -411,10 +411,10 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 			}
 		}
 		if l := filterList("format "+p.Value, "topic", p.QM.Topics, topicNames); len(l) > 0 {
-			add(e, "topics", flow(l))
+			add(e, "topics", seq(l))
 		}
 		if l := filterList("format "+p.Value, "audience", p.QM.Audiences, audNames); len(l) > 0 {
-			add(e, "audiences", flow(l))
+			add(e, "audiences", seq(l))
 		}
 		if v := vars(p); v != nil {
 			add(e, "vars", v)
@@ -428,7 +428,7 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 	// audiences
 	am := &yaml.Node{Kind: yaml.MappingNode}
 	for _, p := range ps.audiences {
-		e := &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle}
+		e := &yaml.Node{Kind: yaml.MappingNode}
 		var show []string
 		for _, k := range trueKeys(p.Make) {
 			if k != p.Value {
@@ -436,13 +436,10 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 			}
 		}
 		if len(show) > 0 {
-			add(e, "show", flow(show))
+			add(e, "show", seq(show))
 		}
 		if v := vars(p); v != nil {
 			add(e, "vars", v)
-		}
-		if len(e.Content) > 2 {
-			e.Style = 0
 		}
 		add(am, p.Value, e)
 	}
@@ -471,18 +468,15 @@ func (m *migrator) build(root string) (*yaml.Node, error) {
 			add(e, "cover", str(m.conv(p.QM.Cover)))
 		}
 		if l := filterList("topic "+p.Value, "format", p.QM.Formats, fmtKnown); len(l) > 0 {
-			add(e, "formats", flow(l))
+			add(e, "formats", seq(l))
 		} else if len(p.QM.Formats) > 0 {
 			m.warn("topic %s: none of its formats survive; it now takes part in every format", p.Value)
 		}
 		if l := filterList("topic "+p.Value, "audience", p.QM.Audiences, audNames); len(l) > 0 {
-			add(e, "audiences", flow(l))
+			add(e, "audiences", seq(l))
 		}
 		if v := vars(p); v != nil {
 			add(e, "vars", v)
-		}
-		if len(e.Content) == 0 {
-			e.Style = yaml.FlowStyle
 		}
 		add(tm, p.Value, e)
 	}
@@ -619,8 +613,8 @@ func add(m *yaml.Node, key string, v *yaml.Node) {
 	m.Content = append(m.Content, str(key), v)
 }
 
-func flow(l []string) *yaml.Node {
-	n := &yaml.Node{Kind: yaml.SequenceNode, Style: yaml.FlowStyle}
+func seq(l []string) *yaml.Node {
+	n := &yaml.Node{Kind: yaml.SequenceNode}
 	for _, s := range l {
 		n.Content = append(n.Content, str(s))
 	}
@@ -631,10 +625,10 @@ func typeNode(l []string) *yaml.Node {
 	if len(l) == 1 {
 		return str(l[0])
 	}
-	return flow(l)
+	return seq(l)
 }
 
-// strMap is a flow mapping of string values, nil when empty.
+// strMap is a mapping of string values, nil when empty.
 func strMap(m map[string]string) *yaml.Node {
 	if len(m) == 0 {
 		return nil
@@ -644,7 +638,7 @@ func strMap(m map[string]string) *yaml.Node {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	n := &yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle}
+	n := &yaml.Node{Kind: yaml.MappingNode}
 	for _, k := range keys {
 		add(n, k, str(m[k]))
 	}

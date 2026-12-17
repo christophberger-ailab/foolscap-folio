@@ -20,7 +20,15 @@ folio web --browser          # and open the app in your browser
 ## Adresse und Port
 
 - Standardmäßig lauscht `folio web` auf `localhost:8199`.
-- Ein Projekt kann im Abschnitt `web` seiner `folio.yml` eine eigene Adresse angeben: `baseurl` ist der Hostname oder die IP-Adresse, `port` der Port. Zum Beispiel `web: {baseurl: localhost, port: 8200}`. Gelesen wird sie aus dem Projekt, mit dem `folio web` gestartet wird.
+- Ein Projekt kann im Abschnitt `web` seiner `folio.yml` eine eigene Adresse angeben: `baseurl` ist der Hostname oder die IP-Adresse, `port` der Port. Zum Beispiel:
+
+  ```yaml
+  web:
+    baseurl: localhost
+    port: 8200
+  ```
+
+  Gelesen wird sie aus dem Projekt, mit dem `folio web` gestartet wird.
 - Ist dieser Port belegt, meist durch ein anderes `folio web`, wird der nächsthöhere probiert und so weiter, bis ein freier gefunden ist. Die tatsächlich verwendete Adresse wird ausgegeben.
 - Eine Adresse, die du mit `--addr` angibst, hat Vorrang vor der `folio.yml` und wird genau so verwendet. Ist sie belegt, ist das ein Fehler.
 

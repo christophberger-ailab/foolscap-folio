@@ -3,6 +3,7 @@ package migrate
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -95,15 +96,18 @@ func TestMigrate(t *testing.T) {
 	t.Log("\n" + y)
 	for _, want := range []string{
 		"title: Handbuch", "lang: de", "audience -> audience_suffix", "filters/make.lua",
-		"type: [docx, pdf]", "{topic}{audience_suffix}", "dir: _output/site{audience_suffix}",
+		"type:\n      - docx\n      - pdf\n", "{topic}{audience_suffix}", "dir: _output/site{audience_suffix}",
 		"template: assets/templates/Template{audience_suffix}.docx",
 		"cover: assets/covers/calltaker{audience_suffix}.png",
-		"folder: systemadministration", "show: [explanation]",
-		`ignore: ["_*", ".*"]`, // Quarto's rule, which the project relies on (issue #181)
+		"folder: systemadministration", "show:\n      - explanation\n",
+		"ignore:\n  - \"_*\"\n  - \".*\"\n", // Quarto's rule, which the project relies on (issue #181)
 	} {
 		if !strings.Contains(y, want) {
 			t.Errorf("YAML lacks %q", want)
 		}
+	}
+	if l := flowStyle.FindString(y); l != "" {
+		t.Errorf("YAML has flow style (issue #285): %q", l)
 	}
 	body := y[strings.Index(y, "\ntitle:"):]
 	for _, bad := range []string{"\noutput:", "slides", "tutorial", "ignored", "all:"} {
@@ -185,3 +189,6 @@ func TestMigrateExistingAndDryRun(t *testing.T) {
 		t.Error("force did not overwrite")
 	}
 }
+
+// flowStyle matches a non-empty YAML flow collection: folio writes block style.
+var flowStyle = regexp.MustCompile(`(?m)(:|^\s*-)\s*[\[{][^\]}].*$`)

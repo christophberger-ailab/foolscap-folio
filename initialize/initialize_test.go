@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -65,7 +66,7 @@ func TestWritesLoadableConfig(t *testing.T) {
 	if c.Web != config.DefaultWeb || c.Preview != config.DefaultPreview {
 		t.Errorf("web %+v preview %+v", c.Web, c.Preview)
 	}
-	for _, want := range []string{"port: 8199", "port: 8198", "baseurl: localhost", "# handout:", `ignore: ["_*", ".*"]`} {
+	for _, want := range []string{"port: 8199", "port: 8198", "baseurl: localhost", "# handout:", "ignore:\n  - \"_*\"\n  - \".*\"\n"} {
 		if !strings.Contains(res.YAML, want) {
 			t.Errorf("folio.yml lacks %q:\n%s", want, res.YAML)
 		}
@@ -340,6 +341,39 @@ func TestBrandWarnsAboutGlobalBrand(t *testing.T) {
 		}
 		if err := build.CheckBrand(b); err != nil {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// flowLines returns the lines of text, comments included, that hold a
+// non-empty YAML flow collection: folio writes block style (issue #285).
+func flowLines(text string) []string {
+	var bad []string
+	for l := range strings.Lines(text) {
+		if flow.MatchString(l) {
+			bad = append(bad, l)
+		}
+	}
+	return bad
+}
+
+var flow = regexp.MustCompile(`(:|^\s*#?\s*-)\s*[\[{][^\]}]`)
+
+func TestWritesBlockStyle(t *testing.T) {
+	for _, demo := range []bool{false, true} {
+		yml := render("Title", []string{"guide"}, demo)
+		if bad := flowLines(yml); len(bad) > 0 {
+			t.Errorf("demo %v: folio.yml has flow style:\n%s", demo, strings.Join(bad, ""))
+		}
+		var b strings.Builder
+		if err := brandTmpl.Execute(&b, struct {
+			Logo   bool
+			Global string
+		}{Logo: demo}); err != nil {
+			t.Fatal(err)
+		}
+		if bad := flowLines(b.String()); len(bad) > 0 {
+			t.Errorf("logo %v: _brand.yml has flow style:\n%s", demo, strings.Join(bad, ""))
 		}
 	}
 }
