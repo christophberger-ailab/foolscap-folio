@@ -56,8 +56,8 @@ func TestBookTitleAndSubtitle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The undefined variable is warned about, and the text kept as written.
-	if book.Title != "Book" || book.Subtitle != "For {audience-label}, {nobody}" || book.Anchor == "" {
+	// The undefined variable is warned about, and left empty (issue #287).
+	if book.Title != "Book" || book.Subtitle != "For developers, " || book.Anchor == "" {
 		t.Errorf("book %+v", book)
 	}
 	if !strings.Contains(strings.Join(log, "\n"), "subtitle") {
@@ -253,13 +253,13 @@ func TestRenderBrandMetaVariables(t *testing.T) {
 }
 
 // resolveXML resolves {{name}} placeholders in XML text, escaped, and
-// warns once about each that has no variable; {name} is left alone, as
+// warns once about each that has no variable, which is left empty (issue #287); {name} is left alone, as
 // style sheets have braces of their own (issue #124).
 func TestResolveXML(t *testing.T) {
 	var log []string
 	resolve := resolveXML(map[string]string{"version": "dev", "owner": "A & B"}, "cover", func(f string, a ...any) { log = append(log, fmt.Sprintf(f, a...)) })
 	got := string(resolve([]byte(`<t>{{version}} {{ owner }} {{nope}} {version}{{nope}}</t>`)))
-	if want := `<t>dev A &amp; B {{nope}} {version}{{nope}}</t>`; got != want {
+	if want := `<t>dev A &amp; B  {version}</t>`; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}
 	if len(log) != 1 || !strings.Contains(log[0], "nope") || !strings.Contains(log[0], "cover") {

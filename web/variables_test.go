@@ -3,7 +3,9 @@ package web
 import (
 	"html"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -41,5 +43,36 @@ func TestPreviewResolvesVariables(t *testing.T) {
 				t.Errorf("%s does not resolve variables, missing %q", file, want)
 			}
 		}
+	}
+}
+
+// The preview leaves a variable without a value empty, as a render does
+// (issue #287), and keeps code as written.
+func TestPreviewEmptiesUndefinedVariables(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node not installed")
+	}
+	src, err := os.ReadFile("assets/static/preview.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fns []string
+	for _, re := range []string{`(?m)^var codeFence = .*$`, `(?m)^var varRef = .*$`, `(?m)^var nameRef = .*$`,
+		`(?s)\nfunction resolveVariables\(.*?\n}\n`, `(?s)\nfunction outsideCode\(.*?\n}\n`} {
+		m := regexp.MustCompile(re).Find(src)
+		if m == nil {
+			t.Fatalf("preview.js lacks %s", re)
+		}
+		fns = append(fns, string(m))
+	}
+	script := strings.Join(fns, "\n") + "\nprocess.stdout.write(resolveVariables(" +
+		"\"a {{v}} b {{nope}} c {{< var nope >}} `{{nope}}`\\n```\\n{{nope}}\\n```\", {v: \"V\"}));"
+	out, err := exec.Command(node, "-e", script).CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, out)
+	}
+	if want := "a V b  c  `{{nope}}`\n```\n{{nope}}\n```"; string(out) != want {
+		t.Errorf("got %q, want %q", out, want)
 	}
 }

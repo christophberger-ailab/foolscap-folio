@@ -368,17 +368,16 @@ func Document(sel config.Selection, log Logf) (*markdown.Document, Book, error) 
 }
 
 // interpolate resolves the variables in the book's title and subtitle
-// against the selection's; one that cannot be is shown as written.
+// against the selection's; one without a variable is left empty.
 func interpolate(sel config.Selection, book *Book, log Logf) {
 	vars := variables(sel, log, nil)
 	for _, f := range []struct {
 		name string
 		text *string
 	}{{"title", &book.Title}, {"subtitle", &book.Subtitle}} {
-		if s, err := config.Interpolate(*f.text, vars); err != nil {
-			log("warning: topic %s: %s: %v; it is shown as written", sel.Topic.Name, f.name, err)
-		} else {
-			*f.text = s
+		var err error
+		if *f.text, err = config.Interpolate(*f.text, vars); err != nil {
+			log("warning: topic %s: %s: %v; it is left empty", sel.Topic.Name, f.name, err)
 		}
 	}
 }
@@ -481,7 +480,7 @@ func flatten(sel config.Selection, log Logf, volume bool) (string, Book, error) 
 // footer returns the page footer of a selection by topic name,
 // "" for the home page, and the page's front matter, its placeholders
 // resolved against the page's variables. A placeholder without a variable
-// is shown as written, with a warning per topic.
+// is left empty, with a warning per topic.
 func footer(sel config.Selection, log Logf) func(string, map[string]any) string {
 	text := sel.Footer()
 	warned := map[string]bool{}
@@ -512,7 +511,7 @@ func footer(sel config.Selection, log Logf) func(string, map[string]any) string 
 			if topic != "" {
 				where = "topic " + topic
 			}
-			once("warning: footer of %s: %v; it is shown as written", where, err)
+			once("warning: footer of %s: %v; it is left empty", where, err)
 		}
 		return s
 	}

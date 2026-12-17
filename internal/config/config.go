@@ -1009,8 +1009,8 @@ func (s Selection) String() string {
 var placeholder = regexp.MustCompile(`\{\{\s*([A-Za-z][\w.-]*)\s*\}\}|\{([A-Za-z][\w.-]*)\}`)
 
 // Interpolate replaces {name} and {{name}} placeholders by their
-// variables. A placeholder without a variable is an error, and stays as
-// written in the text returned with it.
+// variables. A placeholder without a variable is an error, and is left
+// empty in the text returned with it.
 func Interpolate(s string, vars map[string]string) (string, error) {
 	var missing []string
 	out := placeholder.ReplaceAllStringFunc(s, func(m string) string {
@@ -1019,7 +1019,7 @@ func Interpolate(s string, vars map[string]string) (string, error) {
 		v, ok := vars[name]
 		if !ok {
 			missing = append(missing, name)
-			return m
+			return ""
 		}
 		return v
 	})

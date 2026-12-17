@@ -129,7 +129,7 @@ func TestRelativeIncludes(t *testing.T) {
 
 // {{name}} is a variable reference anywhere in a line, as {{< var name >}}
 // is, except in code: fenced blocks and inline code spans stay as written.
-// An undefined name stays as written, reported once.
+// An undefined name is replaced by nothing, reported once (issue #287).
 func TestVariableReferences(t *testing.T) {
 	var warnings []string
 	sc := New(t.TempDir(), map[string]string{"date": "5. März 2026", "metadata.version": "1.2", "topic": "book"},
@@ -137,7 +137,7 @@ func TestVariableReferences(t *testing.T) {
 	in := strings.Join([]string{
 		"As of {{date}}, v{{metadata.version}} of {{ topic }}.",
 		"Code `{{date}}` and ``a `{{date}}` b`` and after `x` {{date}}.",
-		"Unknown {{nope}} and {{nope}}; not names: {{.Field}} {{ }} {{1x}}.",
+		"Unknown {{nope}} and {{< var nope >}}; not names: {{.Field}} {{ }} {{1x}}.",
 		"Shortcode {{< var date >}} still works.",
 		"```",
 		"{{date}}",
@@ -150,7 +150,7 @@ func TestVariableReferences(t *testing.T) {
 	want := strings.Join([]string{
 		"As of 5. März 2026, v1.2 of book.",
 		"Code `{{date}}` and ``a `{{date}}` b`` and after `x` 5. März 2026.",
-		"Unknown {{nope}} and {{nope}}; not names: {{.Field}} {{ }} {{1x}}.",
+		"Unknown  and ; not names: {{.Field}} {{ }} {{1x}}.",
 		"Shortcode 5. März 2026 still works.",
 		"```",
 		"{{date}}",
