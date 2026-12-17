@@ -206,8 +206,8 @@ func tempPNG(data []byte) (string, error) {
 var xmlPlaceholder = regexp.MustCompile(`\{\{\s*([A-Za-z][\w.-]*)\s*\}\}`)
 
 // resolveXML returns a function that replaces the {{name}} placeholders in
-// XML text by their variables, escaped. One without a variable stays as
-// written, with one warning per name about where.
+// XML text by their variables, escaped. One without a variable is left
+// empty, with one warning per name about where.
 func resolveXML(vars map[string]string, where string, log Logf) func([]byte) []byte {
 	warned := map[string]bool{}
 	return func(data []byte) []byte {
@@ -217,9 +217,9 @@ func resolveXML(vars map[string]string, where string, log Logf) func([]byte) []b
 			if !ok {
 				if !warned[name] {
 					warned[name] = true
-					log.or()("warning: %s: undefined variable %s; it is shown as written", where, name)
+					log.or()("warning: %s: undefined variable %s; it is left empty", where, name)
 				}
-				return m
+				return nil
 			}
 			var b bytes.Buffer
 			_ = xml.EscapeText(&b, []byte(v))

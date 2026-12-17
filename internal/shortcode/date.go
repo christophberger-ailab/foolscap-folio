@@ -73,5 +73,25 @@ func date(vars map[string]string, lang string) string {
 		}
 		d = t
 	}
-	return FormatDate(d, vars["date_format"], lang)
+	return FormatDate(d, dateFormat(vars), lang)
+}
+
+// today returns the current date and the current date and time in vars'
+// date format; without one, both are ISO 8601 (YYYY-MM-DD and
+// YYYY-MM-DDThh:mm).
+func today(vars map[string]string, lang string) (day, moment string) {
+	t, layout := now(), dateFormat(vars)
+	day = FormatDate(t, layout, lang)
+	if layout == "" || layout == "iso" {
+		return day, day + t.Format("T15:04")
+	}
+	return day, day + t.Format(" 15:04")
+}
+
+// dateFormat is vars' date_format, else their date-format.
+func dateFormat(vars map[string]string) string {
+	if f, ok := vars["date_format"]; ok {
+		return f
+	}
+	return vars["date-format"]
 }

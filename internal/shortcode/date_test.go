@@ -94,3 +94,29 @@ func TestVariablesBadFile(t *testing.T) {
 		t.Errorf("vars %v", vars)
 	}
 }
+
+// The variables have today, the current date, and now, the current date
+// and time, both ISO without a date_format (or date-format) and written
+// in it with one (issue #287).
+func TestVariablesTodayAndNow(t *testing.T) {
+	defer func(f func() time.Time) { now = f }(now)
+	now = func() time.Time { return time.Date(2026, time.November, 18, 9, 5, 7, 0, time.UTC) }
+
+	for _, tc := range []struct {
+		vars       map[string]string
+		today, now string
+	}{
+		{nil, "2026-11-18", "2026-11-18T09:05"},
+		{map[string]string{"today": "2020-01-01", "now": "then"}, "2026-11-18", "2026-11-18T09:05"},
+		{map[string]string{"date_format": "MON D, YYYY", "date": "2026-03-05"}, "November 18, 2026", "November 18, 2026 09:05"},
+		{map[string]string{"date-format": "DD.MM.YYYY"}, "18.11.2026", "18.11.2026 09:05"},
+	} {
+		v, err := Variables(t.TempDir(), "en", tc.vars)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v["today"] != tc.today || v["now"] != tc.now {
+			t.Errorf("%v: today %q, now %q; want %q, %q", tc.vars, v["today"], v["now"], tc.today, tc.now)
+		}
+	}
+}

@@ -171,8 +171,8 @@ func (s *Expander) inline(line string) string {
 		if v, ok := s.vars[name]; ok {
 			return v
 		}
-		s.reportOnce("var "+name, "undefined variable %q in {{< var %s >}}; it is left as written", name, name)
-		return m
+		s.reportOnce("var "+name, "undefined variable %q in {{< var %s >}}; it is left empty", name, name)
+		return ""
 	})
 	line = outsideCode(line, func(text string) string {
 		return nameRef.ReplaceAllStringFunc(text, func(m string) string {
@@ -180,8 +180,8 @@ func (s *Expander) inline(line string) string {
 			if v, ok := s.vars[name]; ok {
 				return v
 			}
-			s.reportOnce("var "+name, "undefined variable %q in {{%s}}; it is left as written", name, name)
-			return m
+			s.reportOnce("var "+name, "undefined variable %q in {{%s}}; it is left empty", name, name)
+			return ""
 		})
 	})
 	for _, m := range shortcodeAny.FindAllStringSubmatch(line, -1) {
@@ -305,7 +305,8 @@ func (s *Expander) Includes() int { return s.includes }
 // Variables is what `{{< var >}}` resolves against: vars, overlaid with
 // the project's `_variables.yml`, whose nested keys are addressed with
 // dots (`metadata.version`), overlaid in turn with each of over. Its date
-// is the date they give, else today, in their date_format (see
+// is the date they give, else today, its today the current date and its
+// now the current date and time, each in their date_format (see
 // FormatDate) and the language lang. A `_variables.yml` that is not YAML
 // is an error; the variables are returned without it.
 func Variables(root, lang string, vars map[string]string, over ...map[string]string) (map[string]string, error) {
@@ -330,6 +331,7 @@ func Variables(root, lang string, vars map[string]string, over ...map[string]str
 		maps.Copy(out, m)
 	}
 	out["date"] = date(out, lang)
+	out["today"], out["now"] = today(out, lang)
 	return out, err
 }
 

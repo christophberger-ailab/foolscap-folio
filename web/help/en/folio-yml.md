@@ -200,9 +200,9 @@ A block (`::: name`) or span (`[text]{.name}`) whose class is *conditional* appe
 
 ## Variables and placeholders
 
-Variables come from these places, a later one overriding an earlier one: the project's `vars`, the topic's, the audience's, the format's, then the project's `_variables.yml` (nested keys joined with dots, `metadata.version`), and last the page's own front matter. folio adds `topic`, `format`, `audience`, `today` (YYYY-MM-DD), `date` (in the project's language) and `title` (from the top-level `title`, unless a variable of that name exists).
+Variables come from these places, a later one overriding an earlier one: the project's `vars`, the topic's, the audience's, the format's, then the project's `_variables.yml` (nested keys joined with dots, `metadata.version`), and last the page's own front matter. folio adds `topic`, `format`, `audience`, `today` (the current date), `now` (the current date and time), `date` (the given `date`, else today) and `title` (from the top-level `title`, unless a variable of that name exists). In pages, footers, titles and templates, `date`, `today` and `now` are written in the variable `date_format` (or `date-format`): `iso` (the default, `2026-12-17` and `2026-12-17T14:42`) or a pattern of `YYYY`, `YY`, `MON` (the month's name in the project's language), `MM`, `M`, `DD` and `D`, such as `D. MON YYYY`; `now` adds the time after a space. In the placeholders of `dir`, `file`, `css` and `cover`, `today` is always YYYY-MM-DD.
 
-In pages, `{{< var name >}}` and `{{name}}` insert a variable. In `folio.yml`, the values of `dir`, `file`, `css`, `cover` and `footer` may contain `{name}` or `{{name}}` placeholders. A placeholder naming no variable is an error in `dir`, `file` and `cover`; in a footer it is shown as written, with a warning.
+In pages, `{{< var name >}}` and `{{name}}` insert a variable. In `folio.yml`, the values of `dir`, `file`, `css`, `cover` and `footer` may contain `{name}` or `{{name}}` placeholders. A placeholder naming no variable is an error in `dir`, `file` and `cover`; in pages, footers, titles and templates it is left empty, with a warning.
 
 ## assets
 

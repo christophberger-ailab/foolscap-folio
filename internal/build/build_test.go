@@ -245,7 +245,7 @@ func TestRenderSkipsOtherAudiencesPaths(t *testing.T) {
 // A website's pages end in the project's footer, its placeholders
 // resolved from the page's front matter, else _variables.yml, else
 // folio.yml (issue #115), and the date, with the page's topic; a
-// placeholder without a variable is shown as written, with a
+// placeholder without a variable is left empty (issue #287), with a
 // warning.
 func TestSiteFooter(t *testing.T) {
 	root := t.TempDir()
@@ -275,13 +275,13 @@ func TestSiteFooter(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(root, "_output", "web", name))
 		return string(b)
 	}
-	if want := `<footer class="page-footer">Book Co · book · 1.2 · 5. März 2026 · {nope}</footer>`; !strings.Contains(read("book/second.html"), want) {
+	if want := `<footer class="page-footer">Book Co · book · 1.2 · 5. März 2026 ·</footer>`; !strings.Contains(read("book/second.html"), want) {
 		t.Errorf("topic page lacks %s", want)
 	}
-	if want := `<footer class="page-footer">Page Co · book · 2.0-beta · 5. März 2026 · {nope}</footer>`; !strings.Contains(read("book/third.html"), want) {
+	if want := `<footer class="page-footer">Page Co · book · 2.0-beta · 5. März 2026 ·</footer>`; !strings.Contains(read("book/third.html"), want) {
 		t.Errorf("page with front matter lacks %s", want)
 	}
-	if want := `<footer class="page-footer">Acme ·  · 1.2 · 5. März 2026 · {nope}</footer>`; !strings.Contains(read("index.html"), want) {
+	if want := `<footer class="page-footer">Acme ·  · 1.2 · 5. März 2026 ·</footer>`; !strings.Contains(read("index.html"), want) {
 		t.Errorf("home page lacks %s", want)
 	}
 	if !strings.Contains(read("book/second.html"), "It is 5. März 2026.") {

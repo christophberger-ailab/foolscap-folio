@@ -218,7 +218,7 @@ var nameRef = /\{\{\s*([A-Za-z][\w.-]*)\s*\}\}/g;
 
 // resolveVariables puts the values of vars in place of the variables of
 // body, as a render does: not in fenced code blocks, and `{{name}}` not in
-// inline code spans either. A name without a value stays as written.
+// inline code spans either. A name without a value is left empty.
 function resolveVariables(body, vars) {
   if (!vars || body.indexOf("{{") < 0) {
     return body;
@@ -226,7 +226,7 @@ function resolveVariables(body, vars) {
   var put = function (m, name) {
     // A value keeps to its line, so the lines still match the source's.
     if (!Object.prototype.hasOwnProperty.call(vars, name)) {
-      return m;
+      return "";
     }
     return String(vars[name]).replace(/\n/g, " ");
   };
