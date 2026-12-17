@@ -152,9 +152,17 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 		}
 		for i := range entries {
 			e := &entries[i]
-			w.ensure(13.5)
+			runs, indent := []Run{{Text: e.title}}, float64(e.level-1)*12
+			h, err := w.measureParagraph(runs, 10, pageW-2*margin-45-indent)
+			if err != nil {
+				return err
+			}
+			w.ensure(h)
 			e.page, e.y = w.page, w.y
-			if err = w.paragraph([]Run{{Text: e.title}}, 10, margin+float64(e.level-1)*12, pageW-2*margin-45-float64(e.level-1)*12); err != nil {
+			// The link goes on while its page is the current one: gopdf
+			// adds links to the last page added, whatever SetPage says.
+			p.AddInternalLink(tocAnchor(e.id, i), margin, e.y, pageW-2*margin, h)
+			if err = w.paragraph(runs, 10, margin+indent, pageW-2*margin-45-indent); err != nil {
 				return err
 			}
 		}
@@ -181,9 +189,6 @@ func layoutPDF(ctx context.Context, path string, bb []Block, o Options) error {
 			p.SetXY(pageW-margin-25, e.y)
 			if err = p.Cell(nil, fmt.Sprint(heading.page)); err != nil {
 				return err
-			}
-			if e.id != "" {
-				p.AddInternalLink(e.id, margin, e.y, pageW-2*margin, 13.5)
 			}
 		}
 	}
@@ -275,6 +280,15 @@ func splitTOC(bb []Block) (prelims, rest []Block) {
 // three levels, but of a section only its title.
 func inTOC(b Block) bool {
 	return b.Level > 0 && b.Level <= 3 && (!b.Section || b.Level == 1) && strings.TrimSpace(text(b.Runs)) != ""
+}
+
+// tocAnchor is the anchor the n-th entry of the contents links to: its
+// heading's ID, or one of folio's own for a heading without.
+func tocAnchor(id string, n int) string {
+	if id != "" {
+		return id
+	}
+	return fmt.Sprintf("folio-toc-%d", n)
 }
 
 // tocEntries lists the headings of bb, callouts included, that the
@@ -387,13 +401,13 @@ func (w *pdfWriter) body(bb []Block) error {
 			w.y += 12
 			w.ensure(size * 2.8)
 			p.SetXY(left, w.y)
-			if b.ID != "" {
+			if inTOC(b) {
+				p.SetAnchor(tocAnchor(b.ID, len(w.headings)))
+				w.headings = append(w.headings, tocEntry{title: text(b.Runs), id: b.ID, level: b.Level, page: w.page})
+			} else if b.ID != "" {
 				p.SetAnchor(b.ID)
 			}
 			p.AddOutline(text(b.Runs))
-			if inTOC(b) {
-				w.headings = append(w.headings, tocEntry{title: text(b.Runs), id: b.ID, level: b.Level, page: w.page})
-			}
 			for i := range b.Runs {
 				b.Runs[i].Heading, b.Runs[i].Role = true, role
 			}
