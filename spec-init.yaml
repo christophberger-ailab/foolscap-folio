@@ -35,3 +35,4 @@ constraints:
       8: A project without `_brand.yml` (or `_brand.yaml`) gets a sample one -- palette, colors, type and cover sizes, with commented font examples -- that is checked to load before it is written; the sample project's names its logo, any other project's shows the logo as a commented example. An existing brand file is never overwritten, not even with --force, and --dry-run writes none
       8-1: If the user's global `_brand.yml` (beside config.cue) exists, the sample brand starts with a prominent comment warning that it overrides that file, naming it
       9: The command prints each file it wrote
+      10: folio.yml and the sample `_brand.yml` use YAML block style throughout, the commented examples included; only an empty mapping is written `{}`

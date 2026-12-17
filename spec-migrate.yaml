@@ -37,3 +37,4 @@ constraints:
       5: A title that contains a variable cannot be carried over; it is dropped with a warning
       6: Warnings go to stderr, one per line, prefixed `warning:`; the folio.yml itself goes to the file, or with --dry-run to stdout
       7: The old files are left in place
+      8: The folio.yml uses YAML block style throughout; only an empty mapping is written `{}`

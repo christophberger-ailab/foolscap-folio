@@ -25,7 +25,8 @@ typography:
   # fonts:
   #   - family: Source Sans 3
   #     source: file
-  #     files: [assets/fonts/SourceSans3-Regular.ttf]
+  #     files:
+  #       - assets/fonts/SourceSans3-Regular.ttf
   base:
     # family: Source Sans 3
     size: 16px
@@ -49,14 +50,20 @@ logo:
 
 # A logo for the website's navbar, a path relative to this file:
 # logo:
-#   small: {light: assets/logo.svg, dark: assets/logo-dark.svg, alt: Our logo}
+#   small:
+#     light: assets/logo.svg
+#     dark: assets/logo-dark.svg
+#     alt: Our logo
 {{- end}}
 
 # What folio reads beyond brand.yml: the fonts and sizes of the cover and of
 # the headings by level.
 meta:
   fonts:
-    title: {size: 36pt}
-    subtitle: {size: 20pt}
+    title:
+      size: 36pt
+    subtitle:
+      size: 20pt
     section:
-      h1: {size: 28pt}
+      h1:
+        size: 28pt
