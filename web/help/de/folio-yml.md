@@ -5,10 +5,10 @@
 ## Die Datei
 
 - **Name.** folio sucht in dieser Reihenfolge nach `folio.yml`, `_folio.yml`, `folio.yaml` und `_folio.yaml`, zuletzt nach `qm.yml`, dem Namen aus der Zeit, bevor folio folio hieß. Die erste gefundene wird verwendet.
-- **Syntax.** Die Datei ist YAML. Blockstil und Flussstil (`{key: value}`, `[a, b]`) lassen sich frei mischen.
+- **Syntax.** Die Datei ist YAML. Empfohlen ist der Blockstil, den folio schreibt und diese Hilfe zeigt; der Flussstil (`{key: value}`, `[a, b]`) wird ebenfalls gelesen.
 - **Prüfung.** Ein unbekannter Schlüssel, ein Wert der falschen Art, ein Ausgabetyp, den folio nicht schreiben kann, und ein Name, der sich auf ein nicht definiertes Format, eine nicht definierte Zielgruppe oder ein nicht definiertes Thema bezieht, sind Fehler und werden mit Datei und Zeile gemeldet. folio weigert sich, mit einer fehlerhaften Datei zu rendern, statt zu raten.
 - **Reihenfolge.** Formate, Zielgruppen, Themen und Publish-Ziele sind Maps, bei denen die Reihenfolge zählt: In dieser Reihenfolge listet `folio web` sie auf, und in dieser Reihenfolge führt ein Rendern sie aus.
-- **Leere Einträge.** Ein Map-Eintrag darf leer sein (`std:` oder `std: {}`). Eine einfache Liste von Namen (`audiences: [std, admin]`) ist dasselbe wie eine Map leerer Einträge.
+- **Leere Einträge.** Ein Map-Eintrag darf leer sein (`std:` oder `std: {}`). Eine einfache Liste von Namen (`- std`, `- admin` unter `audiences:`) ist dasselbe wie eine Map leerer Einträge.
 
 ### Ohne folio.yml
 
@@ -35,21 +35,41 @@ web:
 title: IT-Handbuch
 lang: de
 footer: "{title} · {date}"
-ignore: ["_*", ".*"]
+ignore:
+  - "_*"
+  - ".*"
 vars:
   product: Platform 3
 
 formats:
-  web:     {type: html, show: [explanation], numbered_figures: true}
-  handout: {type: [docx, pdf], toc: true, template: assets/templates/Template.docx}
+  web:
+    type: html
+    show:
+      - explanation
+    numbered_figures: true
+  handout:
+    type:
+      - docx
+      - pdf
+    toc: true
+    template: assets/templates/Template.docx
 
 audiences:
   std: {}
-  admin: {title: Admins, show: [admin], vars: {suffix: _ADMIN}}
+  admin:
+    title: Admins
+    show:
+      - admin
+    vars:
+      suffix: _ADMIN
 
 topics:
-  onboarding: {cover: "assets/covers/onboarding{suffix}.png"}
-  sysadmin:  {folder: systemadministration, audiences: [std]}
+  onboarding:
+    cover: "assets/covers/onboarding{suffix}.png"
+  sysadmin:
+    folder: systemadministration
+    audiences:
+      - std
 
 web:
   port: 8200
@@ -57,8 +77,17 @@ preview:
   port: 8300
 
 publish:
-  site: {type: ssh, host: www.example.com, path: /var/www/handbuch, formats: [web]}
-  share: {type: folder, path: /mnt/share/handbuch, formats: [handout]}
+  site:
+    type: ssh
+    host: www.example.com
+    path: /var/www/handbuch
+    formats:
+      - web
+  share:
+    type: folder
+    path: /mnt/share/handbuch
+    formats:
+      - handout
 ```
 
 ## Schlüssel der obersten Ebene
@@ -70,9 +99,9 @@ publish:
 | `output` | Pfad | `_output` | Der Ordner, unter den jedes Format schreibt, relativ zum Projektstamm. Er bleibt stets außerhalb des Seitenbaums und der Renders. |
 | `vars` | Map von Texten | keine | Projektvariablen; siehe [Variablen und Platzhalter](#variablen-und-platzhalter). |
 | `footer` | Text | keiner | Der Text am Fuß jeder Seite einer Website, in Markdown, mit Platzhaltern. Ein Format kann einen eigenen haben. |
-| `ignore` | Liste von Mustern | keine | Pfade, die Renders, Vorschauen und `folio web` auslassen, geschrieben wie die Zeilen einer `.gitignore` (`_*`, `drafts/`, `!keep.md`). `folio init` schreibt `["_*", ".*"]`. Der Ausgabeordner, `_build` und `.git` bleiben immer außen vor. |
+| `ignore` | Liste von Mustern | keine | Pfade, die Renders, Vorschauen und `folio web` auslassen, geschrieben wie die Zeilen einer `.gitignore` (`_*`, `drafts/`, `!keep.md`). `folio init` schreibt `"_*"` und `".*"`. Der Ausgabeordner, `_build` und `.git` bleiben immer außen vor. |
 | `assets` | Map | siehe [assets](#assets) | Wo die Bilder, Stylesheets, Schriften, Logos und Vorlagen des Projekts liegen. |
-| `formats` | Map | `web: {type: html}` | Die Ausgabeformate; siehe [formats](#formats). |
+| `formats` | Map | `web` (`type: html`) | Die Ausgabeformate; siehe [formats](#formats). |
 | `audiences` | Map | `all: {}` | Die Zielgruppen; siehe [audiences](#audiences). |
 | `topics` | Map | eines je Inhaltsordner | Die Themen; siehe [topics](#topics). |
 | `bundles` | Map | keine | Themen, die zusammen als ein Buch gerendert werden; siehe [bundles](#bundles). |
@@ -116,7 +145,7 @@ Jeder Eintrag von `audiences` ist eine Zielgruppe, benannt mit einem Namen deine
 | `show` | Liste von Klassen | keine | Die bedingten Klassen, die diese Zielgruppe behält, außer ihrem eigenen Namen. |
 | `vars` | Map von Texten | keine | Variablen dieser Zielgruppe. |
 
-Die Variable `audience-template` hat eine besondere Bedeutung: Ein Ordner oder eine Seite, deren Name (ohne Endung) auf das `audience-template` einer anderen Zielgruppe endet, ohne Beachtung der Groß- und Kleinschreibung, wird in einem Rendern für diese Zielgruppe ausgelassen. Mit `admin: {vars: {audience-template: _ADMIN}}` erscheint die Seite `chapter1_ADMIN.md` nur in Renders für `admin`.
+Die Variable `audience-template` hat eine besondere Bedeutung: Ein Ordner oder eine Seite, deren Name (ohne Endung) auf das `audience-template` einer anderen Zielgruppe endet, ohne Beachtung der Groß- und Kleinschreibung, wird in einem Rendern für diese Zielgruppe ausgelassen. Mit `audience-template: _ADMIN` unter den `vars` von `admin` erscheint die Seite `chapter1_ADMIN.md` nur in Renders für `admin`.
 
 ## topics
 
@@ -142,7 +171,9 @@ bundles:
   superguide:
     title: Superguide
     subtitle: Alles, was man wissen muss
-    topics: [user, admin]
+    topics:
+      - user
+      - admin
 ```
 
 | Schlüssel | Typ | Standard | Bedeutung |
