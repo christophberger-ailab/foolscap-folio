@@ -38,7 +38,7 @@ constraints:
     requirements:
       1: The project folder is checked for changes about three times a second, by polling, so the preview works on every file system and with editors that save by renaming; after a check that took longer than a tenth of that, the next one waits ten times as long as it took, so a slow file system is not kept busy (issue #289)
       2: A file added, removed, or changed in size or modification time below the project folder triggers a new render
-      3: Hidden files and folders (a name starting with "."), the project's output directory and `_build` are not watched
+      3: Hidden files and folders (a name starting with "."), and what renders leave out -- the paths folio.yml's `ignore` names (spec.yaml CONFIG 1-2), the output directory and the formats' folders, `_build` and `.git` -- are not watched; the ignore list is read again with every good render (issue #289)
       4: 'Watching costs only a directory walk per poll; nothing is rendered unless a file changed. A folder is listed again only when its modification time changed since its last listing, or lay less than two seconds before it (a coarse file system could hide a second change); otherwise its last listing is reused and only the size and modification time of its files are checked (issue #289)'
 
   LIVE:

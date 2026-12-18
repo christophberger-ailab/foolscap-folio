@@ -168,10 +168,10 @@ type Server struct {
 	log  func(format string, args ...any)
 
 	mu     sync.Mutex
-	dir    string // the render being served; "" before the first good one
-	gen    int    // number of the render being served
-	err    error  // the last render's error, nil if it succeeded
-	skip   map[string]bool
+	dir    string        // the render being served; "" before the first good one
+	gen    int           // number of the render being served
+	err    error         // the last render's error, nil if it succeeded
+	skip   config.Ignore // what the watcher leaves out
 	subs   map[chan struct{}]bool
 	closed bool
 	others string // the sites not served, last reported
@@ -181,7 +181,7 @@ type Server struct {
 // Build. log receives the progress lines.
 func New(root string, req config.Request, log func(format string, args ...any)) *Server {
 	return &Server{root: root, req: req, log: log, subs: map[chan struct{}]bool{},
-		skip: map[string]bool{filepath.Join(root, "_output"): true}}
+		skip: config.ReadIgnore(root)}
 }
 
 // Build renders the site afresh and, if that succeeds, serves it in place
@@ -194,12 +194,7 @@ func (s *Server) Build() error {
 	if err == nil {
 		old, s.dir = s.dir, dir
 		s.gen++
-		s.skip = map[string]bool{filepath.Join(s.root, "_build"): true}
-		if out, e := sel.OutputDir(); e == nil {
-			// The site's own directory and the root of all outputs.
-			s.skip[out] = true
-			s.skip[filepath.Join(s.root, filepath.FromSlash(sel.Config.Output))] = true
-		}
+		s.skip = sel.Config.Skip
 	}
 	s.err = err
 	s.notify()
@@ -307,7 +302,7 @@ func pause(every, took time.Duration) time.Duration {
 	return max(every, 10*took)
 }
 
-func (s *Server) skipped() map[string]bool {
+func (s *Server) skipped() config.Ignore {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.skip
@@ -338,9 +333,9 @@ func newWatcher(root string) *watcher {
 }
 
 // snapshot is a hash over the path, size and modification time of every
-// file below the root, leaving out hidden entries, _build and the skipped
-// directories.
-func (w *watcher) snapshot(skip map[string]bool) uint64 {
+// file below the root, leaving out hidden entries and what skip leaves
+// out: the paths folio.yml's ignore names, the output, _build and .git.
+func (w *watcher) snapshot(skip config.Ignore) uint64 {
 	h := fnv.New64a()
 	next := make(map[string]listing, len(w.dirs))
 	var walk func(dir string)
@@ -360,8 +355,8 @@ func (w *watcher) snapshot(skip map[string]bool) uint64 {
 		next[dir] = l
 		for _, e := range l.entries {
 			p := filepath.Join(dir, e.Name())
-			if strings.HasPrefix(e.Name(), ".") || skip[p] ||
-				e.IsDir() && e.Name() == "_build" && dir == w.root {
+			rel, err := filepath.Rel(w.root, p)
+			if err != nil || strings.HasPrefix(e.Name(), ".") || skip.Match(filepath.ToSlash(rel), e.IsDir()) {
 				continue
 			}
 			if e.IsDir() {

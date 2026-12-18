@@ -221,10 +221,28 @@ func TestSelectSite(t *testing.T) {
 	}
 }
 
+// preview.WATCH.3: the watcher leaves out what folio.yml's ignore names,
+// read again with every render.
+func TestWatcherSkipsTheProjectsIgnorePaths(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "folio.yml", folioYML+"ignore:\n  - _site/\n")
+	s := newServer(t, root, config.Request{})
+	if err := s.Build(); err != nil {
+		t.Fatal(err)
+	}
+	ig := s.skipped()
+	if !ig.Match("_site", true) || !ig.Match("_output", true) || ig.Match("guide", true) {
+		t.Errorf("skipped paths do not follow folio.yml")
+	}
+}
+
 // preview.WATCH.2, WATCH.3
 func TestSnapshotSeesChangesButNotHiddenOrOutput(t *testing.T) {
 	root := fixture(t)
-	skip := map[string]bool{filepath.Join(root, "_output"): true}
+	skip, err := config.NewIgnore([]string{"_site/", "_freeze/"}, "_output")
+	if err != nil {
+		t.Fatal(err)
+	}
 	snapshot := newWatcher(root).snapshot
 	before := snapshot(skip)
 	if snapshot(skip) != before {
@@ -234,8 +252,10 @@ func TestSnapshotSeesChangesButNotHiddenOrOutput(t *testing.T) {
 	write(t, root, "_output/web/index.html", "x")
 	write(t, root, "_build/guide.md", "x")
 	write(t, root, "guide/.index.qmd.swp", "x")
+	write(t, root, "_site/index.html", "x")
+	write(t, root, "_freeze/guide/x.json", "x")
 	if snapshot(skip) != before {
-		t.Error("hidden or output files changed the snapshot")
+		t.Error("hidden, ignored or output files changed the snapshot")
 	}
 	write(t, root, "guide/third.qmd", "# Third\n")
 	added := snapshot(skip)
@@ -262,17 +282,17 @@ func TestSnapshotReusesSettledListings(t *testing.T) {
 	}
 	settle()
 	w := newWatcher(root)
-	before := w.snapshot(nil)
+	before := w.snapshot(config.Ignore{})
 	write(t, root, "guide/third.qmd", "# Third\n")
 	settle() // as if the folder had not changed
-	if w.snapshot(nil) != before {
+	if w.snapshot(config.Ignore{}) != before {
 		t.Error("settled folder listed again")
 	}
 	write(t, root, "guide/index.qmd", "# Index, now longer\n")
-	if w.snapshot(nil) == before {
+	if w.snapshot(config.Ignore{}) == before {
 		t.Error("changed file in a settled folder not seen")
 	}
-	if newWatcher(root).snapshot(nil) == before {
+	if newWatcher(root).snapshot(config.Ignore{}) == before {
 		t.Error("a fresh listing does not see the new file")
 	}
 
@@ -283,12 +303,12 @@ func TestSnapshotReusesSettledListings(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = newWatcher(root)
-	before = w.snapshot(nil)
+	before = w.snapshot(config.Ignore{})
 	write(t, root, "guide/fourth.qmd", "# Fourth\n")
 	if err := os.Chtimes(guide, now, now); err != nil {
 		t.Fatal(err)
 	}
-	if w.snapshot(nil) == before {
+	if w.snapshot(config.Ignore{}) == before {
 		t.Error("new file in a recently changed folder not seen")
 	}
 }
