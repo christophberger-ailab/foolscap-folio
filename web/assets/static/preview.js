@@ -865,7 +865,7 @@ function commentRemoval(start) {
 // marker alone on its line is left as it is: there is no text to lose.
 function unblockComments(src) {
   var masked = maskCode(src, 0);
-  var re = /(^|\n) {0,3}<!--([\s\S]*?)-->(?=[ \t]*\S)/g;
+  var re = /(^|\n) {0,3}<!--((?:(?!-->)[\s\S])*)-->(?=[ \t]*\S)/g;
   var out = "";
   var last = 0;
   var m;

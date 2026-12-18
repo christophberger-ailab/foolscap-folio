@@ -160,9 +160,22 @@ func parseMarker(data string) (marker, bool) {
 	return mk, true
 }
 
-// lineComment is an HTML comment at the start of a line with text after
-// it on the line, which Markdown would take for an HTML block.
-var lineComment = regexp.MustCompile(`^ {0,3}<!--[\s\S]*?-->[ \t]*\S`)
+// lineComment returns the HTML comment that src starts with, after up to
+// three spaces, if there is text after it on the line its first "-->"
+// ends, as Markdown would take the line for an HTML block. Its search ends
+// at that "-->" (issue #289).
+func lineComment(src []byte) ([]byte, bool) {
+	c := bytes.TrimLeft(src, " ")
+	if len(src)-len(c) > 3 || !bytes.HasPrefix(c, []byte("<!--")) {
+		return nil, false
+	}
+	end := bytes.Index(c[4:], []byte("-->"))
+	if end < 0 {
+		return nil, false
+	}
+	c, rest := c[:end+7], bytes.TrimLeft(c[end+7:], " \t")
+	return c, len(rest) > 0 && rest[0] != '\n' && rest[0] != '\r'
+}
 
 // unblock goes before every comment marker that starts a line and has
 // text after it, outside fenced code, so that the line is a paragraph
@@ -185,8 +198,8 @@ func unblockComments(src []byte) []byte {
 		line := src[off : off+end]
 		if !code.step(line) && bytes.Contains(line, []byte("<!--")) {
 			// A comment may run on over the next lines before its passage.
-			if m := lineComment.Find(src[off:]); m != nil {
-				if c, ok := commentText(string(m[:len(m)-1])); ok {
+			if m, ok := lineComment(src[off:]); ok {
+				if c, ok := commentText(string(m)); ok {
 					if _, ok := parseMarker(c); ok {
 						out.WriteString(unblock)
 					}

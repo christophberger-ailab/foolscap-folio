@@ -15,7 +15,7 @@ components:
       3-4: Flags --topic, --format and --audience select the site as they do for `folio render`; only website formats are considered
       3-4-1: Flag --draft serves a draft of the site, as `folio render --draft` renders it (see spec-render.yaml DRAFT)
       3-5: When the selection names more than one site (several website formats or audiences), the first is served and the others are named, so the user can pick one with --format or --audience
-      4: The command serves until it is interrupted, printing the URL it listens on to stderr, and then removes what it rendered
+      4: The command serves until it is interrupted (Ctrl-C), terminated or hung up (its terminal or pane closed), printing the URL it listens on to stderr, and then removes what it rendered; this holds during the first render too (issue #289)
 
 constraints:
   STANDARD: See the constraints in spec.yaml.
@@ -36,10 +36,10 @@ constraints:
 
   WATCH:
     requirements:
-      1: The project folder is checked for changes about three times a second, by polling, so the preview works on every file system and with editors that save by renaming
+      1: The project folder is checked for changes about three times a second, by polling, so the preview works on every file system and with editors that save by renaming; after a check that took longer than a tenth of that, the next one waits ten times as long as it took, so a slow file system is not kept busy (issue #289)
       2: A file added, removed, or changed in size or modification time below the project folder triggers a new render
-      3: Hidden files and folders (a name starting with "."), the project's output directory and `_build` are not watched
-      4: Watching costs only a directory walk per poll; nothing is rendered unless a file changed
+      3: Hidden files and folders (a name starting with "."), and what renders leave out -- the paths folio.yml's `ignore` names (spec.yaml CONFIG 1-2), the output directory and the formats' folders, `_build` and `.git` -- are not watched; the ignore list is read again with every good render (issue #289)
+      4: 'Watching costs only a directory walk per poll; nothing is rendered unless a file changed. A folder is listed again only when its modification time changed since its last listing, or lay less than two seconds before it (a coarse file system could hide a second change); otherwise its last listing is reused and only the size and modification time of its files are checked (issue #289)'
 
   LIVE:
     requirements:
