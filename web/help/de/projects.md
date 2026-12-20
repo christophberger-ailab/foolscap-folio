@@ -7,20 +7,20 @@ Ein Projekt ist ein Dokumentbaum aus Markdown-Seiten, optional mit einer `folio.
 ```sh
 folio web                    # serve the project given by --project (default: the current directory)
 folio web ../handbook        # serve that project instead
-folio web --addr :9000       # listen elsewhere
+folio web --addr localhost:9000  # listen elsewhere
 folio web --browser          # and open the app in your browser
 ```
 
 - Ein Pfad nach `web` benennt das zu öffnende Projekt. Er hat Vorrang vor `--project`.
 - Ohne Pfad ist das Projekt das, das `--project` (oder `-p`) angibt, sonst das aktuelle Verzeichnis.
-- Der Befehl läuft, bis du ihn unterbrichst, und gibt die Adresse aus, unter der er erreichbar ist.
+- Der Befehl läuft, bis du ihn unterbrichst, und gibt den Link aus, den du öffnest. Der Link meldet deinen Browser bei diesem Lauf an; ohne ihn antwortet `folio web` nicht. Öffne nach einem Neustart den neuen Link; noch offene Tabs funktionieren dann wieder.
 - `--browser` öffnet diese Adresse in deinem Standardbrowser. Der Eintrag im Windows-Startmenü startet `folio web --browser` mit minimiertem Konsolenfenster; wer das Fenster schließt, beendet `folio web`.
 - Ein Ordner ohne `folio.yml`, etwa der, in dem das Startmenü startet, öffnet kein Projekt. Wähle eines mit `Open`.
 
 ## Adresse und Port
 
 - Standardmäßig lauscht `folio web` auf `localhost:8199`.
-- Ein Projekt kann im Abschnitt `web` seiner `folio.yml` eine eigene Adresse angeben: `baseurl` ist der Hostname oder die IP-Adresse, `port` der Port. Zum Beispiel:
+- Ein Projekt kann im Abschnitt `web` seiner `folio.yml` eine eigene Adresse angeben: `port` ist der Port, `baseurl` ist `localhost` oder eine Loopback-Adresse wie `127.0.0.1`. Zum Beispiel:
 
   ```yaml
   web:
@@ -31,6 +31,7 @@ folio web --browser          # and open the app in your browser
   Gelesen wird sie aus dem Projekt, mit dem `folio web` gestartet wird.
 - Ist dieser Port belegt, meist durch ein anderes `folio web`, wird der nächsthöhere probiert und so weiter, bis ein freier gefunden ist. Die tatsächlich verwendete Adresse wird ausgegeben.
 - Eine Adresse, die du mit `--addr` angibst, hat Vorrang vor der `folio.yml` und wird genau so verwendet. Ist sie belegt, ist das ein Fehler.
+- Nur `--addr` macht `folio web` für andere Rechner erreichbar, zum Beispiel `--addr 192.168.1.5:9000` oder `--addr :9000` für alle Adressen des Rechners. Tu das nur in einem Netz, dem du vertraust: Die Verbindung ist nicht verschlüsselt, und wer den Link hat, kann auf deinem Rechner Dateien ändern und Befehle ausführen.
 
 ## Ein Projekt öffnen
 

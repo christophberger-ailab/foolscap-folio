@@ -400,15 +400,18 @@ const (
 	// restarted server can show what changed since.
 	restartFromEnv = "FOLIO_UPDATED_FROM"
 	restartRootEnv = "FOLIO_RESTART_ROOT"
+	// restartTokenEnv keeps the open page signed in (see guard.go).
+	restartTokenEnv = "FOLIO_RESTART_TOKEN"
 )
 
 // takeRestartEnv reads what a restart handed over and clears it, so a
 // process folio web starts in turn does not inherit it.
-func takeRestartEnv() (addr, root string) {
-	addr, root = os.Getenv(restartAddrEnv), os.Getenv(restartRootEnv)
+func takeRestartEnv() (addr, root, token string) {
+	addr, root, token = os.Getenv(restartAddrEnv), os.Getenv(restartRootEnv), os.Getenv(restartTokenEnv)
 	os.Unsetenv(restartAddrEnv)
 	os.Unsetenv(restartRootEnv)
-	return addr, root
+	os.Unsetenv(restartTokenEnv)
+	return addr, root, token
 }
 
 // takeUpdatedFrom reads the release a restart came from and clears it.

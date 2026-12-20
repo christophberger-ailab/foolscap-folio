@@ -13,12 +13,24 @@ components:
       3-1-1: At start, the document tree is opened only if it holds a folio.yml (or the legacy qm.yml); otherwise no project is open -- the Start menu starts folio web in the home folder, which is no book -- a note on stderr says so, and the Open button opens one. A folder without folio.yml that the user opens from the Open dialog is opened as asked, and is reopened by a restart after an update
       3-1-1-1: An open folder without folio.yml offers, in place of the editor, to start a new project there, as `folio init` does, and, when the folder is empty (dot files aside), to create the demo project there, as `folio init --demo` does; either opens the project it wrote. The request acts on the open folder only and names no path; for a project, or with no folder open, it is refused, and a refusal of init itself is shown in the offer
       3-2: Flag --addr sets the listen address. Without it, the address is the `web` section of the opened project's folio.yml -- `baseurl` and `port`, which default to "localhost" and 8199 -- read once at start; a port outside 1 to 65535 is an error in folio.yml
+      3-2-0: "A `baseurl` that other machines could reach -- anything but localhost or a loopback address -- is warned about and localhost is used instead: a project may come from anyone, so only --addr opens folio web to other machines. A note on stderr then says what that means"
       3-2-1: When the port from folio.yml is taken -- by another folio web, most likely -- the next port up is tried, and so on, until a free one is found; the address actually served is printed. An address given with --addr wins over folio.yml, is used as given, and a taken one is an error
       3-2-2: Flag --browser opens the app in the default browser once it listens, at the address printed; a restart after an update does not open another window, since the open page reloads itself. A browser that does not start is reported on stderr and folio web serves on
       3-3: A positional path names the project to open and takes precedence over --project
-      4: The command serves until it is interrupted, printing the URL it listens on to stderr
+      4: The command serves until it is interrupted, printing the URL it listens on, with the session token (SESSION), to stderr
 
 constraints:
+  SESSION:
+    description: The app edits files and runs commands, so it answers the user's own browser alone.
+    requirements:
+      1: "Every start draws a random token. The URL printed, and opened by --browser, carries it as `?token=`; opening it sets a cookie, HttpOnly and SameSite=Strict, and moves on to the app without the token in the address"
+      1-1: A request without the cookie is refused with status 401 and a text that names the printed link; an edit open in a tab stays there, and is saved once the link has been opened in any tab
+      1-2: A restart after an update keeps the token, so the open page goes on
+      2: "A request whose Host is not this machine is refused with status 403: localhost and the loopback addresses always pass, on any port, so that SSH tunnels work, and the host given with --addr does; when that stands for every interface, so do all IP addresses and the machine's own name"
+      3: "A Content-Security-Policy keeps the app's pages to the app's own scripts, and other sites from framing them; htmx evaluates no code and runs no script tags"
+      4: An image of the project is served under a policy that sandboxes it, so that an SVG opened on its own runs no script
+      5: The preview drops the `hx-` attributes of a page and is out of htmx's reach
+
   STANDARD: See the constraints in spec.yaml.
 
   SETTINGS:

@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Foolscap Folio</title>
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false}'>
   <link rel="icon" href="/static/favicon.ico" sizes="any">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -476,7 +477,7 @@
     {{if gt (len .Files) 1}}
     <form class="css-file-switch" method="get" action="{{.Action}}">
       <label for="css-file-select">Editing:</label>
-      <select name="file" id="css-file-select" onchange="this.form.submit()">
+      <select name="file" id="css-file-select">
         {{range .Files}}<option value="{{.}}"{{if eq . $.File}} selected{{end}}>{{.}}</option>{{end}}
       </select>
     </form>
@@ -788,7 +789,7 @@
      page, held here until dock.js puts each into its place in the dock. */ -}}
 <div class="page-panes" hidden>
   <section class="side-pane preview-pane" id="preview-pane" data-pane="preview" hidden>
-    <article class="markdown-preview" id="preview"></article>
+    <article class="markdown-preview" id="preview" hx-disable></article>
     {{/* Below the preview: back and forward through the pages and places
          visited, the two buttons that page through the book, and the
          stylesheet the preview is shown in. All describe the preview

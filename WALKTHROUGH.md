@@ -509,6 +509,10 @@ what the UI does:
 | `GET /config`, `/config/files/{tab}`, …                |                        | the config pages; one tab per configuration file                                       |
 | `POST /diagram`                                        | `diagram`              | Mermaid diagrams for the preview, drawn by `internal/mermaid`                          |
 
+`Serve` wraps the server in a `guard` (`web/guard.go`), which refuses requests for
+a foreign `Host` or without the session cookie; `ServeHTTP` adds the
+Content-Security-Policy.
+
 Two mechanisms are worth reading closely:
 
 **The fingerprint.** `fingerprint` (`server.go:271`) hashes the paths, sizes

@@ -287,14 +287,15 @@ func TestARestartIsAskedForOnce(t *testing.T) {
 	}
 }
 
-func TestARestartKeepsTheAddressAndProject(t *testing.T) {
+func TestARestartKeepsTheAddressProjectAndSession(t *testing.T) {
 	t.Setenv(restartAddrEnv, "localhost:8250")
 	t.Setenv(restartRootEnv, "/books/two")
-	addr, root := takeRestartEnv()
-	if addr != "localhost:8250" || root != "/books/two" {
-		t.Errorf("takeRestartEnv = %q, %q", addr, root)
+	t.Setenv(restartTokenEnv, "s3cret")
+	addr, root, token := takeRestartEnv()
+	if addr != "localhost:8250" || root != "/books/two" || token != "s3cret" {
+		t.Errorf("takeRestartEnv = %q, %q, %q", addr, root, token)
 	}
-	if os.Getenv(restartAddrEnv) != "" || os.Getenv(restartRootEnv) != "" {
+	if os.Getenv(restartAddrEnv) != "" || os.Getenv(restartRootEnv) != "" || os.Getenv(restartTokenEnv) != "" {
 		t.Error("the restart variables are left for the next process")
 	}
 }

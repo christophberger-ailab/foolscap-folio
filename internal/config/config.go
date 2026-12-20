@@ -34,12 +34,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -181,7 +183,8 @@ type Config struct {
 // Unlike the rest of the file it is not about rendering, but it is the
 // project's: two projects served side by side each keep their own port.
 type Web struct {
-	// BaseURL is the host name or IP address. Default "localhost".
+	// BaseURL is the host name or IP address, one of this machine alone
+	// (see LocalAddr). Default "localhost".
 	BaseURL string `yaml:"baseurl"`
 	// Port is the TCP port. Default 8199 for web, 8198 for preview.
 	Port int `yaml:"port"`
@@ -194,6 +197,25 @@ var (
 	DefaultWeb     = Web{BaseURL: "localhost", Port: 8199}
 	DefaultPreview = Web{BaseURL: "localhost", Port: 8198}
 )
+
+// LocalAddr is the address w names, for a server to listen on. A project may
+// come from anyone, so it cannot open folio to other machines, which only
+// the command line can: a host that is not this machine alone gives way to
+// localhost, and the error says so.
+func (w Web) LocalAddr() (string, error) {
+	var err error
+	if !IsLoopback(w.BaseURL) {
+		err = fmt.Errorf("only --addr can serve other machines, so the baseurl %q of folio.yml is ignored", w.BaseURL)
+		w.BaseURL = "localhost"
+	}
+	return net.JoinHostPort(w.BaseURL, strconv.Itoa(w.Port)), err
+}
+
+// IsLoopback reports whether host is reachable from this machine alone.
+func IsLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return strings.EqualFold(host, "localhost") || ip != nil && ip.IsLoopback()
+}
 
 // complete fills in what the section named key leaves out from def and
 // checks the port.

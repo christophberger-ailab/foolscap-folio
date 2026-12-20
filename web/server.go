@@ -220,7 +220,22 @@ func newServer(configFile string) (*server, error) {
 	return s, nil
 }
 
+// appPolicy lets the app's pages run the app's own scripts alone, so that a
+// script smuggled in with a page under edit does not run. Pictures, styles
+// and fonts may come from elsewhere, as pages and preview stylesheets have
+// them; htmx and the editor set styles inline.
+const appPolicy = "default-src 'self'; script-src 'self'; " +
+	"style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; " +
+	"img-src 'self' data: blob: http: https:; media-src 'self' http: https:; " +
+	"object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+// mediaPolicy makes a project's SVG a mere picture also when it is opened on
+// its own, where its scripts would otherwise run as the app's.
+const mediaPolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox"
+
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Security-Policy", appPolicy)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	// A page in another tab must not post to the app: the posts write the
 	// project's files and the settings, which name the commands it runs.
 	if err := crossOrigin.Check(r); err != nil {
@@ -948,6 +963,7 @@ var mediaExts = map[string]bool{
 // which is what makes the flattened book render), and the browser has no
 // other way to reach a file on disk.
 func (s *server) media(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Security-Policy", mediaPolicy)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rel := r.PathValue("path")

@@ -126,3 +126,10 @@ document.addEventListener('DOMContentLoaded', initFileEditor);
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('select.connection-kind').forEach(showEndpointFieldsFor);
 });
+
+// Picking another file to edit opens it.
+document.addEventListener('change', function (evt) {
+  if (evt.target.id === 'css-file-select') {
+    evt.target.form.submit();
+  }
+});

@@ -335,7 +335,8 @@ func TestTheListenAddressComesFromTheFlagOrTheProject(t *testing.T) {
 		search, warn     bool
 	}{
 		{"a project without a preview section", "", withYML("title: T\n"), "localhost:8198", true, false},
-		{"the project", "", configured, "0.0.0.0:8300", true, false},
+		{"the project", "", withYML("preview: {baseurl: 127.0.0.1, port: 8300}\n"), "127.0.0.1:8300", true, false},
+		{"a project that asks for every interface", "", configured, "localhost:8300", true, true},
 		{"the flag over the project", ":9000", configured, ":9000", false, false},
 		{"a broken folio.yml", "", withYML("preview: {port: 70000}\n"), "localhost:8198", true, true},
 	}

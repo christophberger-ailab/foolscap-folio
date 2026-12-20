@@ -122,11 +122,13 @@ A page has one h1, its first heading. A second h1 would sit beside the page's ti
 folio web                    # serve the project at --project on localhost:8199,
                           # or the next free port up if that one is taken
 folio web ../handbook        # serve that project instead
-folio web --addr :9000       # listen elsewhere
+folio web --addr localhost:9000  # listen elsewhere
 folio web --browser          # and open it in the default browser
 ```
 
-A project can name its own address in its `folio.yml` (`baseurl` and `port` under `web:`, see [`folio.yml`](#folioyml)); `--addr` still wins over it.
+A project can name its own address in its `folio.yml` (`baseurl` and `port` under `web:`, see [`folio.yml`](#folioyml)); `--addr` still wins over it. Only `--addr` can make it reachable from other machines: a `baseurl` other than `localhost` or a loopback address is ignored with a warning, for `folio preview` too.
+
+The link `folio web` prints at start carries a token that signs the browser in to this run; requests without it, or for a host name that is not this machine's, are refused. With `--addr :9000`, whoever has the link can edit files and run commands on your machine, over an unencrypted connection.
 
 The UI shows the project's page tree, reorders pages by drag and drop (which rewrites the `order:` front matter and renames files, and leaves the page's headings alone), creates (from a template marked `status: new`), edits and deletes pages with a live Markdown preview, searches the whole project, and runs renders in the background from the same flow `folio render` uses. The render selection and the page last open are remembered per project in the settings file (below).
 
@@ -195,7 +197,7 @@ folio preview                       # serve the website on localhost:8198,
                                     # or the next free port up if that one is taken
 folio preview ../handbook           # preview that project instead
 folio preview --audience admin      # the admin variant of the site
-folio preview --addr :9000          # listen elsewhere
+folio preview --addr localhost:9000  # listen elsewhere
 folio preview --draft               # the site as `folio render --draft` renders it
 ```
 
@@ -325,8 +327,8 @@ Top level keys:
 | `formats`   | how a render is produced                                                                      |
 | `audiences` | for whom                                                                                      |
 | `topics`    | what: one content folder each                                                                 |
-| `web`       | where `folio web` listens for this project: `baseurl` (default `localhost`), `port` (8199)    |
-| `preview`   | where `folio preview` listens for this project: `baseurl` (default `localhost`), `port` (8198)|
+| `web`       | where `folio web` listens for this project: `baseurl` (default `localhost`, loopback only), `port` (8199)    |
+| `preview`   | where `folio preview` listens for this project: `baseurl` (default `localhost`, loopback only), `port` (8198)|
 | `publish`   | the destinations `folio publish` and the Publish pane copy the output to, by name (see [`folio publish`](#folio-publish)) |
 
 A **format** has a `type`: `html` (a website), `docx`, `pdf`, or a list

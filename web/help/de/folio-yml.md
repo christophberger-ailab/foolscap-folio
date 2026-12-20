@@ -223,7 +223,7 @@ In Seiten fügen `{{< var name >}}` und `{{name}}` eine Variable ein. In der `fo
 
 | Schlüssel | Typ | Standard | Bedeutung |
 | --- | --- | --- | --- |
-| `baseurl` | Text | `localhost` | Der Hostname oder die IP-Adresse. |
+| `baseurl` | Text | `localhost` | `localhost` oder eine Loopback-Adresse wie `127.0.0.1`. Alles andere wird mit einer Warnung ignoriert: Nur `--addr` öffnet folio für andere Rechner. |
 | `port` | Zahl | 8199 für `web`, 8198 für `preview` | Der TCP-Port, 1 bis 65535. |
 
 Eine geänderte Adresse gilt ab dem nächsten Start.
