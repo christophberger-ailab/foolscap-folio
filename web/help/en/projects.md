@@ -14,7 +14,7 @@ folio web --browser          # and open the app in your browser
 - A path after `web` names the project to open. It takes precedence over `--project`.
 - Without a path, the project is the one given by `--project` (or `-p`), or the current directory.
 - The command keeps running until you interrupt it, and prints the link to open. The link signs your browser in to this run; without it, `folio web` refuses to answer. After a restart, open the new link; tabs still open then work again.
-- `--browser` opens that address in your default browser. The Windows Start menu entry starts `folio web --browser`, with its console window minimized; closing that window stops `folio web`.
+- `--browser` opens that address in your default browser. The Windows Start menu entry starts `folio web --browser`, with its console window minimized; closing that window stops `folio web`. If the browser says it is not signed in, for example after you closed and reopened it, start Foolscap Folio from the Start menu again: it opens a new tab that is signed in.
 - A folder without a `folio.yml`, such as the one the Start menu starts in, opens no project. Pick one with `Open`.
 
 ## The address and port

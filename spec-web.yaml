@@ -24,7 +24,7 @@ constraints:
     description: The app edits files and runs commands, so it answers the user's own browser alone.
     requirements:
       1: "Every start draws a random token. The URL printed, and opened by --browser, carries it as `?token=`; opening it sets a cookie, HttpOnly and SameSite=Strict, and moves on to the app without the token in the address"
-      1-1: A request without the cookie is refused with status 401 and a text that names the printed link; an edit open in a tab stays there, and is saved once the link has been opened in any tab
+      1-1: A request without the cookie is refused with status 401 and a text that names the printed link and, for who started the app from the Start menu of Windows, starting it there again; an edit open in a tab stays there, and is saved once the link has been opened in any tab
       1-2: A restart after an update keeps the token, so the open page goes on
       2: "A request whose Host is not this machine is refused with status 403: localhost and the loopback addresses always pass, on any port, so that SSH tunnels work, and the host given with --addr does; when that stands for every interface, so do all IP addresses and the machine's own name"
       3: "A Content-Security-Policy keeps the app's pages to the app's own scripts, and other sites from framing them; htmx evaluates no code and runs no script tags"

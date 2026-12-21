@@ -184,3 +184,14 @@ func TestThePreviewIsOutOfHtmxsReach(t *testing.T) {
 		}
 	}
 }
+
+// Who started folio web from the Start menu never saw the printed link, so
+// the refusal names the way back that needs no terminal as well.
+func TestTheRefusalShowsTheWayBackIn(t *testing.T) {
+	body := request(testGuard("localhost:8199"), "GET", "localhost:8199", "/").Body.String()
+	for _, want := range []string{"?token=", "Start menu"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("401 body %q lacks %q", body, want)
+		}
+	}
+}

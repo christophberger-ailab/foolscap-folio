@@ -42,7 +42,7 @@ func (g *guard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c, err := r.Cookie(g.cookie); err != nil || !g.valid(c.Value) {
-		http.Error(w, "This browser is not signed in to this run of folio web. Open the link it printed at start, the one with ?token= in it; this tab then works too.", http.StatusUnauthorized)
+		http.Error(w, "This browser is not signed in to this run of folio web. Open the link it printed at start, the one with ?token= in it; this tab then works too. Started from the Start menu? Start Foolscap Folio there again: it opens a new tab that is signed in.", http.StatusUnauthorized)
 		return
 	}
 	g.next.ServeHTTP(w, r)

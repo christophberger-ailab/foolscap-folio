@@ -128,7 +128,7 @@ folio web --browser          # and open it in the default browser
 
 A project can name its own address in its `folio.yml` (`baseurl` and `port` under `web:`, see [`folio.yml`](#folioyml)); `--addr` still wins over it. Only `--addr` can make it reachable from other machines: a `baseurl` other than `localhost` or a loopback address is ignored with a warning, for `folio preview` too.
 
-The link `folio web` prints at start carries a token that signs the browser in to this run; requests without it, or for a host name that is not this machine's, are refused. With `--addr :9000`, whoever has the link can edit files and run commands on your machine, over an unencrypted connection.
+The link `folio web` prints at start carries a token that signs the browser in to this run; requests without it, or for a host name that is not this machine's, are refused. Started from the Windows Start menu, the browser is signed in by itself; if it later says it is not, starting Foolscap Folio there again opens a signed-in tab. With `--addr :9000`, whoever has the link can edit files and run commands on your machine, over an unencrypted connection.
 
 The UI shows the project's page tree, reorders pages by drag and drop (which rewrites the `order:` front matter and renames files, and leaves the page's headings alone), creates (from a template marked `status: new`), edits and deletes pages with a live Markdown preview, searches the whole project, and runs renders in the background from the same flow `folio render` uses. The render selection and the page last open are remembered per project in the settings file (below).
 

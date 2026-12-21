@@ -14,7 +14,7 @@ folio web --browser          # and open the app in your browser
 - Ein Pfad nach `web` benennt das zu öffnende Projekt. Er hat Vorrang vor `--project`.
 - Ohne Pfad ist das Projekt das, das `--project` (oder `-p`) angibt, sonst das aktuelle Verzeichnis.
 - Der Befehl läuft, bis du ihn unterbrichst, und gibt den Link aus, den du öffnest. Der Link meldet deinen Browser bei diesem Lauf an; ohne ihn antwortet `folio web` nicht. Öffne nach einem Neustart den neuen Link; noch offene Tabs funktionieren dann wieder.
-- `--browser` öffnet diese Adresse in deinem Standardbrowser. Der Eintrag im Windows-Startmenü startet `folio web --browser` mit minimiertem Konsolenfenster; wer das Fenster schließt, beendet `folio web`.
+- `--browser` öffnet diese Adresse in deinem Standardbrowser. Der Eintrag im Windows-Startmenü startet `folio web --browser` mit minimiertem Konsolenfenster; wer das Fenster schließt, beendet `folio web`. Meldet der Browser, er sei nicht angemeldet, etwa nachdem du ihn geschlossen und wieder geöffnet hast, starte Foolscap Folio noch einmal aus dem Startmenü: Es öffnet einen neuen, angemeldeten Tab.
 - Ein Ordner ohne `folio.yml`, etwa der, in dem das Startmenü startet, öffnet kein Projekt. Wähle eines mit `Open`.
 
 ## Adresse und Port
