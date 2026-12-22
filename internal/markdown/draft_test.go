@@ -3,6 +3,7 @@ package markdown
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // A commented passage at the start of a line is Markdown like any other,
@@ -120,5 +121,28 @@ func TestTodoPattern(t *testing.T) {
 	}
 	if got := TodoPattern(nil); got != TodoPattern(DefaultTodoMarks) {
 		t.Errorf("TodoPattern(nil) = %q, want the default", got)
+	}
+}
+
+// A comment alone on its line ends at its own "-->": a later comment on
+// another line is not joined to it, and the search does not run on
+// through the rest of the text (issue #289).
+func TestUnblockCommentsStopsAtTheCommentsEnd(t *testing.T) {
+	src := "<!-- << a -->\n<!-- x --> text\n"
+	if got := string(unblockComments([]byte(src))); got != src {
+		t.Errorf("got %q, want it unchanged", got)
+	}
+	src = "<!-- << a\non two lines --> text\n"
+	if got := string(unblockComments([]byte(src))); got != unblock+src {
+		t.Errorf("got %q, want the marker unblocked", got)
+	}
+	big := []byte(strings.Repeat("<!-- end list -->\n", 30000) + "<!-- << c -->text\n")
+	began := time.Now()
+	got := unblockComments(big)
+	if d := time.Since(began); d > time.Second {
+		t.Errorf("took %v", d)
+	}
+	if !strings.HasSuffix(string(got), unblock+"<!-- << c -->text\n") || strings.Count(string(got), unblock) != 1 {
+		t.Error("marker not unblocked alone")
 	}
 }

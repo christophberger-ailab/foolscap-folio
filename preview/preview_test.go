@@ -9,7 +9,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -219,29 +221,115 @@ func TestSelectSite(t *testing.T) {
 	}
 }
 
+// preview.WATCH.3: the watcher leaves out what folio.yml's ignore names,
+// read again with every render.
+func TestWatcherSkipsTheProjectsIgnorePaths(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "folio.yml", folioYML+"ignore:\n  - _site/\n")
+	s := newServer(t, root, config.Request{})
+	if err := s.Build(); err != nil {
+		t.Fatal(err)
+	}
+	ig := s.skipped()
+	if !ig.Match("_site", true) || !ig.Match("_output", true) || ig.Match("guide", true) {
+		t.Errorf("skipped paths do not follow folio.yml")
+	}
+}
+
 // preview.WATCH.2, WATCH.3
 func TestSnapshotSeesChangesButNotHiddenOrOutput(t *testing.T) {
 	root := fixture(t)
-	skip := map[string]bool{filepath.Join(root, "_output"): true}
-	before := snapshot(root, skip)
-	if snapshot(root, skip) != before {
+	skip, err := config.NewIgnore([]string{"_site/", "_freeze/"}, "_output")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := newWatcher(root).snapshot
+	before := snapshot(skip)
+	if snapshot(skip) != before {
 		t.Fatal("snapshot not stable")
 	}
 	write(t, root, ".git/HEAD", "x")
 	write(t, root, "_output/web/index.html", "x")
 	write(t, root, "_build/guide.md", "x")
 	write(t, root, "guide/.index.qmd.swp", "x")
-	if snapshot(root, skip) != before {
-		t.Error("hidden or output files changed the snapshot")
+	write(t, root, "_site/index.html", "x")
+	write(t, root, "_freeze/guide/x.json", "x")
+	if snapshot(skip) != before {
+		t.Error("hidden, ignored or output files changed the snapshot")
 	}
 	write(t, root, "guide/third.qmd", "# Third\n")
-	added := snapshot(root, skip)
+	added := snapshot(skip)
 	if added == before {
 		t.Error("new page not seen")
 	}
 	write(t, root, "guide/third.qmd", "# Third, longer\n")
-	if snapshot(root, skip) == added {
+	if snapshot(skip) == added {
 		t.Error("changed page not seen")
+	}
+}
+
+// preview.WATCH.4: a folder is listed again only when its modification
+// time changed, or was too recent to tell two changes apart; a file's
+// size and date are checked on every poll (issue #289).
+func TestSnapshotReusesSettledListings(t *testing.T) {
+	root := fixture(t)
+	guide := filepath.Join(root, "guide")
+	old := time.Now().Add(-time.Hour)
+	settle := func() {
+		if err := os.Chtimes(guide, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	settle()
+	w := newWatcher(root)
+	before := w.snapshot(config.Ignore{})
+	write(t, root, "guide/third.qmd", "# Third\n")
+	settle() // as if the folder had not changed
+	if w.snapshot(config.Ignore{}) != before {
+		t.Error("settled folder listed again")
+	}
+	write(t, root, "guide/index.qmd", "# Index, now longer\n")
+	if w.snapshot(config.Ignore{}) == before {
+		t.Error("changed file in a settled folder not seen")
+	}
+	if newWatcher(root).snapshot(config.Ignore{}) == before {
+		t.Error("a fresh listing does not see the new file")
+	}
+
+	// A folder changed just now is listed on every poll, even while its
+	// time stays the same, as it does on a coarse file system.
+	now := time.Now().Truncate(time.Second)
+	if err := os.Chtimes(guide, now, now); err != nil {
+		t.Fatal(err)
+	}
+	w = newWatcher(root)
+	before = w.snapshot(config.Ignore{})
+	write(t, root, "guide/fourth.qmd", "# Fourth\n")
+	if err := os.Chtimes(guide, now, now); err != nil {
+		t.Fatal(err)
+	}
+	if w.snapshot(config.Ignore{}) == before {
+		t.Error("new file in a recently changed folder not seen")
+	}
+}
+
+// preview.WATCH.1: a slow walk spaces the polls out.
+func TestPauseGrowsWithASlowWalk(t *testing.T) {
+	for _, c := range []struct{ took, want time.Duration }{
+		{time.Millisecond, 300 * time.Millisecond},
+		{100 * time.Millisecond, time.Second},
+	} {
+		if got := pause(300*time.Millisecond, c.took); got != c.want {
+			t.Errorf("pause after %v: %v, want %v", c.took, got, c.want)
+		}
+	}
+}
+
+// preview.COMMAND.4: closing the terminal ends the preview cleanly too,
+// so what it rendered is removed (issue #289).
+func TestStopsOnHangUp(t *testing.T) {
+	if !slices.Contains(stopSignals, os.Signal(syscall.SIGHUP)) {
+		t.Errorf("stop signals %v lack SIGHUP", stopSignals)
 	}
 }
 

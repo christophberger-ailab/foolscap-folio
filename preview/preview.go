@@ -46,6 +46,10 @@ import (
 // pollEvery is how often the project is checked for changes.
 const pollEvery = 300 * time.Millisecond
 
+// stopSignals end the preview cleanly: Ctrl-C, a termination, and the
+// hang-up that closing the terminal or its pane sends.
+var stopSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP}
+
 // livePath is the server-sent event stream the pages listen to.
 const livePath = "/_folio/live"
 
@@ -131,6 +135,10 @@ func Serve(addr, root string, req config.Request) error {
 	if err != nil {
 		return fmt.Errorf("preview: %w", err)
 	}
+	// Set up before the first render, so that stopping during it still
+	// removes what was rendered.
+	ctx, stop := signal.NotifyContext(context.Background(), stopSignals...)
+	defer stop()
 	s := New(root, req, func(format string, args ...any) {
 		fmt.Fprintf(os.Stderr, format+"\n", args...)
 	})
@@ -138,8 +146,6 @@ func Serve(addr, root string, req config.Request) error {
 	_ = s.Build() // a failure is logged and shown in the browser
 	fmt.Fprintf(os.Stderr, "folio preview running on http://%s\n", shown)
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	go s.Watch(ctx, pollEvery)
 	srv := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -162,10 +168,10 @@ type Server struct {
 	log  func(format string, args ...any)
 
 	mu     sync.Mutex
-	dir    string // the render being served; "" before the first good one
-	gen    int    // number of the render being served
-	err    error  // the last render's error, nil if it succeeded
-	skip   map[string]bool
+	dir    string        // the render being served; "" before the first good one
+	gen    int           // number of the render being served
+	err    error         // the last render's error, nil if it succeeded
+	skip   config.Ignore // what the watcher leaves out
 	subs   map[chan struct{}]bool
 	closed bool
 	others string // the sites not served, last reported
@@ -175,7 +181,7 @@ type Server struct {
 // Build. log receives the progress lines.
 func New(root string, req config.Request, log func(format string, args ...any)) *Server {
 	return &Server{root: root, req: req, log: log, subs: map[chan struct{}]bool{},
-		skip: map[string]bool{filepath.Join(root, "_output"): true}}
+		skip: config.ReadIgnore(root)}
 }
 
 // Build renders the site afresh and, if that succeeds, serves it in place
@@ -188,12 +194,7 @@ func (s *Server) Build() error {
 	if err == nil {
 		old, s.dir = s.dir, dir
 		s.gen++
-		s.skip = map[string]bool{filepath.Join(s.root, "_build"): true}
-		if out, e := sel.OutputDir(); e == nil {
-			// The site's own directory and the root of all outputs.
-			s.skip[out] = true
-			s.skip[filepath.Join(s.root, filepath.FromSlash(sel.Config.Output))] = true
-		}
+		s.skip = sel.Config.Skip
 	}
 	s.err = err
 	s.notify()
@@ -271,56 +272,106 @@ func selectSite(cfg *config.Config, req config.Request) (config.Selection, []str
 }
 
 // Watch renders the site again whenever the project changes, checking
-// every interval until ctx is done.
+// every interval, or longer after a slow check, until ctx is done.
 func (s *Server) Watch(ctx context.Context, every time.Duration) {
-	t := time.NewTicker(every)
+	w := newWatcher(s.root)
+	last := w.snapshot(s.skipped())
+	t := time.NewTimer(every)
 	defer t.Stop()
-	last := snapshot(s.root, s.skipped())
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 		}
-		if now := snapshot(s.root, s.skipped()); now != last {
+		began := time.Now()
+		now := w.snapshot(s.skipped())
+		took := time.Since(began)
+		if now != last {
 			last = now
 			_ = s.Build()
 		}
+		t.Reset(pause(every, took))
 	}
 }
 
-func (s *Server) skipped() map[string]bool {
+// pause is the time to wait for the next check: every, or ten times what
+// the last one took if that is longer, so that a slow file system is not
+// kept busy.
+func pause(every, took time.Duration) time.Duration {
+	return max(every, 10*took)
+}
+
+func (s *Server) skipped() config.Ignore {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.skip
 }
 
+// settled is how long after its last change a folder's listing is taken
+// to be final: a file system may keep a folder's time in steps this
+// coarse, so two changes within one step leave the same time.
+const settled = 2 * time.Second
+
+// watcher checks the files below a project for changes. It keeps the
+// listing of every folder and lists a folder again only when the folder's
+// modification time changed, which adding, removing or renaming an entry
+// does; listing folders is what makes a walk slow, more so on a shared
+// file system.
+type watcher struct {
+	root string
+	dirs map[string]listing
+}
+
+type listing struct {
+	mod, at time.Time // the folder's modification time; when it was listed
+	entries []fs.DirEntry
+}
+
+func newWatcher(root string) *watcher {
+	return &watcher{root: root, dirs: map[string]listing{}}
+}
+
 // snapshot is a hash over the path, size and modification time of every
-// file below root, leaving out hidden entries, _build and the skipped
-// directories.
-func snapshot(root string, skip map[string]bool) uint64 {
+// file below the root, leaving out hidden entries and what skip leaves
+// out: the paths folio.yml's ignore names, the output, _build and .git.
+func (w *watcher) snapshot(skip config.Ignore) uint64 {
 	h := fnv.New64a()
-	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	next := make(map[string]listing, len(w.dirs))
+	var walk func(dir string)
+	walk = func(dir string) {
+		info, err := os.Stat(dir)
 		if err != nil {
-			return nil
+			return
 		}
-		if p != root && (strings.HasPrefix(d.Name(), ".") || skip[p] ||
-			d.IsDir() && d.Name() == "_build" && filepath.Dir(p) == root) {
-			if d.IsDir() {
-				return filepath.SkipDir
+		l, ok := w.dirs[dir]
+		if !ok || !l.mod.Equal(info.ModTime()) || l.at.Sub(l.mod) < settled {
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				return
 			}
-			return nil
+			l = listing{mod: info.ModTime(), at: time.Now(), entries: entries}
 		}
-		if d.IsDir() {
-			return nil
+		next[dir] = l
+		for _, e := range l.entries {
+			p := filepath.Join(dir, e.Name())
+			rel, err := filepath.Rel(w.root, p)
+			if err != nil || strings.HasPrefix(e.Name(), ".") || skip.Match(filepath.ToSlash(rel), e.IsDir()) {
+				continue
+			}
+			if e.IsDir() {
+				walk(p)
+				continue
+			}
+			info, err := os.Lstat(p)
+			if err != nil {
+				continue
+			}
+			fmt.Fprintf(h, "%s\x00%d\x00%d\n", p, info.Size(), info.ModTime().UnixNano())
 		}
-		info, err := d.Info()
-		if err != nil {
-			return nil
-		}
-		fmt.Fprintf(h, "%s\x00%d\x00%d\n", p, info.Size(), info.ModTime().UnixNano())
-		return nil
-	})
+	}
+	walk(w.root)
+	w.dirs = next
 	return h.Sum64()
 }
 

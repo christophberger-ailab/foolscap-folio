@@ -118,3 +118,18 @@ func TestCommentTodosInPane(t *testing.T) {
 		}
 	}
 }
+
+// The preview's unblockComments, like the render's, ends a comment at its
+// first "-->": a marker alone on its line is not joined to a later
+// comment that has text after it (issue #289).
+func TestUnblockCommentsStopsAtTheCommentsEnd(t *testing.T) {
+	script := `var codeFence = /^ {0,3}(` + "`" + `{3,}|~{3,})(.*)$/;
+function parseCommentMarker(d) { return /^\s*(<<\+|<<|>>)/.test(d) ? {} : null; }
+` + jsFunc(t, "assets/static/preview.js", "maskCode") +
+		jsFunc(t, "assets/static/preview.js", "unblockComments") + `
+console.log(JSON.stringify(unblockComments("<!-- << a -->\n<!-- x --> text\n<!-- << b --> c\n")));`
+	want := `"<!-- << a -->\n<!-- x --> text\n` + "\u200b" + `<!-- << b --> c\n"` + "\n"
+	if got := runNode(t, script); got != want {
+		t.Errorf("unblockComments: %s, want %s", got, want)
+	}
+}
