@@ -223,7 +223,7 @@ In pages, `{{< var name >}}` and `{{name}}` insert a variable. In `folio.yml`, t
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `baseurl` | string | `localhost` | The host name or IP address. |
+| `baseurl` | string | `localhost` | `localhost` or a loopback address such as `127.0.0.1`. Anything else is ignored with a warning: only `--addr` can serve other machines. |
 | `port` | number | 8199 for `web`, 8198 for `preview` | The TCP port, 1 to 65535. |
 
 A changed address takes effect at the next start.

@@ -398,7 +398,8 @@ function convertDivs(body, lineMap) {
 }
 
 // sanitize strips the parts of the rendered HTML that would execute rather
-// than display: script-like elements, event handlers, and javascript: URLs.
+// than display: script-like elements, event handlers, javascript: URLs, and
+// the attributes by which an element acts through htmx or a form of the app.
 function sanitize(root) {
   root.querySelectorAll(unsafeTags).forEach(function (el) {
     el.remove();
@@ -413,7 +414,7 @@ function sanitize(root) {
         name === "srcset" ||
         name === "xlink:href";
       if (
-        name.indexOf("on") === 0 ||
+        /^(on|hx-|data-hx-|form)/.test(name) ||
         (isURL && url.indexOf("javascript:") === 0)
       ) {
         el.removeAttribute(attr.name);

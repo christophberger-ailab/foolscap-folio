@@ -58,7 +58,8 @@ func TestTheListenAddressComesFromTheFlagOrTheProject(t *testing.T) {
 	}{
 		{"no project", "", "", "localhost:8199", true, false},
 		{"a project without a web section", "", withYML("title: T\n"), "localhost:8199", true, false},
-		{"the project", "", configured, "0.0.0.0:8200", true, false},
+		{"the project", "", withYML("web: {baseurl: 127.0.0.1, port: 8200}\n"), "127.0.0.1:8200", true, false},
+		{"a project that asks for every interface", "", configured, "localhost:8200", true, true},
 		{"the flag over the project", ":9000", configured, ":9000", false, false},
 		{"a broken folio.yml", "", withYML("web: {port: 70000}\n"), "localhost:8199", true, true},
 	}
@@ -66,6 +67,26 @@ func TestTheListenAddressComesFromTheFlagOrTheProject(t *testing.T) {
 		addr, search, err := listenTarget(c.flag, c.root)
 		if addr != c.want || search != c.search || (err != nil) != c.warn {
 			t.Errorf("%s: listenTarget = %q, %v, %v; want %q, %v, warning %v", c.name, addr, search, err, c.want, c.search, c.warn)
+		}
+	}
+}
+
+// A restart listens where it did before, but an address other machines
+// reach has to come from the command line still.
+func TestARestartGoesPublicOnlyWithTheFlag(t *testing.T) {
+	for _, c := range []struct {
+		restarted, flag string
+		want            bool
+	}{
+		{"", "", false},
+		{"", ":8250", false},
+		{"localhost:8250", "", true},
+		{"[::1]:8250", "", true},
+		{"0.0.0.0:8250", "", false},
+		{"0.0.0.0:8250", ":8250", true},
+	} {
+		if got := resumes(c.restarted, c.flag); got != c.want {
+			t.Errorf("resumes(%q, %q) = %v, want %v", c.restarted, c.flag, got, c.want)
 		}
 	}
 }

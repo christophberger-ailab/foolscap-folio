@@ -7,7 +7,7 @@
 //	folio preview                    -> the first website on localhost:8198
 //	folio preview ../handbook        -> that project instead
 //	folio preview --audience admin   -> the admin variant of the site
-//	folio preview --addr :9000       -> listen elsewhere (wins over preview: in folio.yml)
+//	folio preview --addr localhost:9000       -> listen elsewhere (wins over preview: in folio.yml)
 //
 // The whole site is rendered up front and again after every change: every
 // page's navigation, previous/next links and search index depend on all
@@ -24,7 +24,6 @@ import (
 	"hash/fnv"
 	"html"
 	"io/fs"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -110,7 +109,8 @@ func cmd(c *start.Command) error {
 // listenTarget is the address to listen on and whether to search for a
 // free port from it: flagAddr as given, or else the preview section of the
 // project's folio.yml, searched from. A folio.yml that does not load leaves
-// the default in place and is returned as the error, for the caller to warn
+// the default in place, a host other than this machine gives way to
+// localhost, and either is returned as the error, for the caller to warn
 // about; the render reports what is wrong with the file.
 func listenTarget(flagAddr, root string) (string, bool, error) {
 	if flagAddr != "" {
@@ -121,7 +121,8 @@ func listenTarget(flagAddr, root string) (string, bool, error) {
 	if err == nil {
 		w = cfg.Preview
 	}
-	return net.JoinHostPort(w.BaseURL, strconv.Itoa(w.Port)), true, err
+	addr, localErr := w.LocalAddr()
+	return addr, true, errors.Join(err, localErr)
 }
 
 // Serve renders the site, serves it on addr (or the address in folio.yml
@@ -129,7 +130,7 @@ func listenTarget(flagAddr, root string) (string, bool, error) {
 func Serve(addr, root string, req config.Request) error {
 	addr, search, err := listenTarget(addr, root)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "folio preview: %v; listening on the default address\n", err)
+		fmt.Fprintf(os.Stderr, "folio preview: %v; listening on %s\n", err, addr)
 	}
 	ln, shown, err := web.Listen(addr, search)
 	if err != nil {

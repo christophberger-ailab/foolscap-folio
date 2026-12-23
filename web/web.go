@@ -6,7 +6,7 @@
 //
 //	qm web                 -> serve the project at --project on the default port
 //	qm web <path>          -> serve the project at <path>
-//	qm web --addr :9000    -> listen elsewhere (wins over web: in folio.yml)
+//	qm web --addr localhost:9000    -> listen elsewhere (wins over web: in folio.yml)
 //	qm web --browser       -> open the app in the default browser once it listens
 //
 // The package is the quarto-sorter tool
@@ -17,6 +17,7 @@ package web
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
@@ -39,9 +40,10 @@ import (
 // they want, and serving elsewhere would be a surprise. Without it, the
 // web section of the project's folio.yml names where to start, as the
 // default does, and is searched from. A folio.yml that does not load
-// leaves the default in place and is returned as the error, for the
-// caller to warn about: the app reports what is wrong with the file once
-// it runs, and refusing to start would leave nowhere to see that.
+// leaves the default in place, a host other than this machine gives way to
+// localhost, and either is returned as the error, for the caller to warn
+// about: the app reports what is wrong with the file once it runs, and
+// refusing to start would leave nowhere to see that.
 func listenTarget(flagAddr, root string) (string, bool, error) {
 	if flagAddr != "" {
 		return flagAddr, false, nil
@@ -53,7 +55,8 @@ func listenTarget(flagAddr, root string) (string, bool, error) {
 			w = cfg.Web
 		}
 	}
-	return net.JoinHostPort(w.BaseURL, strconv.Itoa(w.Port)), true, err
+	addr, localErr := w.LocalAddr()
+	return addr, true, errors.Join(err, localErr)
 }
 
 // maxPortTries bounds the search for a free port, so a machine that has
@@ -117,7 +120,10 @@ func cmd(c *start.Command) error {
 // opens the app in the default browser once it listens. It blocks until
 // the server stops.
 func Serve(flagAddr string, root string, browser bool) error {
-	restartAddr, restartRoot := takeRestartEnv()
+	restartAddr, restartRoot, token := takeRestartEnv()
+	if token == "" {
+		token = rand.Text()
+	}
 	open := startRoot(root, restartRoot)
 	if open == "" && root != "" {
 		fmt.Fprintf(os.Stderr, "folio web: %s holds no folio.yml; open a project with the Open button\n", root)
@@ -135,32 +141,42 @@ func Serve(flagAddr string, root string, browser bool) error {
 	srv.startUpdateChecks(version)
 	go srv.showChangesSince(context.Background(), takeUpdatedFrom())
 	listenAddr, searchPort, err := listenTarget(flagAddr, root)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "folio web: %v; listening on the default address\n", err)
-	}
-	if restartAddr != "" {
+	if resumes(restartAddr, flagAddr) {
 		listenAddr, searchPort = restartAddr, true
+	} else if err != nil {
+		fmt.Fprintf(os.Stderr, "folio web: %v; listening on %s\n", err, listenAddr)
 	}
 	ln, err := listen(listenAddr, searchPort)
 	if err != nil {
 		return fmt.Errorf("web: %w", err)
 	}
 	served := servedAddr(listenAddr, ln.Addr())
-	fmt.Fprintf(os.Stderr, "folio web running on http://%s\n", served)
+	link := "http://" + served + "/?token=" + token
+	fmt.Fprintf(os.Stderr, "folio web running on %s\n", link)
+	if host, _, _ := net.SplitHostPort(served); !config.IsLoopback(host) {
+		fmt.Fprintln(os.Stderr, "folio web: other machines can reach this address, and the connection is not encrypted; whoever has the link can edit files and run commands here")
+	}
 	// A restart after an update reloads the page that is already open.
 	if browser && restartAddr == "" {
-		openBrowser("http://" + served)
+		openBrowser(link)
 	}
 
 	srv.restart = make(chan struct{}, 1)
 	errc := make(chan error, 1)
-	go func() { errc <- http.Serve(ln, srv) }()
+	go func() { errc <- http.Serve(ln, newGuard(srv, served, token)) }()
 	select {
 	case err := <-errc:
 		return fmt.Errorf("web: %w", err)
 	case <-srv.restart:
-		return restart(srv, ln, served)
+		return restart(srv, ln, served, token)
 	}
+}
+
+// resumes reports whether to listen on restarted, the address a restart hands
+// over: one that other machines reach needs the --addr that asked for it.
+func resumes(restarted, flagAddr string) bool {
+	host, _, err := net.SplitHostPort(restarted)
+	return err == nil && (flagAddr != "" || config.IsLoopback(host))
 }
 
 // startRoot is the project to open at start: the one a restart hands
@@ -207,10 +223,10 @@ func browserCommand(goos string, wsl bool, url string) []string {
 	}
 }
 
-// restart hands the address and the open project to the updated binary
-// and runs it in place of this process. It returns only when that fails,
-// and then the user has to start folio web again.
-func restart(srv *server, ln net.Listener, addr string) error {
+// restart hands the address, the open project and the session to the
+// updated binary and runs it in place of this process. It returns only when
+// that fails, and then the user has to start folio web again.
+func restart(srv *server, ln net.Listener, addr, token string) error {
 	ln.Close()
 	srv.mu.Lock()
 	root := srv.root
@@ -221,6 +237,7 @@ func restart(srv *server, ln net.Listener, addr string) error {
 	os.Setenv(restartFromEnv, from)
 	os.Setenv(restartAddrEnv, addr)
 	os.Setenv(restartRootEnv, root)
+	os.Setenv(restartTokenEnv, token)
 	fmt.Fprintf(os.Stderr, "folio web: restarting with %s\n", next)
 	err := selfupdate.Restart(exe)
 	return fmt.Errorf("web: updated to %s, but could not restart (%v); start folio web again to use it", next, err)
